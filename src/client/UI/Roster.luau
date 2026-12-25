@@ -1,5 +1,5 @@
 --!strict
--- Lists of seeds and den Wildlings and the card both use (nest picker, bag, trade).
+-- Lists of eggs and den Wildlings and the card both use (nest picker, bag, trade).
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage.Shared
 local Economy = require(Shared.Logic.Economy)
@@ -69,7 +69,7 @@ function Roster.card(parent: Instance, item: any, o: { [string]: any }?): any
 	local card = Kit.card(parent, { Name = "Card_" .. item.key })
 	local bottom = if o and o.action then 66 else 6
 	local pic, view = Parts.picture(card, item.species, { Position = UDim2.fromOffset(7, 7), Size = UDim2.new(1, -14, 1, -bottom - 54) })
-	local kind = Icons.new(pic, "seed", 30, { Position = UDim2.new(1, -34, 0, 4), ZIndex = 3 })
+	local kind = Icons.new(pic, "egg", 30, { Position = UDim2.new(1, -34, 0, 4), ZIndex = 3 })
 	kind.Visible = item.seed == true
 	local lock = Icons.new(pic, "lock", 28, { Position = UDim2.new(1, -32, 0, 4), ZIndex = 3 })
 	local name = Kit.text(card, T("species_" .. item.species), 19, { Name = "Name", center = true, AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 6, 1, -bottom - 27), Size = UDim2.new(1, -12, 0, 19) })
@@ -106,7 +106,7 @@ function Roster.update(row: any, item: any)
 		row.line.Text = (if c.stage >= 4 then T("form_" .. c.form) else T("stage_" .. c.stage)) .. (if c.mutation ~= "none" then " · " .. T("mutation_" .. c.mutation) else "")
 	else
 		Portrait.set(row.view, item.species, 1, "base", "none")
-		row.line.Text = T(if item.wild then "ui_seed_wild" else "ui_seed_shop")
+		row.line.Text = T(if item.wild then "ui_seed_wild" else "ui_seed_made")
 	end
 end
 

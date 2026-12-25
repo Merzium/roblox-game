@@ -1,8 +1,8 @@
 --!strict
 -- Text on signs built into the map (TextLabels tagged LocKey).
 return {
-	sign_shop = { es = "Tienda", en = "Shop" },
-	sign_shop_sub = { es = "Semillas y bayas", en = "Seeds and berries" },
+	sign_shop = { es = "Huevos", en = "Eggs" },
+	sign_shop_sub = { es = "Dónde está cada uno", en = "Where to find each one" },
 	sign_market = { es = "Mercado", en = "Market" },
 	sign_market_sub = { es = "Vende y mejora", en = "Sell and stock up" },
 	sign_cosmetics = { es = "Boutique", en = "Boutique" },

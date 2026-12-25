@@ -166,8 +166,8 @@ function Schema.sanitize(input: any): Profile
 		slots = {},
 		away = {},
 		upgrades = {},
-		biomes = set(raw.biomes, function(k)
-			return World.Biomes[k] ~= nil
+		biomes = set(raw.biomes, function(k) -- and the areas inside them
+			return World.Biomes[k] ~= nil or World.areaById[k] ~= nil
 		end),
 		runes = set(raw.runes, function(k)
 			return World.Biomes[k] ~= nil

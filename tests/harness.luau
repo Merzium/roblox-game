@@ -308,7 +308,7 @@ function META.__index(self, key)
 	elseif key == "Position" and isA(self, "BasePart") then
 		return self.CFrame.Position
 	elseif key == "WorldPosition" then
-		return if d.parent and isA(d.parent, "BasePart") then d.parent.CFrame.Position else roblox.Vector3.zero
+		return if d.parent and isA(d.parent, "BasePart") then (d.parent.CFrame * self.CFrame).Position else roblox.Vector3.zero
 	end
 	local ok, val = pcall(function()
 		return proto(d.class)[key]

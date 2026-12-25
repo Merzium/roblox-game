@@ -1,5 +1,5 @@
 --!strict
--- Ancient altar: Mythic seeds made from materials, and the one Secret seed the runes awaken.
+-- Ancient altar: Mythic eggs made from materials, and the one Secret egg the runes awaken.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage.Shared
 local UI = script.Parent.Parent

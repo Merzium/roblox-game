@@ -1,12 +1,12 @@
 --!strict
--- The 24 Wildlings. `source` says how the seed is obtained; prices come from the rarity.
+-- The 24 Wildlings. `source` says how its egg is obtained; Config/Eggs says where the wild ones are.
 -- `ability` is a key of Config/Abilities. Looks live in build/creatures (3D lane).
 export type Species = {
 	id: string,
 	rarity: string,
 	element: string, -- leaf | sun | frost | arcane
 	biome: string, -- forest | desert | frost | secret
-	source: string, -- shop | event | craft | rune
+	source: string, -- egg | event | craft | rune
 	ability: string,
 	craft: { [string]: number }?, -- materials, only when source == "craft"
 	event: string?, -- event id, only when source == "event"
@@ -14,25 +14,25 @@ export type Species = {
 
 local list: { Species } = {
 	-- Forest
-	{ id = "Mossbun", rarity = "Common", element = "leaf", biome = "forest", source = "shop", ability = "Nurturer" },
-	{ id = "Pebblit", rarity = "Common", element = "arcane", biome = "forest", source = "shop", ability = "Guardian" },
-	{ id = "Twigfox", rarity = "Uncommon", element = "leaf", biome = "forest", source = "shop", ability = "Swift" },
-	{ id = "Puffcap", rarity = "Uncommon", element = "arcane", biome = "forest", source = "shop", ability = "Harvester" },
-	{ id = "Honeyowl", rarity = "Rare", element = "sun", biome = "forest", source = "shop", ability = "Merchant" },
-	{ id = "Bramblehog", rarity = "Rare", element = "leaf", biome = "forest", source = "shop", ability = "Guardian" },
-	{ id = "Stagleaf", rarity = "Epic", element = "leaf", biome = "forest", source = "shop", ability = "Nurturer" },
+	{ id = "Mossbun", rarity = "Common", element = "leaf", biome = "forest", source = "egg", ability = "Nurturer" },
+	{ id = "Pebblit", rarity = "Common", element = "arcane", biome = "forest", source = "egg", ability = "Guardian" },
+	{ id = "Twigfox", rarity = "Uncommon", element = "leaf", biome = "forest", source = "egg", ability = "Swift" },
+	{ id = "Puffcap", rarity = "Uncommon", element = "arcane", biome = "forest", source = "egg", ability = "Harvester" },
+	{ id = "Honeyowl", rarity = "Rare", element = "sun", biome = "forest", source = "egg", ability = "Merchant" },
+	{ id = "Bramblehog", rarity = "Rare", element = "leaf", biome = "forest", source = "egg", ability = "Guardian" },
+	{ id = "Stagleaf", rarity = "Epic", element = "leaf", biome = "forest", source = "egg", ability = "Nurturer" },
 	-- Desert
-	{ id = "Dunepup", rarity = "Uncommon", element = "sun", biome = "desert", source = "shop", ability = "Harvester" },
-	{ id = "Cactoad", rarity = "Uncommon", element = "leaf", biome = "desert", source = "shop", ability = "Guardian" },
-	{ id = "Scarabit", rarity = "Rare", element = "sun", biome = "desert", source = "shop", ability = "Merchant" },
-	{ id = "Lampamel", rarity = "Epic", element = "sun", biome = "desert", source = "shop", ability = "Harvester" },
-	{ id = "Solphinx", rarity = "Legendary", element = "sun", biome = "desert", source = "shop", ability = "Merchant" },
+	{ id = "Dunepup", rarity = "Uncommon", element = "sun", biome = "desert", source = "egg", ability = "Harvester" },
+	{ id = "Cactoad", rarity = "Uncommon", element = "leaf", biome = "desert", source = "egg", ability = "Guardian" },
+	{ id = "Scarabit", rarity = "Rare", element = "sun", biome = "desert", source = "egg", ability = "Merchant" },
+	{ id = "Lampamel", rarity = "Epic", element = "sun", biome = "desert", source = "egg", ability = "Harvester" },
+	{ id = "Solphinx", rarity = "Legendary", element = "sun", biome = "desert", source = "egg", ability = "Merchant" },
 	-- Frost
-	{ id = "Frostkit", rarity = "Rare", element = "frost", biome = "frost", source = "shop", ability = "Swift" },
-	{ id = "Pengleam", rarity = "Rare", element = "frost", biome = "frost", source = "shop", ability = "Harvester" },
-	{ id = "Yetimp", rarity = "Epic", element = "frost", biome = "frost", source = "shop", ability = "Guardian" },
-	{ id = "Glacielk", rarity = "Epic", element = "frost", biome = "frost", source = "shop", ability = "Nurturer" },
-	{ id = "Auroraling", rarity = "Legendary", element = "frost", biome = "frost", source = "shop", ability = "Swift" },
+	{ id = "Frostkit", rarity = "Rare", element = "frost", biome = "frost", source = "egg", ability = "Swift" },
+	{ id = "Pengleam", rarity = "Rare", element = "frost", biome = "frost", source = "egg", ability = "Harvester" },
+	{ id = "Yetimp", rarity = "Epic", element = "frost", biome = "frost", source = "egg", ability = "Guardian" },
+	{ id = "Glacielk", rarity = "Epic", element = "frost", biome = "frost", source = "egg", ability = "Nurturer" },
+	{ id = "Auroraling", rarity = "Legendary", element = "frost", biome = "frost", source = "egg", ability = "Swift" },
 	-- Events
 	{ id = "Runewisp", rarity = "Epic", element = "arcane", biome = "secret", source = "event", event = "invasion", ability = "Merchant" },
 	{ id = "Cometail", rarity = "Legendary", element = "arcane", biome = "secret", source = "event", event = "meteor", ability = "Swift" },

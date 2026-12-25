@@ -5,7 +5,7 @@ local Coplanar = require("./coplanar")
 local World = require("./worldconfig")
 
 local BUDGET = { map = 14000, island = 420, biome = 3000 }
-local PANELS = { "seeds", "market", "cosmetics", "boards", "trade", "upgrades", "quests" }
+local PANELS = { "map", "market", "cosmetics", "boards", "trade", "upgrades", "quests" }
 local KINDS = { forest = { "berryBush", "glowcapPatch", "honeyTree" }, desert = { "sunfruitPalm", "emberVent" }, frost = { "frostplumTree", "iceGeode" }, secret = { "starCrystal" }, arena = { "glowcapPatch" } }
 local DECOR = { "decor_lantern", "decor_fountain", "decor_mushring", "decor_crystal", "decor_statue", "decor_windmill" }
 local CLIMB, DROP, BODY, CELL = 2.1, 14, 5, 2 -- walking only: a step up, a survivable drop, headroom, grid
@@ -245,6 +245,26 @@ return function(map, assets)
 					reach(w, d, if t == "ResourceNode" then d.PrimaryPart.CFrame.Position else d.CFrame.Position, if t == "Portal" then 4 elseif t == "EventSpot" or t == "BossSpot" then 5 else 9, 9)
 				end
 			end
+		end
+	end
+	-- every area must be walkable from the portal with the next wall still closed
+	for name, id in { Forest = "forest", Desert = "desert", Frost = "frost" } do
+		local c = World.Biomes[id]
+		for area = 1, 3 do
+			local list = table.clone(zones[name])
+			if area < 3 then table.insert(list, { CanCollide = true, ClassName = "Part", Size = Vector3.new(460, 300, 2), CFrame = roblox.CFrame.new(c.X, 0, c.Z + World.AREA_Z[area]) }) end
+			local inside = flood(solids(list), c.X, c.Y + 3, c.Z + 143)
+			local n = 0
+			for _, t in { "EggSpot", "EventSpot", "ResourceNode" } do for _, d in tags[t] or {} do
+				if d:IsDescendantOf(map[name]) then
+					local p = if t == "ResourceNode" then d.PrimaryPart.CFrame.Position elseif t == "EggSpot" then d.Parent.CFrame * d.CFrame.Position else d.CFrame.Position
+					local at = if p.Z - c.Z > World.AREA_Z[1] then 1 elseif p.Z - c.Z > World.AREA_Z[2] then 2 else 3
+					if t == "EventSpot" then check(at == 1, "event spot of %s is behind a wall", name) end
+					if at == area then n += if t == "EggSpot" then 1 else 0 check(inside(p, 7, 9), "%s area %d: cannot walk to %s (%.0f, %.0f)", name, area, d.Name, p.X - c.X, p.Z - c.Z) end
+				end
+			end end
+			check(n >= 10, "%s area %d has %d egg spots", name, area, n)
+			note("%s area %d: %d egg spots", name, area, n)
 		end
 	end
 	note("%d targets reachable on foot; %d nodes, %d event spots", reachable, #tags.ResourceNode, #tags.EventSpot)

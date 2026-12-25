@@ -73,7 +73,7 @@ H.test("interface: only the open panel exists", function()
 	local base, classes = gui()
 	print(`       closed: {base} instances ({classes.TextLabel or 0} texts, {classes.UIStroke or 0} strokes, {classes.ImageLabel or 0} images)`)
 	local UI = K.mod(A, "UI")
-	for _, id in { "nest", "bag", "codex", "quests", "seeds", "market", "cosmetics", "upgrades", "map", "boards", "settings" } do
+	for _, id in { "nest", "bag", "codex", "quests", "market", "cosmetics", "upgrades", "map", "boards", "settings" } do
 		K.client(A, UI.open, id, { slot = 1 })
 		H.step(0.5)
 		assert(K.has(A, "Window"))

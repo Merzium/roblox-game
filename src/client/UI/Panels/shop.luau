@@ -13,7 +13,7 @@ return {
 	end,
 	tabs = function()
 		return {
-			{ id = "seeds", icon = "seed", label = T("ui_tab_seeds") }, { id = "sell", icon = "tag", label = T("ui_tab_sell") },
+			{ id = "sell", icon = "tag", label = T("ui_tab_sell") },
 			{ id = "cosmetics", icon = "crown", label = T("ui_tab_cosmetics") }, { id = "robux", icon = "basket", label = T("ui_tab_robux") },
 		}
 	end,

@@ -6,7 +6,7 @@ export type Quest = { id: string, stat: string, goal: number, coins: number, gem
 local tutorial = {
 	{ id = "t_feed", stat = "fed", goal = 5, coins = 20, gems = 0, target = "slot" },
 	{ id = "t_collect", stat = "collected", goal = 1, coins = 30, gems = 0, target = "collect" },
-	{ id = "t_plant", stat = "planted", goal = 1, coins = 40, gems = 0, target = "seedshop" },
+	{ id = "t_plant", stat = "planted", goal = 1, coins = 40, gems = 0, target = "egg" },
 	{ id = "t_gather", stat = "gathered", goal = 10, coins = 60, gems = 0, target = "portal_forest" },
 	{ id = "t_adult", stat = "adults", goal = 1, coins = 100, gems = 5, target = "slot" },
 	{ id = "t_evolve", stat = "evolved", goal = 1, coins = 250, gems = 10, target = "slot" },

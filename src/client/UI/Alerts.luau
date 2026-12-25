@@ -26,7 +26,7 @@ local panelOpen = false
 local alarm: { thief: string, slot: number, seenCarrying: boolean, at: number }? = nil
 local request: { name: string, userId: number, ends: number }? = nil
 
-local EVENT_ICON = { seedrain = "seed", meteor = "starShard", invasion = "arcane", boss = "alarm" }
+local EVENT_ICON = { seedrain = "egg", meteor = "starShard", invasion = "arcane", boss = "alarm" }
 
 local function banner(parent: Instance, name: string, color: Color3, icon: string, height: number, order: number): (Frame, Frame)
 	local f = Kit.box(parent, { Name = name, Visible = false, LayoutOrder = order, BackgroundColor3 = Theme.navy, Size = UDim2.new(1, 0, 0, height), radius = 18, line = 3 })

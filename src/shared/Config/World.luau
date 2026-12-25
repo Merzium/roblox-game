@@ -3,6 +3,8 @@
 local ISLANDS = 8
 local RADIUS = 330
 
+export type Area = { id: string, biome: string, after: string?, cost: number }
+
 local World = {
 	ISLANDS = ISLANDS,
 	ISLAND_RADIUS = RADIUS,
@@ -11,12 +13,39 @@ local World = {
 	Biomes = {
 		forest = { center = Vector3.new(0, 0, -1100), cost = 0, discoveries = 0 },
 		desert = { center = Vector3.new(1100, 0, 0), cost = 6000, discoveries = 4 },
-		frost = { center = Vector3.new(-1100, 0, 0), cost = 150000, discoveries = 9 },
+		frost = { center = Vector3.new(-1100, 0, 0), cost = 1000000, discoveries = 9 },
 		arena = { center = Vector3.new(0, 60, 1100), cost = 0, discoveries = 0 },
 		secret = { center = Vector3.new(900, 180, -1000), cost = 0, discoveries = 0, runes = 3 },
 	} :: { [string]: { center: Vector3, cost: number, discoveries: number, runes: number? } },
 	BiomeOrder = { "forest", "desert", "frost", "arena", "secret" },
+	-- The three biomes run from their portal (+Z) to the back in three areas, closed by a wall across the land at these Z.
+	AREA_Z = { 62, -32 },
+	-- The first area of a biome is the biome itself: it opens with it.
+	Areas = {
+		{ id = "forest", biome = "forest", cost = 0 },
+		{ id = "forest2", biome = "forest", after = "forest", cost = 250 },
+		{ id = "forest3", biome = "forest", after = "forest2", cost = 1500 },
+		{ id = "desert", biome = "desert", cost = 0 },
+		{ id = "desert2", biome = "desert", after = "desert", cost = 25000 },
+		{ id = "desert3", biome = "desert", after = "desert2", cost = 90000 },
+		{ id = "frost", biome = "frost", cost = 0 },
+		{ id = "frost2", biome = "frost", after = "frost", cost = 1500000 },
+		{ id = "frost3", biome = "frost", after = "frost2", cost = 3500000 },
+	} :: { Area },
+	areaById = {} :: { [string]: Area },
 }
+for _, area in World.Areas do
+	World.areaById[area.id] = area
+end
+
+-- Area of a point inside a biome; the biome itself when it has no areas.
+function World.areaAt(biome: string, position: Vector3): string
+	if not World.areaById[biome] then
+		return biome
+	end
+	local z = position.Z - World.Biomes[biome].center.Z
+	return if z > World.AREA_Z[1] then biome elseif z > World.AREA_Z[2] then biome .. "2" else biome .. "3"
+end
 
 -- Island i sits on a ring around the lobby and faces it (-Z of the CFrame looks at the lobby).
 function World.islandCFrame(i: number): CFrame

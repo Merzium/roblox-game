@@ -10,6 +10,7 @@ local World = require(Config.World)
 local Client = script.Parent.Parent
 local Arrow = require(Client.Fx.Arrow)
 local Carry = require(Client.Controllers.CarryController)
+local EggController = require(Client.Controllers.EggController)
 local Fruit = require(Client.Fx.Fruit)
 local Store = require(Client.Store)
 local Tagged = require(Client.Fx.Tagged)
@@ -70,16 +71,14 @@ function GuideController.find(from: Vector3): Vector3?
 	end
 	local home = World.islandCFrame(index).Position
 	local island = Where.myIsland()
-	if target == "seedshop" then
-		if next(Store.get("seeds") or {}) then
-			return via(island and nest(island, step.id) or home)
-		end
-		return via(nearest("Stand", from, function(i)
-			return i:GetAttribute("Panel") == "seeds"
-		end) or World.LOBBY_SPAWN)
-	elseif target == "portal_forest" then
+	if target == "egg" and next(Store.get("seeds") or {}) then
+		return via(island and nest(island, step.id) or home)
+	elseif target == "egg" or target == "portal_forest" then
 		if zone == "forest" then
-			return nearest("ResourceNode", from, Fruit.ready)
+			return if target == "egg" then EggController.nearest(from) else nearest("ResourceNode", from, function(i)
+				local at = Tagged.position(i) :: Vector3
+				return Fruit.ready(i) and (Store.get("biomes") or {})[World.areaAt("forest", at)] == true
+			end)
 		end
 		return via(portal(from, "forest") or World.LOBBY_SPAWN)
 	elseif target == "collect" then

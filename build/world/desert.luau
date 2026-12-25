@@ -198,5 +198,6 @@ return function(map)
 	Common.scatter(land, O, 200, 10, 9, r, dry, function(x, y, z) part(d, "RuinBlock", r.f(3, 5), r.f(2, 3.4), r.f(3, 4), at(x, y + 1, z, r.yaw(), 0, r.pick({ 0, 15 })), r.pick({ STONE, STONE2, STONE3 }), { pat = "U" }) end, taken)
 	Common.scatter(land, O, 200, 10, 6, r, dry, function(x, y, z) N.tuft(d, x, y, z, r, rgb(178, 170, 84)) end, taken)
 	Common.scatter(land, O, 200, 10, 6, r, dry, function(x, y, z) N.bush(d, x, y, z, r, { s = 3.6, color = rgb(150, 172, 80), flower = C.gold }) end, taken)
+	Common.eggSpots(m, land, O, 212, taken, function(x, z) return trail(x, z) > 4 end)
 	return land
 end

@@ -48,19 +48,26 @@ local function buildWorld()
 	for _, row in { { "forest", "berryBush" }, { "desert", "sunfruitPalm" }, { "secret", "starCrystal" } } do
 		for i = 1, 3 do
 			local node = group("Model", row[1] .. i, map)
-			node.PrimaryPart = part("Base", node, World.Biomes[row[1]].center + V3.new(30 * i, 0, 0))
+			node.PrimaryPart = part("Base", node, World.Biomes[row[1]].center + V3.new(30 * i, 0, 90))
 			node:SetAttribute("NodeId", row[1] .. i)
 			node:SetAttribute("Kind", row[2])
 			node:AddTag("ResourceNode")
 		end
 	end
+	local deep = group("Model", "Deep", map)
+	deep.PrimaryPart = part("Base", deep, World.Biomes.forest.center + V3.new(30, 0, 0))
+	deep:SetAttribute("NodeId", "forest_deep") deep:SetAttribute("Kind", "berryBush") deep:AddTag("ResourceNode")
 	for _, id in { "forest", "desert", "frost" } do
+		for i = 1, 24 do
+			local spot = group("Attachment", id .. "_egg" .. i, part("EggSpots", map, World.Biomes[id].center + V3.new(-60 + i * 5, 0, ({ 110, 0, -90 })[i % 3 + 1])))
+			spot:AddTag("EggSpot")
+		end
 		part("Rune", map, World.Biomes[id].center + V3.new(0, 0, 100), { RuneId = id }, "Rune")
 		part("Return", map, World.Biomes[id].center + V3.new(0, 6, 40), { To = "lobby" }, "Portal")
 	end
 	part("Altar", map, World.Biomes.secret.center, { Panel = "altar" }, "Stand")
 	part("Boss", map, World.Biomes.arena.center, nil, "BossSpot")
-	for zone, center in { lobby = V3.new(0, 3, 0), forest = World.Biomes.forest.center, arena = World.Biomes.arena.center } do
+	for zone, center in { lobby = V3.new(0, 3, 0), forest = World.Biomes.forest.center + V3.new(0, 0, 115), arena = World.Biomes.arena.center } do
 		for i = 1, 24 do
 			part("Spot", map, center + V3.new(math.cos(i / 12 * math.pi) * 50, 3, math.sin(i / 12 * math.pi) * 50), { Zone = zone }, "EventSpot")
 		end
@@ -101,6 +108,11 @@ local function refused(reply, err)
 	if reply.ok then error("expected " .. err .. " but it was accepted", 2) end
 	if reply.err ~= err then error(`expected {err}, got {reply.err}`, 2) end
 	assert(Locale.t(reply.err) ~= reply.err, reply.err .. " has no text")
+end
+local function latest(player, key)
+	local value
+	for _, r in H.remoteLog[player] or {} do if r.name == "State" and r.args[1] == key then value = r.args[2] end end
+	return value
 end
 local function got(player, event, name)
 	local found
@@ -363,7 +375,7 @@ H.test("gathering checks distance, cooldown, biome and capacity", function()
 	local p, pr = join("Ana")
 	refused(H.call(p, "Gather", "forest1"), "err_too_far")
 	refused(H.call(p, "Gather", "nope"), "err_not_found")
-	H.moveTo(p, World.Biomes.forest.center + V3.new(35, 3, 0))
+	H.moveTo(p, World.Biomes.forest.center + V3.new(35, 3, 90))
 	local before = pr.items.berry
 	local data = ok(H.call(p, "Gather", "forest1"))
 	assert(data.items.berry >= 2 and pr.items.berry == before + data.items.berry)
@@ -374,7 +386,7 @@ H.test("gathering checks distance, cooldown, biome and capacity", function()
 	H.eq(ok(H.call(p, "Gather", "forest1")).items.berry, 1, "only what fits")
 	H.step(data.cooldown)
 	refused(H.call(p, "Gather", "forest1"), "err_full")
-	H.moveTo(p, World.Biomes.desert.center + V3.new(30, 3, 0))
+	H.moveTo(p, World.Biomes.desert.center + V3.new(30, 3, 90))
 	refused(H.call(p, "Gather", "desert1"), "err_locked")
 	quiet()
 end)
@@ -388,8 +400,76 @@ H.test("wild seeds follow the biome and stay common", function()
 		hits[id] = (hits[id] or 0) + 1
 	end
 	assert(hits.Mossbun > 1000 and (hits.Stagleaf or 0) < 80, "low rarity wins")
-	for _, biome in { "secret", "arena" } do H.eq(Species.byId[gather.rollSpecies(biome)].source, "shop") end
+	for _, biome in { "secret", "arena" } do H.eq(Species.byId[gather.rollSpecies(biome)].source, "egg") end
 	quiet()
+end)
+H.test("areas open in order, for coins, and guard their plants", function()
+	start()
+	local p, pr = join("Ana")
+	H.moveTo(p, World.Biomes.forest.center + V3.new(35, 3, 0))
+	refused(H.call(p, "Gather", "forest_deep"), "err_locked")
+	refused(H.call(p, "UnlockBiome", "forest3"), "err_locked")
+	pr.coins = 249
+	H.step(1)
+	refused(H.call(p, "UnlockBiome", "forest2"), "err_no_coins")
+	pr.coins = 251
+	H.step(1)
+	ok(H.call(p, "UnlockBiome", "forest2"))
+	H.eq(pr.coins, 1)
+	H.step(1)
+	refused(H.call(p, "UnlockBiome", "forest2"), "err_owned")
+	pr.coins = 1e9
+	H.step(1)
+	refused(H.call(p, "UnlockBiome", "desert2"), "err_locked")
+	ok(H.call(p, "Gather", "forest_deep"))
+	quiet()
+end)
+H.test("wild eggs: own eggs, distance, walls, full bag and a new one later", function()
+	start()
+	local Eggs = H.require(S.Config.Eggs)
+	local p, pr = join("Ana")
+	local function mine(area)
+		H.step(0.5)
+		local list = {}
+		for id, egg in latest(p, "eggs") do if egg.area == area then table.insert(list, { id = id, egg = egg }) end end
+		return list
+	end
+	H.eq(#mine("forest"), Eggs.PER_AREA) H.eq(#mine("forest3"), Eggs.PER_AREA) H.eq(#mine("desert"), 0, "a closed biome sends nothing")
+	local first, deep = mine("forest")[1], mine("forest2")[1]
+	H.eq(first.egg.species, nil, "the species stays secret")
+	refused(H.call(p, "PickEgg", first.id), "err_too_far")
+	refused(H.call(p, "PickEgg", "nope"), "err_not_found")
+	H.moveTo(p, deep.egg.position)
+	refused(H.call(p, "PickEgg", deep.id), "err_locked")
+	H.moveTo(p, first.egg.position)
+	local species = ok(H.call(p, "PickEgg", first.id)).species
+	H.eq(Species.byId[species].rarity, first.egg.rarity)
+	H.eq(count(pr.seeds), 1)
+	refused(H.call(p, "PickEgg", first.id), "err_not_found")
+	H.eq(#mine("forest"), Eggs.PER_AREA - 1)
+	H.step(Eggs.RESPAWN + 2)
+	H.eq(#mine("forest"), Eggs.PER_AREA)
+	local P = H.require(H.game:GetService("ServerScriptService").Server.Profiles)
+	while P.addSeed(p, "Mossbun") do end
+	local full = mine("forest")[1]
+	H.moveTo(p, full.egg.position)
+	refused(H.call(p, "PickEgg", full.id), "err_seeds_full")
+	H.eq(#mine("forest"), Eggs.PER_AREA, "a refused egg stays")
+	quiet()
+end)
+H.test("published egg odds add up to 100 and are what the roll uses", function()
+	start()
+	local Eggs = H.require(S.Config.Eggs)
+	for _, area in World.Areas do
+		local sum, hits = 0, {}
+		for _, row in Eggs.byArea[area.id] do
+			sum += row.weight
+			assert(Species.byId[row.id].source == "egg" and Species.byId[row.id].biome == area.biome, row.id)
+		end
+		assert(math.abs(sum - 100) < 1e-6, area.id .. " adds up to " .. sum)
+		for i = 0, 9999 do local id = Eggs.roll(area.id, i / 10000) hits[id] = (hits[id] or 0) + 1 end
+		for _, row in Eggs.byArea[area.id] do assert(math.abs(hits[row.id] / 100 - row.weight) < 0.02, area.id .. " " .. row.id) end
+	end
 end)
 H.test("travel, biome gates, runes and the altar", function()
 	start()
@@ -853,6 +933,7 @@ if fs.isFile("assets/Map.rbxm") and fs.isFile("assets/ServerAssets.rbxm") then
 			assert(Islands.model(p):FindFirstChild(name), name)
 		end
 		for id in World.Biomes do pr.biomes[id] = true end
+		for id in World.areaById do pr.biomes[id] = true end
 		local nodes = 0
 		for _, node in H.game:GetService("CollectionService"):GetTagged("ResourceNode") do
 			nodes += 1

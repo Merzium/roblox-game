@@ -13,7 +13,7 @@ local byId: { [string]: Node } = {
 	starCrystal = { id = "starCrystal", cooldown = 90, loot = { { item = "starfruit", min = 1, max = 2, chance = 1 }, { item = "starShard", min = 1, max = 1, chance = 0.35 } } },
 }
 
--- Chance that gathering also turns up a wild seed (free, so random is fine). Rarity by biome.
+-- Chance that gathering also turns up an egg (free, so random is fine). Rarity by biome.
 local WILD_SEED_CHANCE = 0.02
 
 return { byId = byId, WILD_SEED_CHANCE = WILD_SEED_CHANCE }

@@ -135,7 +135,7 @@ function Kit.text(parent: Instance?, text: string, size: number, props: { [strin
 	props.TextYAlignment = props.TextYAlignment or (if wrap then Enum.TextYAlignment.Top else Enum.TextYAlignment.Center)
 	local label = new("TextLabel", props, parent)
 	if outlined then
-		Kit.stroke(label, if size >= 30 then 3 elseif size >= 22 then 2.5 else 2, Theme.ink)
+		Kit.stroke(label, if size >= 44 then 5 elseif size >= 30 then 3.5 elseif size >= 22 then 2.5 else 2, Theme.ink)
 	end
 	return label
 end
@@ -158,7 +158,7 @@ end
 -- o: name, text, icon, color, textSize, iconSize, onClick + any TextButton property (Size, Position...)
 function Kit.button(parent: Instance?, o: { [string]: any }): Button
 	local text, icon, color, textSize, iconSize = o.text or "", o.icon, o.color or "orange", o.textSize or 24, o.iconSize or 30
-	local radius = o.radius or 14
+	local radius = o.radius or 10
 	local self = { onClick = o.onClick } :: any
 	for _, k in { "text", "icon", "color", "textSize", "iconSize", "onClick", "radius" } do
 		o[k] = nil
@@ -166,8 +166,9 @@ function Kit.button(parent: Instance?, o: { [string]: any }): Button
 	o.Text, o.AutoButtonColor = "", false
 	local root: TextButton = new("TextButton", o, parent)
 	Kit.corner(root, radius)
-	Kit.stroke(root, if color == "cream" then 2 else 3, if color == "cream" then Color3.fromRGB(176, 146, 96) else nil)
+	Kit.stroke(root, if color == "cream" then 2 else 4, if color == "cream" then Color3.fromRGB(176, 146, 96) else nil)
 	local face = Kit.box(root, { Name = "Face", Size = UDim2.new(1, 0, 1, -5), radius = radius })
+	new("UIGradient", { Rotation = 90, Color = ColorSequence.new(Theme.white, Color3.fromRGB(214, 214, 224)) }, face)
 	Kit.box(face, { Name = "Shine", BackgroundColor3 = Theme.white, BackgroundTransparency = 0.68, Position = UDim2.new(0, radius * 0.7, 0, 4), Size = UDim2.new(1, -radius * 1.4, 0, 4), radius = 2 })
 	local left = if icon then iconSize + 14 else 10
 	if icon then

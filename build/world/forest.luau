@@ -167,15 +167,8 @@ return function(map)
 	Common.scatter(land, O, 200, 7, 5, r, dry, function(x, y, z) N.tuft(d, x, y, z, r, rgb(66, 140, 60)) end, taken)
 	Common.scatter(land, O, 200, 9, 5, r, dry, function(x, y, z) N.bloom(d, x, y, z, r) end, taken)
 
-	local made = 0
-	for _, line in { SPINE, WEST, EAST } do
-		for k = 2, #line - 1, 3 do
-			if made < 30 and Common.dist(RIVER, line[k][1], line[k][2]) > 15 and math.abs(line[k][2]) < 130 then
-				made += 1
-				Common.eventSpot(m, "forest", O.X + line[k][1], 3, O.Z + line[k][2])
-			end
-		end
-	end
-	for k = 0, 13 do Common.eventSpot(m, "forest", O.X + math.cos(k) * 14, 3, O.Z + math.sin(k) * 14) end
+	-- events stay in the first area, which is open to everyone
+	Common.scatter(land, O, 150, 26, 9, B.rng(111), function(x, z, y) return y == 0 and z > 70 and z < 140 and Common.dist(RIVER, x, z) > 15 end, function(x, y, z) Common.eventSpot(m, "forest", x, y + 3, z) end, table.clone(taken))
+	Common.eggSpots(m, land, O, 112, taken, function(x, z) return trail(x, z) > 4 and Common.dist(RIVER, x, z) > 18 end)
 	return land
 end

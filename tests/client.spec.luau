@@ -72,7 +72,7 @@ local function touch(p, ...)
 	H.step(0.4)
 end
 -- Roblox queues events until a client listens; the harness does not, so the snapshot is sent again.
-for _, key in { "coins", "pot", "items", "seeds", "creatures", "slots", "away", "upgrades", "biomes", "runes", "codex", "stats", "quests", "achievements", "cosmetics", "passes", "settings", "shield", "kudos" } do
+for _, key in { "coins", "pot", "items", "seeds", "creatures", "slots", "away", "upgrades", "biomes", "runes", "codex", "stats", "quests", "achievements", "cosmetics", "passes", "settings", "shield", "kudos", "eggs", "income" } do
 	touch(A, key)
 end
 local function fx(name, payload)
@@ -288,10 +288,10 @@ H.test("own nest and stand prompts open their panels", function()
 	H.eq(Prompts.count(), 0, "prompts hide behind a panel")
 	shut()
 	for _, stand in CollectionService:GetTagged("Stand") do
-		if stand:GetAttribute("Panel") == "seeds" then
+		if stand:GetAttribute("Panel") == "map" then
 			go(A, stand.Position + V3.new(0, 2, 4))
 			H.step(1)
-			assert(promptOn(stand), "no prompt on the seed stand")
+			assert(promptOn(stand), "no prompt on the egg stand")
 			return
 		end
 	end
@@ -300,7 +300,7 @@ end)
 local node
 H.test("gathering asks the server, hides the fruit and brings it back", function()
 	for _, n in CollectionService:GetTagged("ResourceNode") do
-		if n:GetAttribute("Kind") == "berryBush" then
+		if n:GetAttribute("Kind") == "berryBush" and World.areaAt("forest", at(n)) == "forest" then
 			node = n
 		end
 	end
@@ -379,6 +379,63 @@ H.test("portals: walking in travels, a locked land opens the map, arriving insid
 	shut()
 end)
 
+H.test("eggs appear near me, are picked by walking over them, and walls close what is not open", function()
+	local Eggs, Walls = mod("Controllers/EggController"), mod("Fx/AreaWalls")
+	local center = World.Biomes.forest.center
+	go(A, center + V3.new(0, 5, 110))
+	H.step(2)
+	local folder = ws:FindFirstChild("WildEggs")
+	assert(folder and #folder:GetChildren() == 15, "eggs drawn: " .. (if folder then #folder:GetChildren() else 0))
+	local target = H.asClient(A, Eggs.nearest, center)
+	H.eq(World.areaAt("forest", target), "forest", "the arrow never points behind a wall")
+	local before = 0
+	for _ in profileOf(A).seeds do before += 1 end
+	go(A, target + V3.new(0, 3, 0))
+	H.step(1)
+	local after = 0
+	for _ in profileOf(A).seeds do after += 1 end
+	H.eq(after, before + 1, "walking over an egg picks it")
+	local card = A.PlayerGui.GameUI:FindFirstChild("EggCard", true)
+	assert(card and card.Rarity.Text ~= "", "nothing told what it was")
+	H.step(4)
+	H.eq(A.PlayerGui.GameUI:FindFirstChild("EggCard", true), nil, "the card leaves by itself")
+	-- the wall
+	local function wallsAt(z)
+		local n = 0
+		for _, p in Emit.root():GetChildren() do if p.Name == "AreaWall" and p.CanCollide and math.abs(p.Position.Z - (center.Z + z)) < 1 and math.abs(p.Position.X - center.X) < 1 then n += 1 end end
+		return n
+	end
+	H.eq(wallsAt(62), 1) H.eq(wallsAt(-32), 1)
+	go(A, center + V3.new(40, 5, 70))
+	H.step(1)
+	local wall = H.asClient(A, Walls.near, center + V3.new(40, 5, 70), 22)[1]
+	local prompt = promptOn(wall.at)
+	assert(prompt and prompt.ActionText == "Abrir por 250", prompt and prompt.ActionText or "no prompt on the wall")
+	profileOf(A).coins = 300
+	press(prompt)
+	H.step(2)
+	H.eq(profileOf(A).biomes.forest2, true)
+	H.eq(wallsAt(62), 0, "an open wall is gone") H.eq(wallsAt(-32), 1)
+	profileOf(A).biomes.forest2 = nil
+	profileOf(A).seeds = {}
+	touch(A, "biomes", "seeds")
+	H.eq(wallsAt(62), 1)
+end)
+H.test("income pops over my Wildlings and adds up to the real income", function()
+	go(A, slot(A, 1).Position + V3.new(0, 3, 4))
+	local shown, sum = {}, 0
+	for _ = 1, 45 do
+		H.step(0.1, 1 / 30)
+		for _, i in Emit.root():GetChildren() do
+			local label = if i.Name == "Income" then i:FindFirstChildWhichIsA("TextLabel", true) else nil
+			if label and not shown[i] then shown[i] = true sum += tonumber(string.match(label.Text, "[%d.]+")) end
+		end
+		if next(shown) and not Emit.root():FindFirstChild("Income") then break end
+	end
+	assert(next(shown), "no numbers")
+	local real = 3 * Store.get("income")
+	assert(math.abs(sum - real) <= real * 0.1 + 0.2, `popped {sum}, earned {real}`)
+end)
 H.test("zone change blends light and picks the track", function()
 	local Lighting = game_:GetService("Lighting")
 	go(A, V3.new(0, 5, 60))

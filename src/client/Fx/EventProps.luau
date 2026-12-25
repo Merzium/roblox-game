@@ -45,7 +45,31 @@ local function kit()
 end
 local V = Vector3.new
 
--- A plump seed hanging from a dandelion-like leaf parasol.
+-- A chunky cream egg with a belt and spots in its rarity colour (all grey, a Common one looked like a rock); rare ones also raise a thin ray that shows from far away.
+function Props.egg(color: Color3, ray: boolean)
+	local model, part = kit()
+	part("Base", V(1.7, 0.5, 1.7), CFrame.new(0, -1.6, 0), CREAM:Lerp(INK, 0.15))
+	part("Low", V(2.6, 0.9, 2.6), CFrame.new(0, -1, 0), CREAM)
+	part("Belt", V(3, 1.2, 3), CFrame.new(0, -0.1, 0), color)
+	part("High", V(2.5, 0.9, 2.5), CFrame.new(0, 0.9, 0), CREAM)
+	part("Neck", V(1.9, 0.6, 1.9), CFrame.new(0, 1.6, 0), CREAM)
+	part("Top", V(1.1, 0.4, 1.1), CFrame.new(0, 2, 0), color)
+	for i, c in { { 0.6, 0, 0.7 }, { -0.7, 0.2, 0.5 }, { 0.2, -0.3, 0.8 }, { -0.4, 0.1, 0.6 } } do
+		part("Spot", V(c[3], c[3], 0.2), A(0, i * 90, 0) * CFrame.new(c[1], c[2] - 0.1, -1.5), CREAM)
+		part("Spot", V(0.5, 0.5, 0.2), A(0, i * 90 + 180, 0) * CFrame.new(c[2], 0.9, -1.25), color)
+	end
+	if ray then
+		part("Ray", V(0.5, 46, 0.5), CFrame.new(0, 25, 0), color).Transparency = 0.55
+	end
+	return {
+		model = model, color = color,
+		frame = function(t: number): CFrame
+			return CFrame.new(0, math.sin(t * 2) * 0.35, 0) * A(0, t * 50, math.sin(t * 5) * math.max(0, math.sin(t * 0.8)) * 9)
+		end,
+	}
+end
+
+-- A golden egg hanging from a dandelion-like leaf parasol.
 function Props.pod()
 	local model, part = kit()
 	part("Seed", V(1.9, 2.1, 1.9), CFrame.new(0, 0, 0), GOLD)

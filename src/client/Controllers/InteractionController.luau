@@ -1,6 +1,6 @@
 --!strict
 -- Everything a player can touch in the world. Prompts exist only near the player (4 Hz scan);
--- pads, portals and seed pods also react to walking into them (10 Hz). Results always come from the server.
+-- pads, portals, eggs and egg pods also react to walking into them (10 Hz). Results always come from the server.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -15,7 +15,10 @@ local Locale = require(ReplicatedStorage.Shared.Locale)
 
 local Client = script.Parent.Parent
 local Audio = require(Client.Controllers.AudioController)
+local AreaWalls = require(Client.Fx.AreaWalls)
+local EggController = require(Client.Controllers.EggController)
 local Emit = require(Client.Fx.Emit)
+local Format = require(ReplicatedStorage.Shared.Format)
 local EventController = require(Client.Controllers.EventController)
 local Fruit = require(Client.Fx.Fruit)
 local FxController = require(Client.Controllers.FxController)
@@ -123,6 +126,13 @@ local function tag(thief: Player)
 	end
 end
 
+-- False behind a wall that is still closed.
+local function reachable(i: Instance): boolean
+	local position = Tagged.position(i) :: Vector3
+	local area = World.areaAt(Where.zone(position), position)
+	return not World.areaById[area] or (Store.get("biomes") or {})[area] == true
+end
+
 ---------------------------------------------------------------- prompt providers
 local function nests(wanted: Wanted, from: Vector3)
 	local folder = workspace:FindFirstChild("Islands")
@@ -194,7 +204,7 @@ end
 local function world(wanted: Wanted, from: Vector3)
 	for node in Tagged.set("ResourceNode") do
 		local kind = Nodes.byId[node:GetAttribute("Kind")]
-		if kind and close(node, from, REACH) and Fruit.ready(node) then
+		if kind and close(node, from, REACH) and Fruit.ready(node) and reachable(node) then
 			wanted[node] = {
 				parent = anchor(node) :: Instance, range = Balance.GATHER_RANGE - 4, action = T("fx_gather"), object = T("fx_node_" .. kind.id),
 				run = function()
@@ -214,6 +224,15 @@ local function world(wanted: Wanted, from: Vector3)
 				end,
 			}
 		end
+	end
+	for _, wall in AreaWalls.near(from, REACH) do
+		local area = wall.area
+		wanted[area.id] = {
+			parent = wall.at, range = 16, hold = 0.4, action = T("fx_unlock", { coins = Format.number(area.cost) }), object = T("biome_" .. area.id),
+			run = function()
+				ask(nil, "UnlockBiome", area.id)
+			end,
+		}
 	end
 	for stand in Tagged.set("Stand") do
 		local panel = stand:GetAttribute("Panel")
@@ -295,6 +314,7 @@ local function touch()
 		collectAt = os.clock() + COLLECT_GAP
 		task.spawn(ask, { err_pot_empty = true, err_too_far = true, err_rate = true }, "Collect")
 	end
+	EggController.touch(from)
 	for id, target in EventController.targets() do
 		if target.kind == "pod" and (target.position - from).Magnitude < 5 then
 			task.spawn(EventController.act, id)
@@ -310,6 +330,7 @@ end
 
 function InteractionController.start()
 	Fruit.start()
+	AreaWalls.start()
 	me.CharacterAdded:Connect(function()
 		fresh, insidePortal = true, nil
 	end)

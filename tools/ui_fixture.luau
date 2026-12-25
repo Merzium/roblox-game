@@ -53,7 +53,7 @@ function F.state(empty)
 		},
 		creatures = creatures, slots = slots, away = { c5 = now + 131 },
 		upgrades = { slots = 3, tree = 12, backpack = 2, gloves = 1, den = 1, shield = 2, alarm = 1 },
-		biomes = { forest = true, desert = true, arena = true }, runes = { forest = true },
+		biomes = { forest = true, forest2 = true, forest3 = true, desert = true, arena = true }, runes = { forest = true },
 		codex = { ["Mossbun:base"] = true, ["Mossbun:prime"] = true, ["Mossbun:prismatic"] = true, ["Twigfox:base"] = true, ["Twigfox:solar"] = true, ["Honeyowl:base"] = true, ["Stagleaf:base"] = true, ["Puffcap:base"] = true, ["Dunepup:base"] = true, ["Cactoad:base"] = true, ["Cactoad:glacial"] = true, ["Scarabit:base"] = true, ["Pebblit:base"] = true, ["Bramblehog:base"] = true, ["Bramblehog:mystic"] = true, ["mutation:golden"] = true, ["mutation:storm"] = true },
 		stats = { fed = 420, collected = 88, planted = 14, gathered = 512, adults = 12, evolved = 5, stageUps = 31, discovered = 9, stealAttempts = 4, stolen = 2, defended = 1, kudosGiven = 7, kudosReceived = 12, eventPoints = 23, runes = 1, lifetimeCoins = 912000, playtime = 14000, trades = 1 },
 		quests = {

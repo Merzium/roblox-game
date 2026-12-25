@@ -87,6 +87,32 @@ function showReward()
 	Kit.button(page, { Name = "Yes", text = T("ui_great"), color = "green", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -12), Size = UDim2.fromOffset(220, 58), onClick = close })
 end
 
+-- What came out of a wild egg: pops up, never blocks, leaves by itself.
+local eggCard: Frame? = nil
+function Dialogs.egg(id: string)
+	if eggCard then
+		eggCard:Destroy()
+	end
+	local species = Species.byId[id]
+	local rarity = Rarities.byId[species.rarity]
+	local card = Kit.group(root, { Name = "EggCard", ZIndex = 9, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.36), Size = UDim2.fromOffset(300, 236) })
+	eggCard = card
+	local pop = Kit.new("UIScale", { Scale = 0.3 }, card)
+	local disc = Kit.box(card, { BackgroundColor3 = rarity.color, AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromScale(0.5, 0), Size = UDim2.fromOffset(150, 150), radius = 75, line = 5 })
+	Kit.box(disc, { BackgroundColor3 = Theme.white, BackgroundTransparency = 0.55, Position = UDim2.fromOffset(12, 12), Size = UDim2.new(1, -24, 1, -24), radius = 63 })
+	Portrait.set(Portrait.new(disc, { Size = UDim2.fromScale(1, 1), ZIndex = 2 }), id, 1, "base", "none")
+	Kit.text(card, T("species_" .. id), 40, { Name = "Name", outlined = true, center = true, Position = UDim2.fromOffset(0, 154), Size = UDim2.new(1, 0, 0, 40) })
+	Kit.text(card, T("rarity_" .. species.rarity), 28, { Name = "Rarity", outlined = true, center = true, TextColor3 = rarity.color, Position = UDim2.fromOffset(0, 198), Size = UDim2.new(1, 0, 0, 28) })
+	Kit.tween(pop, 0.3, { Scale = 1 }, Enum.EasingStyle.Back)
+	task.delay(1.3 + 0.25 * rarity.order, function()
+		if card.Parent then
+			Kit.tween(pop, 0.15, { Scale = 0 }, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
+			task.wait(0.15)
+			card:Destroy()
+		end
+	end)
+end
+
 -- r: title (Locale key), species, form, stage?, mutation?
 function Dialogs.reward(r: { [string]: any })
 	table.insert(rewards, r)

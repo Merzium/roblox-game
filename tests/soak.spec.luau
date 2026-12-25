@@ -9,7 +9,7 @@ print("  seed " .. SEED)
 K.boot()
 local ws, S = H.env.workspace, H.game.ReplicatedStorage.Shared
 local Upgrades, Species, Items = H.require(S.Config.Upgrades), H.require(S.Config.Species), H.require(S.Config.Items)
-local Profiles, Schema = K.server("Profiles"), K.server("ProfileSchema")
+local Profiles, Schema, Replicator = K.server("Profiles"), K.server("ProfileSchema"), K.server("Replicator")
 local nodes = H.game:GetService("CollectionService"):GetTagged("ResourceNode")
 local players, saved, ledger, sources, tried, done, refused = {}, {}, {}, {}, {}, {}, {}
 
@@ -32,7 +32,7 @@ local function join(i)
 	local p = K.join(i, "Soak" .. i, { bare = true })
 	local d = assert(K.profile(p), "no profile")
 	if not saved[i] and i > 4 then -- four beginners and four veterans
-		d.stats.playtime, d.coins, d.stats.lifetimeCoins, d.biomes.desert, d.biomes.frost = 5000, 2e5, 2e5, true, true
+		d.stats.playtime, d.coins, d.stats.lifetimeCoins, d.biomes.desert, d.biomes.frost, d.biomes.forest2, d.biomes.forest3 = 5000, 2e5, 2e5, true, true, true, true
 		d.upgrades.slots, d.upgrades.backpack = 5, 4
 	end
 	if saved[i] then
@@ -77,8 +77,11 @@ local acts = {
 	end,
 	collect = function(p) go(p, island(p).CollectPad) call(p, "Collect") end,
 	plant = function(p, d)
+		for id, egg in Replicator.value(p, "eggs") do
+			if d.biomes[egg.area] and rng:NextNumber() < 0.5 then H.moveTo(p, egg.position) call(p, "PickEgg", id) break end
+		end
+		if Profiles.seedCount(d) > 5 then call(p, "SellEgg", (next(d.seeds))) end
 		go(p, island(p).Slots.Slot1)
-		if not next(d.seeds) then call(p, "BuySeed", pick({ "Mossbun", "Pebblit", "Twigfox", "Puffcap" }), 1) end
 		local uid = next(d.seeds)
 		for s = 1, 4 + d.upgrades.slots do
 			if uid and not d.slots[tostring(s)] then call(p, "Plant", uid, s) break end
@@ -235,7 +238,7 @@ H.test("every action was really used", function()
 	local text = {}
 	for _, action in keys(tried) do table.insert(text, `{action} {done[action] or 0}/{tried[action]}`) end
 	print("       done/tried: " .. table.concat(text, ", "))
-	for _, action in { "Gather", "Feed", "Collect", "Plant", "Evolve", "Store", "BuyUpgrade", "SellItem", "Travel", "RaiseShield", "EventAction", "StealFinish", "TradeRespond", "TradeReady" } do assert((done[action] or 0) > 0, action .. " never worked") end
+	for _, action in { "Gather", "Feed", "Collect", "PickEgg", "Plant", "Evolve", "Store", "BuyUpgrade", "SellItem", "Travel", "RaiseShield", "EventAction", "StealFinish", "TradeRespond", "TradeReady" } do assert((done[action] or 0) > 0, action .. " never worked") end
 	local stolen, traded = 0, 0
 	for _, p in players do stolen += K.profile(p).stats.stolen traded += K.profile(p).stats.trades or 0 end
 	print(`       delivered thefts {stolen}, trades {traded // 2}`)

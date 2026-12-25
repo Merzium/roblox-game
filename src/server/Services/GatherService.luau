@@ -23,9 +23,9 @@ local actions: { [string]: any } = {}
 local GatherService = { actions = actions }
 
 local BIOME_REACH = 600 -- nodes farther than this from every biome centre belong to none (always open)
-local RARITY_FALLOFF = 4 -- each rarity step makes a wild seed this many times less likely
+local RARITY_FALLOFF = 4 -- each rarity step makes a wild egg this many times less likely
 
-type Node = { kind: Nodes.Node, position: Vector3, biome: string? }
+type Node = { kind: Nodes.Node, position: Vector3, biome: string?, area: string? }
 local nodes: { [string]: Node } = {}
 local readyAt: { [Player]: { [string]: number } } = {}
 local rng = Random.new()
@@ -48,20 +48,21 @@ local function addNode(instance: Instance)
 		return
 	end
 	local position = instance:GetPivot().Position
-	nodes[id] = { kind = kind, position = position, biome = biomeAt(position) }
+	local biome = biomeAt(position)
+	nodes[id] = { kind = kind, position = position, biome = biome, area = biome and World.areaAt(biome, position) }
 end
 
--- Stats of anything that did not come from the shop.
+-- Stats of any egg found in the wild or taken from others.
 function GatherService.rollStats(max: number): Growth.Stats
 	return { vigor = rng:NextInteger(3, max), heart = rng:NextInteger(3, max), guile = rng:NextInteger(3, max) }
 end
 
--- Only shop species: event, crafted and secret ones keep their own way in.
+-- Only species with wild eggs: event, crafted and secret ones keep their own way in.
 function GatherService.rollSpecies(biome: string): string
 	local pool: { { id: string, weight: number } }, total = {}, 0
 	local function fill(any: boolean)
 		for _, s in Species.list do
-			if s.source == "shop" and (any or s.biome == biome) then
+			if s.source == "egg" and (any or s.biome == biome) then
 				local weight = RARITY_FALLOFF ^ -Rarities.byId[s.rarity].order
 				total += weight
 				table.insert(pool, { id = s.id, weight = weight })
@@ -70,7 +71,7 @@ function GatherService.rollSpecies(biome: string): string
 	end
 	fill(false)
 	if #pool == 0 then
-		fill(true) -- the arena and the sanctuary have no shop species of their own
+		fill(true) -- the arena and the sanctuary have no wild eggs of their own
 	end
 	local roll = rng:NextNumber() * total
 	for _, row in pool do
@@ -86,7 +87,7 @@ function actions.Gather(player: Player, profile: Profile, id: string): (boolean,
 	local node, mine, now = nodes[id], readyAt[player], os.clock()
 	if not node then
 		return false, "err_not_found"
-	elseif node.biome and not profile.biomes[node.biome] then
+	elseif node.area and not profile.biomes[node.area] then
 		return false, "err_locked"
 	elseif not IslandService.near(player, node.position, Balance.GATHER_RANGE) then
 		return false, "err_too_far"

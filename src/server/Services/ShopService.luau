@@ -1,12 +1,11 @@
 --!strict
--- Coins and gems counter: seeds, item sales, island upgrades, cosmetics and island decor.
+-- Coins and gems counter: egg and item sales, island upgrades, cosmetics and island decor.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Cosmetics = require(Shared.Config.Cosmetics)
+local Eggs = require(Shared.Config.Eggs)
 local Items = require(Shared.Config.Items)
-local Rarities = require(Shared.Config.Rarities)
-local Species = require(Shared.Config.Species)
 local Upgrades = require(Shared.Config.Upgrades)
 local Economy = require(Shared.Logic.Economy)
 local Profiles = require(script.Parent.Parent.Profiles)
@@ -20,21 +19,16 @@ function ShopService.owns(profile: Profile, cosmetic: Cosmetics.Cosmetic): boole
 	return profile.cosmetics.owned[cosmetic.id] == true or (cosmetic.pass ~= nil and profile.passes[cosmetic.pass] == true)
 end
 
-function actions.BuySeed(player: Player, profile: Profile, id: string, count: number): (boolean, any)
-	local species = Species.byId[id]
-	if not species or species.source ~= "shop" then
+function actions.SellEgg(player: Player, profile: Profile, uid: string): (boolean, any)
+	local egg = profile.seeds[uid]
+	local coins = egg and Eggs.price(egg.species)
+	if not coins then
 		return false, "err_not_found"
-	elseif not profile.biomes[species.biome] then
-		return false, "err_locked"
-	elseif Profiles.seedCount(profile) + count > Profiles.SEED_CAP then
-		return false, "err_seeds_full"
-	elseif not Profiles.spend(player, Rarities.byId[species.rarity].seedPrice * count, "seed_" .. id) then
-		return false, "err_no_coins"
 	end
-	for _ = 1, count do
-		Profiles.addSeed(player, id)
-	end
-	return true, nil
+	profile.seeds[uid] = nil
+	Replicator.touch(player, "seeds")
+	Profiles.earn(player, coins, "egg")
+	return true, { coins = coins }
 end
 
 function actions.SellItem(player: Player, profile: Profile, id: string, count: number): (boolean, any)

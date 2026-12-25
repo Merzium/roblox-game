@@ -61,7 +61,7 @@ local function emitter(layer: any): ParticleEmitter
 	e.Texture = Textures[layer.tex]
 	e.Lifetime = NumberRange.new(layer.life[1], layer.life[2] or layer.life[1])
 	e.LightEmission, e.LightInfluence = layer.light or 0, layer.lit or 0
-	e.Brightness, e.ZOffset = layer.bright or 1, layer.z or 0
+	e.Brightness, e.ZOffset = math.min(layer.bright or 1, 2), layer.z or 0
 	e.Transparency = numbers(layer.alpha or { 0, 0, 1, 1 }, 1)
 	e.SpreadAngle = Vector2.new(layer.spread or 0, layer.spread or 0)
 	e.Drag = layer.drag or 0

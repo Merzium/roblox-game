@@ -27,7 +27,7 @@ return {
 	OFFLINE_SECONDS = 4 * 3600,
 	OFFLINE_RATE = 0.5,
 	FRIEND_BONUS = 0.1, -- playing in the same server as a friend
-	STAT_BASE = 5, -- shop seeds always get 5/5/5; wild seeds roll 3-10
+	STAT_BASE = 5, -- crafted eggs always get 5/5/5; wild ones roll 3-10
 	STAT_WEIGHT = 0.03, -- per point away from 5
 
 	-- Stealing. The owner NEVER loses the Wildling.

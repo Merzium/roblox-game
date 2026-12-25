@@ -18,7 +18,8 @@ local Theme = {
 	text = rgb(37, 48, 77), -- text on cream
 	soft = rgb(116, 97, 72), -- secondary text on cream
 
-	coin = rgb(255, 200, 52),
+	coin = rgb(255, 214, 40),
+	money = rgb(124, 255, 92), -- income
 	gem = rgb(74, 214, 255),
 	good = rgb(46, 148, 60), -- positive text on cream
 	bad = rgb(208, 52, 52), -- negative text on cream
@@ -29,10 +30,11 @@ local Theme = {
 
 export type Ramp = { face: Color3, lip: Color3 }
 Theme.ramp = {
-	orange = { face = rgb(255, 148, 38), lip = rgb(199, 92, 14) },
-	green = { face = rgb(84, 190, 66), lip = rgb(43, 126, 42) },
-	red = { face = rgb(240, 78, 72), lip = rgb(168, 38, 46) },
-	blue = { face = rgb(58, 146, 238), lip = rgb(30, 92, 176) },
+	orange = { face = rgb(255, 156, 28), lip = rgb(204, 92, 8) },
+	green = { face = rgb(84, 214, 44), lip = rgb(38, 140, 26) },
+	red = { face = rgb(255, 72, 72), lip = rgb(176, 28, 44) },
+	blue = { face = rgb(40, 158, 255), lip = rgb(16, 92, 196) },
+	purple = { face = rgb(172, 92, 255), lip = rgb(108, 44, 190) },
 	navy = { face = rgb(62, 82, 132), lip = rgb(36, 49, 84) },
 	cream = { face = rgb(255, 252, 243), lip = rgb(222, 196, 146) },
 	grey = { face = rgb(150, 152, 162), lip = rgb(104, 106, 118) },

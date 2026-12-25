@@ -21,12 +21,13 @@ local actions: { [string]: Action } = {
 	-- world
 	Gather = { args = { "id" }, rate = 6 }, -- node id (attribute NodeId)
 	Travel = { args = { "id" }, rate = 1 }, -- lobby | home | biome id
-	UnlockBiome = { args = { "id" }, rate = 1 },
+	PickEgg = { args = { "id" }, rate = 6 }, -- key of the "eggs" state
+	UnlockBiome = { args = { "id" }, rate = 1 }, -- biome or area id
 	TouchRune = { args = { "id" }, rate = 2 },
 	Craft = { args = { "id" }, rate = 1 }, -- species id at the altar
 	EventAction = { args = { "id" }, rate = 6 }, -- target id of the running event
 	-- shop
-	BuySeed = { args = { "id", "count" }, rate = 5 },
+	SellEgg = { args = { "uid" }, rate = 5 },
 	SellItem = { args = { "id", "count" }, rate = 5 },
 	BuyCosmetic = { args = { "id" }, rate = 2 },
 	EquipCosmetic = { args = { "id", "bool" }, rate = 4 },

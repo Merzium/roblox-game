@@ -1,5 +1,5 @@
 --!strict
--- Travel: every world with what it takes to open it, and the islands of the players in this server.
+-- Travel: the egg areas, every world with what it takes to open it, and the islands of the players in this server.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage.Shared
 local UI = script.Parent.Parent
@@ -15,6 +15,7 @@ local Request = require(UI.Request)
 local Store = require(UI.Parent.Store)
 local Theme = require(UI.Theme)
 local World = require(Shared.Config.World)
+local Zones = require(UI.Zones)
 local T = Locale.t
 
 local function worlds(ctx: any)
@@ -140,11 +141,13 @@ return {
 		return T("ui_title_map")
 	end,
 	tabs = function()
-		return { { id = "worlds", icon = "globe", label = T("ui_tab_worlds") }, { id = "players", icon = "user", label = T("ui_tab_players") } }
+		return { { id = "zones", icon = "egg", label = T("ui_tab_zones") }, { id = "worlds", icon = "globe", label = T("ui_tab_worlds") }, { id = "players", icon = "user", label = T("ui_tab_players") } }
 	end,
 	build = function(ctx)
 		if ctx.tab == "players" then
 			people(ctx)
+		elseif ctx.tab == "zones" then
+			Zones(ctx)
 		else
 			worlds(ctx)
 		end

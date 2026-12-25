@@ -16,7 +16,7 @@ type Profile = Profiles.Profile
 local actions: { [string]: any } = {}
 
 local COLLECT_RANGE = 25
-local RELEASE_SECONDS = 30 -- release pays this much of the Wildling's own income, below any seed price
+local RELEASE_SECONDS = 30 -- release pays this much of the Wildling's own income
 
 local rng = Random.new()
 

@@ -5,6 +5,7 @@ local S = require("../lib/structures")
 local roblox = require("@lune/roblox")
 local CFrame, Vector3 = roblox.CFrame, roblox.Vector3
 local part, model, at, C, rgb = B.part, B.model, B.at, B.C, B.rgb
+local World = require("./worldconfig")
 local W = {}
 
 local FRUIT = { deco = true, pat = "S", attr = { Fruit = true } }
@@ -112,6 +113,22 @@ end
 function W.eventSpot(parent, zone, x, y, z)
 	local folder = parent:FindFirstChild("EventSpots") or model(parent, "EventSpots", "Folder")
 	return B.ghost(folder, "EventSpot", 1, 1, 1, at(x, y, z), { tag = "EventSpot", attr = { Zone = zone } })
+end
+
+-- 14 places for wild eggs in each area of a biome: attachments of one invisible part, off the trail, on walkable ground.
+function W.eggSpots(parent, land, O, seed, taken, ok)
+	local host = B.ghost(parent, "EggSpots", 1, 1, 1, at(O.X, O.Y, O.Z))
+	local r = B.rng(seed)
+	for area, band in { { World.AREA_Z[1] + 6, 150 }, { World.AREA_Z[2] + 6, World.AREA_Z[1] - 6 }, { -122, World.AREA_Z[2] - 6 } } do
+		local n = W.scatter(land, O, 160, 14, 11, r, function(x, z, y) return y == 0 and z > band[1] and z < band[2] and ok(x, z) end, function(x, y, z, k)
+			local spot = roblox.Instance.new("Attachment")
+			spot.Name = area .. "_" .. k
+			spot.CFrame = CFrame.new(x - O.X, y - O.Y, z - O.Z)
+			spot:AddTag("EggSpot")
+			spot.Parent = host
+		end, taken)
+		assert(n >= 10, `{parent.Name} area {area} has only {n} egg spots`)
+	end
 end
 
 -- Where a traveller lands, facing look (-Z).

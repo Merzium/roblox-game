@@ -1,10 +1,11 @@
 --!strict
--- Everything you carry: food and materials, seeds, and the Wildlings resting in the den.
+-- Everything you carry: food and materials, eggs, and the Wildlings resting in the den.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage.Shared
 local UI = script.Parent.Parent
 local Dialogs = require(UI.Dialogs)
 local Economy = require(Shared.Logic.Economy)
+local Eggs = require(Shared.Config.Eggs)
 local Format = require(Shared.Format)
 local Icons = require(UI.Icons)
 local Items = require(Shared.Config.Items)
@@ -56,7 +57,7 @@ local function itemsTab(ctx: any)
 	ctx.maid.add(Store.changed("capacity", refresh))
 end
 
--- Right-hand card of the selected seed or Wildling. Rebuilt only when the selection changes.
+-- Right-hand card of the selected egg or Wildling. Rebuilt only when the selection changes.
 local function detail(host: Frame, item: any, compact: boolean): (any) -> ()
 	local below = if compact then 214 else 254
 	local pic, view = Parts.picture(host, item.species, { Position = UDim2.fromOffset(8, 8), Size = UDim2.new(1, -16, 1, -below - 8) })
@@ -74,6 +75,14 @@ local function detail(host: Frame, item: any, compact: boolean): (any) -> ()
 			Request(place, if item.seed then "Plant" else "Place", item.key, slot)
 		end
 	end })
+	local price = Eggs.price(item.species)
+	if item.seed and price then
+		place.root.Size = UDim2.new(0.56, -14, 0, 56)
+		local sell: Kit.Button
+		sell = Kit.button(host, { Name = "SellEgg", icon = "coin", iconSize = 26, text = Format.number(price), color = "navy", textSize = 20, AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, -10, 1, -10), Size = UDim2.new(0.44, -14, 0, 56), onClick = function()
+			Request(sell, "SellEgg", item.key)
+		end })
+	end
 	local lock: Kit.Button?, free: Kit.Button? = nil, nil
 	local locked = false
 	if not item.seed then
@@ -119,8 +128,8 @@ local function rosterTab(ctx: any, list: () -> { any }, capacity: (() -> number)
 	Kit.grid(scroll, if ctx.width > 800 then 4 else 3, if ctx.compact then 144 else 164, 10)
 	local host = Kit.card(ctx.body, { Name = "Detail", AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, 0, 0, top), Size = UDim2.new(0.36, -10, 1, -top) })
 	local empty = Kit.empty(ctx.body, icon, emptyText)
-	local shop = Kit.button(ctx.body, { Name = "ToShop", text = T("ui_see_seeds"), icon = "cart", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -14), Size = UDim2.fromOffset(280, 58), onClick = function()
-		Nav.open("seeds")
+	local toMap = Kit.button(ctx.body, { Name = "ToMap", text = T("ui_see_eggs"), icon = "egg", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -14), Size = UDim2.fromOffset(280, 58), onClick = function()
+		Nav.open("map")
 	end })
 	local selected: string?, shown: string?, update = nil, nil, nil :: ((any) -> ())?
 	local refresh: () -> ()
@@ -147,7 +156,7 @@ local function rosterTab(ctx: any, list: () -> { any }, capacity: (() -> number)
 		if set and capacity then
 			set(#items, capacity())
 		end
-		empty.Visible, shop.root.Visible, host.Visible = current == nil, current == nil, current ~= nil
+		empty.Visible, toMap.root.Visible, host.Visible = current == nil, current == nil, current ~= nil
 		if current and shown ~= current.key then
 			shown = current.key
 			for _, child in host:GetChildren() do
@@ -177,11 +186,11 @@ return {
 		return T("ui_title_bag")
 	end,
 	tabs = function()
-		return { { id = "items", icon = "berry", label = T("ui_tab_items") }, { id = "seeds", icon = "seed", label = T("ui_tab_seeds") }, { id = "den", icon = "den", label = T("ui_den") } }
+		return { { id = "items", icon = "berry", label = T("ui_tab_items") }, { id = "seeds", icon = "egg", label = T("ui_tab_seeds") }, { id = "den", icon = "den", label = T("ui_den") } }
 	end,
 	build = function(ctx)
 		if ctx.tab == "seeds" then
-			rosterTab(ctx, Roster.seeds, nil, "seed", T("ui_no_seeds"))
+			rosterTab(ctx, Roster.seeds, nil, "egg", T("ui_no_seeds"))
 		elseif ctx.tab == "den" then
 			rosterTab(ctx, Roster.den, denCapacity, "den", T("ui_den_empty"))
 		else

@@ -25,6 +25,7 @@ Abre **View > Output** y pulsa **Play**. No debe salir ningún texto rojo.
 
 - [ ] Apareces en tu isla y el tutorial te guía hasta la primera evolución (unos 4 minutos)
 - [ ] El mapa se ve bien: luz, tacos en las superficies, agua, portales, nada parpadea
+- [ ] Al andar sobre un huevo del bosque lo coges, y el muro de la segunda zona se abre por 250 monedas
 - [ ] Las criaturas se mueven, comen y evolucionan con sus partículas
 - [ ] Sales, vuelves a entrar y tu progreso sigue ahí
 - [ ] **Test > Clients and Servers, 2 jugadores**: robar, atrapar al ladrón, escudo, intercambio, kudos y visita. El robo exige 15 minutos de juego previo a los dos: para probarlo antes, baja `STEAL_MIN_PLAYTIME` en `Config/Balance` y vuelve a dejarlo en 900
@@ -75,7 +76,7 @@ Retención (D1, D7, D30), duración de sesión y conversión a compra las calcul
 | Primer robo | `seconds_to_first_stolen` | casi nadie llega |
 | Equilibrio del robo | `stealAttempts`, `stolen`, `defended` | se logra menos del 30 % o más del 70 % |
 | Economía | fuentes y gastos de monedas y gemas | las monedas se acumulan sin gastarse |
-| Avance | `biome_desert`, `biome_frost` | muy lejos de 28 y 98 minutos |
+| Avance | `biome_desert`, `biome_frost` | muy lejos de 17 y 95 minutos |
 
 Los umbrales son puntos de partida, no datos medidos en este juego.
 

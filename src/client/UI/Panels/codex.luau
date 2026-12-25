@@ -3,11 +3,11 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage.Shared
 local UI = script.Parent.Parent
-local Format = require(Shared.Format)
+local Eggs = require(Shared.Config.Eggs)
 local Forms = require(Shared.Config.Forms)
-local Growth = require(Shared.Logic.Growth)
 local Icons = require(UI.Icons)
 local Kit = require(UI.Kit)
+local Known = require(UI.Known)
 local Locale = require(Shared.Locale)
 local Mutations = require(Shared.Config.Mutations)
 local Parts = require(UI.Parts)
@@ -17,19 +17,10 @@ local Store = require(UI.Parent.Store)
 local Theme = require(UI.Theme)
 local T = Locale.t
 
-local function known(id: string): boolean
-	local codex = Store.get("codex") or {}
-	for _, f in Forms.list do
-		if codex[`{id}:{f.id}`] then
-			return true
-		end
-	end
-	return false
-end
-
 local function howTo(s: any): string
-	if s.source == "shop" then
-		return T("ui_how_shop", { price = Format.number(Growth.rarityOf(s.id).seedPrice), biome = T("biome_" .. s.biome) })
+	if s.source == "egg" then
+		local area, odds = Eggs.best(s.id)
+		return T("ui_how_egg", { zone = T(`biome_{area}`), n = odds })
 	elseif s.source == "event" then
 		return T("ui_how_event", { event = T("event_" .. s.event) })
 	end
@@ -38,7 +29,7 @@ end
 
 local function detail(host: Frame, s: any, compact: boolean)
 	local codex = Store.get("codex") or {}
-	local seen = known(s.id)
+	local seen = Known(s.id)
 	local pic, view = Parts.picture(host, s.id, { Position = UDim2.fromOffset(8, 8), Size = UDim2.new(1, -16, 1, if compact then -140 else -236) })
 	Parts.rarity(pic, s.rarity, { Position = UDim2.fromOffset(6, 6), ZIndex = 3 })
 	Icons.new(pic, s.element, 34, { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -6, 0, 6), ZIndex = 3 })
@@ -128,7 +119,7 @@ local function wildlings(ctx: any)
 	ctx.maid.add(Store.changed("codex", function(codex)
 		local found = 0
 		for _, s in Species.list do
-			local row, seen = rows[s.id], known(s.id)
+			local row, seen = rows[s.id], Known(s.id)
 			Portrait.set(row.view, s.id, 3, "base", "none", not seen)
 			row.name.Text = if seen then T("species_" .. s.id) else T("ui_unknown")
 			row.name.TextColor3 = if seen then Theme.text else Theme.soft

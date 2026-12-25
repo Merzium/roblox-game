@@ -1,8 +1,8 @@
 --!strict
 -- The whole interface. Main.client calls UI.start(); other controllers use:
---   UI.open(panel, args?)   nest {slot}, bag, codex, quests, seeds, market, cosmetics, robux, upgrades,
+--   UI.open(panel, args?)   nest {slot}, bag, codex, quests, shop, market, cosmetics, robux, upgrades,
 --                           map, players, boards, trade, altar, settings
---   UI.close()  UI.isOpen()  UI.toast(kind, text)  UI.clicked (signal: a button was pressed)
+--   UI.close()  UI.isOpen()  UI.toast(kind, text)  UI.egg(species)  UI.clicked (signal: a button was pressed)
 local GuiService = game:GetService("GuiService")
 local LocalizationService = game:GetService("LocalizationService")
 local Players = game:GetService("Players")
@@ -28,7 +28,7 @@ local UI = { clicked = Kit.clicked.Event }
 local root: Frame
 -- Names other systems may use -> panel module and tab.
 local ALIAS: { [string]: { string } } = {
-	seeds = { "shop", "seeds" }, market = { "shop", "sell" }, cosmetics = { "shop", "cosmetics" }, robux = { "shop", "robux" },
+	market = { "shop", "sell" }, cosmetics = { "shop", "cosmetics" }, robux = { "shop", "robux" },
 	inventory = { "bag" }, players = { "map", "players" },
 }
 local open: { id: string, tab: string, args: { [string]: any }, window: any, maid: Kit.Maid }? = nil
@@ -109,6 +109,10 @@ end
 
 function UI.toast(kind: string, text: string)
 	Toasts.show(kind, Locale.t(text)) -- plain text passes through, a Locale key is translated
+end
+
+function UI.egg(species: string)
+	Dialogs.egg(species)
 end
 
 -- "auto" follows the Roblox language of the account.

@@ -96,11 +96,19 @@ local function open(player: Player, profile: Profile, id: string)
 end
 
 function actions.UnlockBiome(player: Player, profile: Profile, id: string): (boolean, any)
-	local biome = World.Biomes[id]
-	if not biome then
+	local biome, area = World.Biomes[id], World.areaById[id]
+	if not biome and not area then
 		return false, "err_not_found"
 	elseif profile.biomes[id] then
 		return false, "err_owned"
+	elseif not biome then
+		if not profile.biomes[area.after :: string] then
+			return false, "err_locked"
+		elseif not Profiles.spend(player, area.cost, "area_" .. id) then
+			return false, "err_no_coins"
+		end
+		open(player, profile, id)
+		return true, {}
 	elseif biome.runes then
 		return false, "err_need_runes"
 	elseif profile.stats.discovered < biome.discoveries then
@@ -127,7 +135,7 @@ function actions.TouchRune(player: Player, profile: Profile, id: string): (boole
 		return false, "err_not_found"
 	elseif profile.runes[id] then
 		return false, "err_owned"
-	elseif not profile.biomes[id] then
+	elseif not profile.biomes[World.areaAt(id, rune.Position)] then
 		return false, "err_locked"
 	elseif not IslandService.near(player, rune.Position, RUNE_RANGE) then
 		return false, "err_too_far"

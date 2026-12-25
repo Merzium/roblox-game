@@ -11,12 +11,14 @@ local Creatures = require(Client.Controllers.CreatureController) :: any
 local Emit = require(Client.Fx.Emit)
 local EventController = require(Client.Controllers.EventController)
 local Fly = require(Client.Fx.Fly)
+local IncomeNumbers = require(Client.Fx.IncomeNumbers)
 local Remote = require(Client.Remote)
 local Tagged = require(Client.Fx.Tagged)
 local Where = require(Client.Fx.Where)
 local Config = ReplicatedStorage.Shared.Config
 local Forms = require(Config.Forms)
 local Mutations = require(Config.Mutations)
+local World = require(Config.World)
 
 local FxController = {}
 local handlers: { [string]: (any) -> () } = {}
@@ -173,7 +175,7 @@ end
 
 function handlers.Unlock(p)
 	Audio.play("unlock")
-	Emit.play("unlock", me(), { color = BIOME[p.biome] or GOLD })
+	Emit.play("unlock", me(), { color = BIOME[if World.areaById[p.biome] then World.areaById[p.biome].biome else p.biome] or GOLD })
 	Camera.widen(4)
 	task.delay(0.5, function()
 		Camera.widen(0)
@@ -248,6 +250,7 @@ end
 
 function FxController.start()
 	Camera.start()
+	IncomeNumbers.start()
 	Remote.on("Fx", function(name: string, payload: any)
 		local handler = handlers[name]
 		if handler then

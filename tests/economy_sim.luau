@@ -18,14 +18,10 @@ local function discover(c) local k = c.species .. ":" .. c.form if not codex[k] 
 local function spawnSeed(id) table.insert(nest, Growth.new("u", id, STATS, "none")) end
 spawnSeed(Balance.STARTER_SPECIES)
 
-local function bestSeed()
-	local best
-	for _, s in Species.list do
-		local p = Rarities.byId[s.rarity].seedPrice
-		if s.source == "shop" and biomes[s.biome] and p <= coins and (not best or p > Rarities.byId[best.rarity].seedPrice) then best = s end
-	end
-	return best
-end
+-- eggs: one every ~20 s of gathering, from the last area opened; the bag keeps the best ones
+local Eggs, bag = cfg("Eggs"), {}
+local function order(id) return Rarities.byId[Species.byId[id].rarity].order end
+local function area() local best for _, a in World.Areas do if biomes[a.id] then best = a.id end end return best end
 local TICK, HOURS = 5, 40
 local passive = 0
 for step = 1, HOURS * 3600 / TICK do
@@ -45,6 +41,12 @@ for step = 1, HOURS * 3600 / TICK do
 			end
 		end
 		gathers += 1
+		if gathers % 4 == 0 then
+			table.insert(bag, Eggs.roll(area(), rng:NextNumber()))
+			table.sort(bag, function(a, b) return order(a) > order(b) end)
+			if #bag > 6 then coins += Eggs.price(table.remove(bag)) or 0 end
+			mark("first egg")
+		end
 	end
 	if biomes.frost and step % 36 == 0 then items.starShard = (items.starShard or 0) + 1 end -- events
 	-- feed the least grown
@@ -75,19 +77,19 @@ for step = 1, HOURS * 3600 / TICK do
 		local def = World.Biomes[b]
 		if not biomes[b] and discovered >= def.discoveries and coins >= def.cost then coins -= def.cost biomes[b] = true mark("biome " .. b) end
 	end
-	-- spend: fill nests, replace the weakest when a much better seed is affordable, then upgrades
+	for _, a in World.Areas do
+		if a.after and biomes[a.after] and not biomes[a.id] and coins >= a.cost then coins -= a.cost biomes[a.id] = true mark("area " .. a.id) end
+	end
+	-- fill nests, replace the weakest adult when a better egg waits, then upgrades
 	local cap = Economy.upgradeValue("slots", up.slots)
-	local s = bestSeed()
-	if s and #nest < cap then
-		coins -= Rarities.byId[s.rarity].seedPrice
-		spawnSeed(s.id) mark("first purchase")
-	elseif s then
+	if bag[1] and #nest < cap then
+		spawnSeed(table.remove(bag, 1))
+	elseif bag[1] then
 		local weakest, wi = 1e18, 1
-		for i, c in nest do local v = Rarities.byId[Species.byId[c.species].rarity].order if c.stage >= 3 and v < weakest then weakest, wi = v, i end end
-		if Rarities.byId[s.rarity].order > weakest then
-			coins -= Rarities.byId[s.rarity].seedPrice
+		for i, c in nest do local v = order(c.species) if c.stage >= 3 and v < weakest then weakest, wi = v, i end end
+		if order(bag[1]) > weakest and weakest < 1e18 then
 			table.remove(nest, wi)
-			spawnSeed(s.id)
+			spawnSeed(table.remove(bag, 1))
 		end
 	end
 	local savings = if not biomes.desert then World.Biomes.desert.cost elseif not biomes.frost then World.Biomes.frost.cost else 0
@@ -107,8 +109,8 @@ table.sort(rows, function(a, b) return a[2] < b[2] end)
 for _, r in rows do print(string.format("%8.1f min  %s", r[2] / 60, r[1])) end
 
 local TARGET = { -- minutes: { earliest, latest }
-	["first purchase"] = { 0, 1 }, ["first adult"] = { 0.3, 5 }, ["first evolution"] = { 2, 15 }, ["biome desert"] = { 15, 60 },
-	["adult Epic"] = { 40, 180 }, ["biome frost"] = { 90, 300 }, ["adult Legendary"] = { 150, 600 }, ["12 nests"] = { 240, 1500 },
+	["first egg"] = { 0, 1 }, ["area forest2"] = { 1, 12 }, ["area forest3"] = { 5, 40 }, ["first adult"] = { 0.3, 5 }, ["first evolution"] = { 2, 15 }, ["biome desert"] = { 15, 60 },
+	["adult Epic"] = { 15, 180 }, ["biome frost"] = { 90, 300 }, ["adult Legendary"] = { 150, 600 }, ["12 nests"] = { 240, 1700 },
 }
 for k, w in TARGET do
 	H.test(`{k} between {w[1]} and {w[2]} min`, function()

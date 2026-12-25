@@ -180,5 +180,6 @@ return function(map)
 	Common.scatter(land, O, 200, 10, 11, r, dry, function(x, y, z) N.rock(d, x, y, z, r, { tones = ROCK, moss = SNOW3, s = r.f(5, 10) }) end, taken)
 	Common.scatter(land, O, 200, 11, 8, r, dry, function(x, y, z) part(d, "Drift", r.f(5, 9), r.f(0.8, 1.6), r.f(4, 7), at(x, y + 0.4, z, r.yaw()), SNOW3, { pat = "S", deco = true }) end, taken)
 	Common.scatter(land, O, 200, 8, 8, r, dry, function(x, y, z) N.bush(d, x, y, z, r, { color = SNOW2, color2 = SNOW3, s = 4 }) end, taken)
+	Common.eggSpots(m, land, O, 312, taken, function(x, z) return trail(x, z) > 4 and Common.dist(RIVER, x, z) > 16 end)
 	return land
 end

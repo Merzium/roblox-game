@@ -16,11 +16,12 @@ Snapshot = every key below except `purchases`, `version`. Sent whole key by whol
 coins, gems: number                 income: number (derived, coins/s)      pot: number (uncollected coins)
 items:     { [itemId]: number }     capacity: number (derived)
 gifted:    { [itemId]: number }     -- how many of `items` came from Robux baskets: usable, never sellable
-seeds:     { [uid]: { uid, species, stats = {vigor,heart,guile}, wild: boolean } }
+eggs:      { [spotId]: { position, area, rarity } } -- derived: the wild eggs of this player; the species stays on the server
+seeds:     { [uid]: { uid, species, stats = {vigor,heart,guile}, wild: boolean } }   -- the eggs in the bag ("egg" in every player text)
 creatures: { [uid]: Growth.Creature }              -- owned, in nests or in the den
 slots:     { ["1".."12"]: uid }                    -- active nests
 away:      { [uid]: unixTime }                     -- stolen, walking home, back at that time
-upgrades:  { [upgradeId]: level }   biomes: { [biomeId]: true }    runes: { [runeId]: true }
+upgrades:  { [upgradeId]: level }   biomes: { [biomeId or areaId]: true }    runes: { [runeId]: true }
 codex:     { ["Species:form"]: true }              -- plus ["mutation:<id>"]
 stats:     { [statId]: number }     -- fed collected planted gathered adults evolved stageUps discovered stealAttempts stolen
                                     -- defended kudosGiven kudosReceived eventPoints runes lifetimeCoins playtime trades
@@ -56,7 +57,8 @@ Player attributes: `Island` (index), `Carrying` = "Species|Stage|Form|Mutation" 
 |---|---|---|
 | `ResourceNode` | `Kind` (Config/Nodes id), `NodeId` (unique), on a Model with PrimaryPart. Parts with attribute `Fruit = true` hide during cooldown | gather |
 | `Portal` | `To` (lobby/home/biome id), part players walk into | travel |
-| `Stand` | `Panel` (seeds, market, cosmetics, boards, trade, upgrades, altar, quests), part near the counter | opens a panel |
+| `Stand` | `Panel` (map, market, cosmetics, boards, trade, upgrades, altar, quests), part near the counter | opens a panel |
+| `EggSpot` | Attachment named with its unique spot id, about 14 per area | wild eggs |
 | `Rune` | `RuneId` (forest/desert/frost), hidden collectible | secret biome |
 | `LocKey` | `LocKey` on a TextLabel; the client fills the text | signs |
 | `Ambient` | `Anim` = Spin, Bob, Sway, Pulse, Flow; `Speed`, `Amount` | client ambience |
@@ -76,6 +78,7 @@ Part attributes: `Limb` = Body, Head, ArmL, ArmR, LegFL, LegFR, LegBL, LegBR, Ea
 Reply `{ ok, err, data }`. `err` is a Locale key `err_*`. Client wrapper: `Client/Remote.luau` -> `Remote.call(action, ...)`, `Remote.on(event, fn)`.
 `Client/Store.luau`: `Store.get(key)`, `Store.changed(key, fn) -> disconnect` (fires at once when the value exists).
 
+`UnlockBiome(id)` takes a biome or an area id (`Config/World.Areas`; areas open in order). `PickEgg(spotId) -> { species }`, `SellEgg(uid)`.
 Action data: `StealBegin -> { seconds }`; `Travel -> {}` (server moves the character); `Gather -> { items = {[id]=n}, seed = species?, cooldown }`;
 `Feed -> { eaten, stageUps, stage }`; `Evolve -> { form, share }`; `Plant -> { mutation = nil }` (revealed at Young);
 `GetBoards -> { coins = {{name, value}}, codex = {...}, defended = {...} }`.

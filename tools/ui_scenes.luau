@@ -45,7 +45,7 @@ local PANELS = {
 	{ "bag", { tab = "items" }, "items" }, { "bag", { tab = "seeds" }, "seeds" }, { "bag", { tab = "den" }, "den" },
 	{ "codex" }, { "codex", { tab = "mutations" }, "mutations" },
 	{ "quests" }, { "quests", { tab = "weekly" }, "weekly" }, { "quests", { tab = "achievements" }, "achievements" },
-	{ "seeds" }, { "market" }, { "cosmetics" }, { "robux" }, { "upgrades" }, { "map" }, { "players" },
+	{ "market" }, { "cosmetics" }, { "robux" }, { "upgrades" }, { "map" }, { "map", { tab = "worlds" }, "worlds" }, { "players" },
 	{ "boards" }, { "altar" }, { "settings" },
 }
 local function name(p) return p[1] .. if p[3] then "_" .. p[3] else "" end
@@ -57,6 +57,10 @@ end
 
 scene("hud", function() end)
 scene("hud_new", function() end, { empty = true })
+scene("hud_egg", function()
+	F.client(function() F.UI.egg("Honeyowl") end)
+	H.step(0.6)
+end)
 scene("hud_claim", function()
 	F.current.stats.fed = 900
 	F.set("stats", F.current.stats)
@@ -74,7 +78,7 @@ for _, p in PANELS do
 		H.step(1)
 	end)
 end
-for _, p in { { "nest", { slot = 1 } }, { "bag", { tab = "seeds" }, "seeds" }, { "codex" }, { "quests" }, { "quests", { tab = "achievements" }, "achievements" }, { "seeds" }, { "cosmetics" }, { "upgrades" }, { "map" }, { "boards" } } do
+for _, p in { { "nest", { slot = 1 } }, { "bag", { tab = "seeds" }, "seeds" }, { "codex" }, { "quests" }, { "quests", { tab = "achievements" }, "achievements" }, { "cosmetics" }, { "upgrades" }, { "map" }, { "boards" } } do
 	scene("new_" .. name(p), function() F.open(p[1], p[2]) H.step(1) end, { empty = true })
 end
 

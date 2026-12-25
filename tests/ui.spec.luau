@@ -8,7 +8,7 @@ local PANELS = {
 	{ "nest", { slot = 1 } }, { "nest", { slot = 2 } }, { "nest", { slot = 4 } }, { "nest", { slot = 5 } }, { "nest", { slot = 7 } }, { "nest", { slot = 12 } },
 	{ "bag" }, { "bag", { tab = "seeds" } }, { "bag", { tab = "den" } }, { "codex" }, { "codex", { tab = "mutations" } },
 	{ "quests" }, { "quests", { tab = "weekly" } }, { "quests", { tab = "achievements" } },
-	{ "seeds" }, { "market" }, { "cosmetics" }, { "robux" }, { "upgrades" }, { "map" }, { "players" }, { "trade" },
+	{ "market" }, { "cosmetics" }, { "robux" }, { "upgrades" }, { "map" }, { "map", { tab = "worlds" } }, { "players" }, { "trade" },
 	{ "boards" }, { "boards", { tab = "codex" } }, { "boards", { tab = "defended" } }, { "altar" }, { "settings" }, { "inventory" },
 }
 
@@ -103,7 +103,7 @@ H.test("HUD buttons, live numbers and the goal card", function()
 	called("RaiseShield")
 	F.press("GoalClaim")
 	called("ClaimQuest", "d_feed")
-	for _, id in { "bag", "codex", "quests", "seeds", "map", "upgrades", "settings", "boards" } do
+	for _, id in { "bag", "codex", "quests", "shop", "map", "upgrades", "settings" } do
 		F.press("Open_" .. id)
 		assert(F.client(F.UI.isOpen), id)
 		F.press("Close")
@@ -184,11 +184,10 @@ end)
 
 H.test("shop, market, cosmetics, upgrades and Robux", function()
 	F.boot()
-	F.open("seeds")
-	F.press("Buy_Mossbun")
-	called("BuySeed", "Mossbun", 1)
-	F.press("Buy_Frostkit") -- its world is closed: leads to the map
-	assert(F.find("World_frost"), "map did not open")
+	F.open("bag", { tab = "seeds" })
+	F.press("Pick_s4")
+	F.press("SellEgg")
+	called("SellEgg", "s4")
 	F.open("market")
 	F.press("SellSome_emberpepper")
 	called("SellItem", "emberpepper", 3)
@@ -229,8 +228,13 @@ H.test("quests, map, players, boards, altar and settings", function()
 	F.press("Tab_achievements")
 	F.press("Claim_a_gather")
 	called("ClaimAchievement", "a_gather")
-	F.set("coins", 200000)
+	F.set("coins", 1e6)
 	F.open("map")
+	F.press("Area_desert3") -- the one before is closed
+	assert(not F.called("UnlockBiome"), "skipped an area")
+	F.press("Area_desert2")
+	called("UnlockBiome", "desert2")
+	F.press("Tab_worlds")
 	F.press("Go_frost")
 	called("UnlockBiome", "frost")
 	F.press("Go_desert")

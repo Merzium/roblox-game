@@ -287,7 +287,7 @@ function Profiles.addItem(player: Player, id: string, n: number, ignoreCapacity:
 	return added
 end
 
--- Bought items go first when used, and cannot be sold: Robux must not turn into coins and then into random seeds' mutations.
+-- Bought items go first when used, and cannot be sold: Robux must not turn into coins and then into random eggs' mutations.
 function Profiles.takeItem(player: Player, id: string, n: number, selling: boolean?): boolean
 	local profile = Profiles.get(player)
 	if not profile or not valid(n) or n % 1 ~= 0 then
@@ -318,7 +318,7 @@ function Profiles.seedCount(profile: Profile): number
 	return n
 end
 
--- Shop seeds have flat stats; pass `stats` and wild = true for found ones. nil when the bag is full.
+-- Crafted eggs have flat stats; pass `stats` and wild = true for found ones. nil when the bag is full.
 function Profiles.addSeed(player: Player, species: string, stats: any, wild: boolean?): string?
 	local profile = Profiles.get(player)
 	if not profile or not Species.byId[species] or Profiles.seedCount(profile) >= Profiles.SEED_CAP then

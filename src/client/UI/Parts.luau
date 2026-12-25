@@ -41,7 +41,7 @@ function Parts.ability(speciesId: string): string
 	return T("ui_ability_" .. a.id, { n = math.floor(a.perRarity * Growth.rarityOf(speciesId).order * 1000 + 0.5) / 10 })
 end
 
--- 1 to 5 stars from the three stats (3-10 each); shop seeds (5/5/5) are 2 stars.
+-- 1 to 5 stars from the three stats (3-10 each); crafted eggs (5/5/5) are 2 stars.
 function Parts.starCount(stats: Growth.Stats): number
 	return math.clamp(math.round((stats.vigor + stats.heart + stats.guile - 9) / 21 * 4) + 1, 1, 5)
 end

@@ -1,5 +1,5 @@
 --!strict
--- What stays on screen while playing: wallet, menu, current goal, coin pot and shield.
+-- What stays on screen while playing: money, menu, current goal, coin pot and shield.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -24,21 +24,14 @@ local maid = Kit.maid()
 local frame: Frame? = nil
 local visible = true
 
-local MENU = {
-	{ id = "bag", icon = "bag" }, { id = "codex", icon = "book" }, { id = "quests", icon = "scroll" },
-	{ id = "seeds", icon = "cart" }, { id = "map", icon = "map" }, { id = "upgrades", icon = "tree" },
-}
-
--- Round icon that overlaps the left end of its plate, like the signs of the world.
-local function plate(parent: Instance, name: string, icon: string, width: number, x: number): Frame
-	local f = Kit.box(parent, { Name = name, BackgroundColor3 = Theme.navy, BackgroundTransparency = 0.06, Position = UDim2.fromOffset(x, 5), Size = UDim2.fromOffset(width, 42), radius = 16, line = 3 })
-	Icons.new(f, icon, 44, { AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, -4, 0.5, 0) })
-	return f
-end
+-- Big candy buttons on the left, square ones with a badge on the right.
+local LEFT = { { id = "shop", icon = "cart", color = "green" }, { id = "codex", icon = "book", color = "blue" }, { id = "upgrades", icon = "tree", color = "orange" } }
+local RIGHT = { { id = "bag", icon = "egg", color = "red" }, { id = "map", icon = "map", color = "purple" }, { id = "quests", icon = "scroll", color = "blue" } }
 
 -- Rolls a number towards its new value.
 local function counter(label: TextLabel, key: string)
 	local shown, run = nil :: number?, 0
+	local pop = Kit.new("UIScale", {}, label)
 	maid.add(Store.changed(key, function(value: number)
 		run += 1
 		local mine, from = run, shown
@@ -46,6 +39,10 @@ local function counter(label: TextLabel, key: string)
 			shown = value
 			label.Text = Format.number(value)
 			return
+		end
+		if value > from then
+			pop.Scale = 1.18
+			Kit.tween(pop, 0.35, { Scale = 1 }, Enum.EasingStyle.Back)
 		end
 		local start = os.clock()
 		while mine == run and label.Parent do
@@ -61,25 +58,26 @@ local function counter(label: TextLabel, key: string)
 	end))
 end
 
+-- Straight on the world, no plate: gems, coins, income at the bottom left; on phones, where the thumb goes there,
+-- one row next to the Roblox buttons.
 local function wallet(f: Frame)
-	local x = Screen.left + 14
-	local coins = plate(f, "Coins", "coin", if Screen.compact then 216 else 244, x)
-	counter(Kit.text(coins, "0", 27, { Name = "CoinsText", outlined = true, AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 46, 0.5, 0), Size = UDim2.new(0.5, -20, 0, 27) }), "coins")
-	local income = Kit.text(coins, "", 18, { Name = "Income", align = "right", TextColor3 = Theme.coin, AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -12, 0.5, 0), Size = UDim2.new(0.5, -40, 0, 18) })
+	local small = Screen.compact
+	local big, x, y = if small then 42 else 60, if small then 50 else 68, if small then 0 else 34
+	local g = Kit.group(f, { Name = "Wallet", AnchorPoint = Vector2.new(0, if small then 0 else 1), Position = if small then UDim2.fromOffset(Screen.left + 12, 12) else UDim2.new(0, 14, 1, -14), Size = UDim2.fromOffset(if small then 430 else 380, if small then 44 else 134) })
+	Icons.new(g, "coin", big + 2, { Position = UDim2.fromOffset(0, y) })
+	counter(Kit.text(g, "0", big, { Name = "CoinsText", outlined = true, TextColor3 = Theme.coin, Position = UDim2.fromOffset(x, y), Size = UDim2.fromOffset(if small then 150 else 312, big) }), "coins")
+	local income = Kit.text(g, "", 28, { Name = "Income", outlined = true, TextColor3 = Theme.money, Position = if small then UDim2.fromOffset(204, 10) else UDim2.fromOffset(x, 100), Size = UDim2.fromOffset(if small then 116 else 312, if small then 25 else 28) })
 	maid.add(Store.changed("income", function(v: number)
 		income.Text = Parts.rate(v)
 	end))
-	local gems = plate(f, "Gems", "gem", 116, x + (if Screen.compact then 216 else 244) + 16)
-	counter(Kit.text(gems, "0", 27, { Name = "GemsText", outlined = true, AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 46, 0.5, 0), Size = UDim2.new(1, -56, 0, 27) }), "gems")
+	Icons.new(g, "gem", 32, { Position = if small then UDim2.fromOffset(326, 7) else UDim2.fromOffset(18, 0) })
+	counter(Kit.text(g, "0", 28, { Name = "GemsText", outlined = true, TextColor3 = Theme.gem, Position = if small then UDim2.fromOffset(362, 10) else UDim2.fromOffset(x, 2), Size = UDim2.fromOffset(if small then 68 else 312, if small then 25 else 28) }), "gems")
 end
 
 local function corner(f: Frame)
-	local right = Screen.right - 12
-	for i, item in { { "settings", "gear" }, { "boards", "trophy" } } do
-		Kit.button(f, { Name = "Open_" .. item[1], icon = item[2], iconSize = 34, color = "navy", AnchorPoint = Vector2.new(1, 0), Position = UDim2.fromOffset(right - (i - 1) * 62, 3), Size = UDim2.fromOffset(54, 54), onClick = function()
-			Nav.open(item[1])
-		end })
-	end
+	Kit.button(f, { Name = "Open_settings", icon = "gear", iconSize = 30, color = "navy", AnchorPoint = Vector2.new(1, 0), Position = UDim2.fromOffset(Screen.right - 12, 4), Size = UDim2.fromOffset(54, 54), onClick = function()
+		Nav.open("settings")
+	end })
 end
 
 local function badge(button: GuiObject): (string?) -> ()
@@ -92,27 +90,34 @@ local function badge(button: GuiObject): (string?) -> ()
 end
 
 local function menu(f: Frame)
-	local size, gap = if Screen.compact then 64 else 78, if Screen.compact then 9 else 10
-	local g = Kit.group(f, { Name = "Menu", Position = UDim2.fromOffset(12, Screen.top + (if Screen.compact then 6 else 18)), Size = UDim2.fromOffset(size * 2 + gap, size * 3 + gap * 2) })
+	local small = Screen.compact
+	local w, h, gap = if small then 140 else 186, if small then 56 else 68, if small then 12 else 14
+	for i, item in LEFT do
+		local y = (i - 2) * (h + gap) - (if small then 32 else 40)
+		Kit.button(f, { Name = "Open_" .. item.id, icon = item.icon, iconSize = if small then 38 else 48, text = T("ui_nav_" .. item.id), textSize = if small then 24 else 32, color = item.color, AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 14, 0.5, y), Size = UDim2.fromOffset(w, h), onClick = function()
+			Nav.open(item.id)
+		end })
+	end
 	local setBadge = {}
-	for i, item in MENU do
-		local b = Kit.button(g, {
-			Name = "Open_" .. item.id, color = "navy", radius = 18, Position = UDim2.fromOffset((i - 1) % 2 * (size + gap), (i - 1) // 2 * (size + gap)), Size = UDim2.fromOffset(size, size),
-			onClick = function()
-				Nav.open(item.id)
-			end,
-		})
-		local face = b.face
-		Icons.new(face, item.icon, if Screen.compact then 34 else 44, { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, if Screen.compact then 5 else 7) })
-		Kit.text(face, T("ui_nav_" .. item.id), 16, { outlined = true, center = true, AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 3, 1, -3), Size = UDim2.new(1, -6, 0, 16) })
+	local side = if small then 62 else 78
+	for i, item in RIGHT do
+		local column = if small and i == 3 then 1 else 0 -- phones keep the corner of the jump button free
+		local b = Kit.button(f, { Name = "Open_" .. item.id, icon = item.icon, iconSize = if small then 44 else 56, color = item.color, AnchorPoint = Vector2.new(1, 0), Position = UDim2.fromOffset(Screen.w - 16 - column * (side + gap), Screen.top + (if small then 82 else 104) + (if column == 1 then 0 else i - 1) * (side + gap)), Size = UDim2.fromOffset(side, side), onClick = function()
+			Nav.open(item.id, if item.id == "bag" and next(Store.get("seeds") or {}) then { tab = "seeds" } else nil)
+		end })
 		setBadge[item.id] = badge(b.root)
 	end
 	local function bag()
 		local items, capacity = Store.get("items"), Store.get("capacity")
-		setBadge.bag(if items and capacity and Economy.itemCount(items) >= capacity then "!" else nil)
+		local eggs = 0
+		for _ in Store.get("seeds") or {} do
+			eggs += 1
+		end
+		setBadge.bag(if eggs > 0 then tostring(eggs) elseif items and capacity and Economy.itemCount(items) >= capacity then "!" else nil)
 	end
 	maid.add(Store.changed("items", bag))
 	maid.add(Store.changed("capacity", bag))
+	maid.add(Store.changed("seeds", bag))
 	local function quests()
 		local n = Progress.claimable()
 		setBadge.quests(if n > 0 then tostring(n) else nil)
@@ -124,14 +129,13 @@ end
 
 -- One goal at a time: the tutorial step, then the quest closest to done.
 local function goal(f: Frame)
-	local w = if Screen.compact then 236 else 290
-	local g = Kit.box(f, { Name = "Goal", Visible = false, BackgroundColor3 = Theme.navy, BackgroundTransparency = 0.06, AnchorPoint = Vector2.new(1, 0), Position = UDim2.fromOffset(Screen.w - 12, Screen.top + (if Screen.compact then 8 else 18)), Size = UDim2.fromOffset(w, 104), radius = 18, line = 3 })
-	Icons.new(g, "scroll", 34, { Position = UDim2.fromOffset(10, 9) })
-	local text = Kit.text(g, "", 19, { Name = "GoalText", wrap = true, TextColor3 = Theme.white, TextYAlignment = Enum.TextYAlignment.Center, Position = UDim2.fromOffset(52, 6), Size = UDim2.new(1, -62, 0, 40) })
-	local bar, setBar = Kit.bar(g, Theme.ramp.green.face, { dark = true, Name = "GoalBar", Position = UDim2.new(0, 14, 1, -40), Size = UDim2.new(1, -28, 0, 24) })
+	local w = if Screen.compact then 236 else 300
+	local g = Kit.box(f, { Name = "Goal", Visible = false, BackgroundColor3 = Theme.navy, BackgroundTransparency = 0.15, AnchorPoint = Vector2.new(1, 0), Position = UDim2.fromOffset(Screen.w - 16, Screen.top + (if Screen.compact then 6 else 16)), Size = UDim2.fromOffset(w, 60), radius = 10, line = 3 })
+	local text = Kit.text(g, "", 17, { Name = "GoalText", wrap = true, TextColor3 = Theme.white, TextYAlignment = Enum.TextYAlignment.Center, Position = UDim2.fromOffset(12, 2), Size = UDim2.new(1, -24, 0, 34) })
+	local bar, setBar = Kit.bar(g, Theme.ramp.green.face, { dark = true, Name = "GoalBar", Position = UDim2.new(0, 12, 1, -23), Size = UDim2.new(1, -24, 0, 17) })
 	local claim: Kit.Button
 	local goalId = ""
-	claim = Kit.button(g, { Name = "GoalClaim", text = T("ui_claim"), color = "green", textSize = 22, Visible = false, AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 10, 1, -8), Size = UDim2.new(1, -20, 0, 54), onClick = function()
+	claim = Kit.button(g, { Name = "GoalClaim", text = T("ui_claim"), color = "green", textSize = 26, Visible = false, Size = UDim2.fromScale(1, 1), onClick = function()
 		Request(claim, "ClaimQuest", goalId)
 	end })
 	local function refresh()
@@ -142,8 +146,7 @@ local function goal(f: Frame)
 		end
 		goalId = q.id
 		text.Text = q.text
-		bar.Visible, claim.root.Visible = not q.done, q.done
-		g.Size = UDim2.fromOffset(w, if q.done then 114 else 92)
+		bar.Visible, text.Visible, claim.root.Visible = not q.done, not q.done, q.done
 		setBar(q.have / q.goal, `{Format.number(q.have)} / {Format.number(q.goal)}`)
 	end
 	maid.add(Store.changed("quests", refresh))
@@ -151,40 +154,39 @@ local function goal(f: Frame)
 end
 
 local function pot(f: Frame)
-	local w = if Screen.compact then 268 else 320
-	local g = Kit.group(f, { Name = "Pot", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, if Screen.compact then -10 else -18), Size = UDim2.fromOffset(w + 12 + 86, 72) })
+	local w, h = if Screen.compact then 230 else 300, if Screen.compact then 66 else 78
+	local g = Kit.group(f, { Name = "Pot", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, if Screen.compact then -12 else -20), Size = UDim2.fromOffset(w + 12 + h, h) })
 	local button: Kit.Button
-	button = Kit.button(g, { Name = "Collect", color = "navy", radius = 20, Size = UDim2.new(0, w, 1, 0), onClick = function()
+	button = Kit.button(g, { Name = "Collect", color = "green", Size = UDim2.new(0, w, 1, 0), onClick = function()
 		Request(button, "Collect")
 	end })
 	local face = button.face
-	Icons.new(face, "coin", 50, { AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 8, 0.5, 0) })
-	local amount = Kit.text(face, "0", 28, { Name = "PotText", outlined = true, Position = UDim2.fromOffset(66, 6), Size = UDim2.new(1, -66 - 126, 0, 28) })
-	local _, setBar = Kit.bar(face, Theme.coin, { dark = true, Position = UDim2.fromOffset(66, 40), Size = UDim2.new(1, -66 - 126, 0, 14) })
-	local tag = Kit.box(face, { BackgroundColor3 = Theme.ramp.green.face, AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -9, 0.5, 0), Size = UDim2.fromOffset(106, 46), radius = 14, line = 2 })
-	Kit.text(tag, T("ui_collect"), 21, { outlined = true, center = true, AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 6, 0.5, 0), Size = UDim2.new(1, -12, 0, 21) })
+	Icons.new(face, "coin", h - 14, { AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 8, 0.5, 0) })
+	local amount = Kit.text(face, "0", if Screen.compact then 30 else 36, { Name = "PotText", outlined = true, center = true, TextColor3 = Theme.coin, Position = UDim2.fromOffset(h, 3), Size = UDim2.new(1, -h - 10, 0, if Screen.compact then 30 else 36) })
+	Kit.text(face, T("ui_collect"), 20, { outlined = true, center = true, AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, h, 1, -12), Size = UDim2.new(1, -h - 10, 0, 20) })
+	local _, setBar = Kit.bar(face, Theme.coin, { dark = true, AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, h, 1, -3), Size = UDim2.new(1, -h - 12, 0, 7) })
 	local function refresh()
 		local coins, cap = Store.get("pot") or 0, (Store.get("income") or 0) * Balance.POT_SECONDS
 		amount.Text = Format.number(coins)
 		setBar(if cap > 0 then coins / cap else 0)
-		tag.BackgroundColor3 = if coins >= 1 then Theme.ramp.green.face else Theme.ramp.grey.face
+		button.setColor(if coins >= 1 then "green" else "grey")
 	end
 	maid.add(Store.changed("pot", refresh))
 	maid.add(Store.changed("income", refresh))
 
 	local shield: Kit.Button
-	shield = Kit.button(g, { Name = "Shield", color = "navy", radius = 20, AnchorPoint = Vector2.new(1, 0), Position = UDim2.fromScale(1, 0), Size = UDim2.new(0, 86, 1, 0), onClick = function()
+	shield = Kit.button(g, { Name = "Shield", color = "blue", AnchorPoint = Vector2.new(1, 0), Position = UDim2.fromScale(1, 0), Size = UDim2.new(0, h, 1, 0), onClick = function()
 		Request(shield, "RaiseShield")
 	end })
 	local sface = shield.face
-	Icons.new(sface, "shield", 38, { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 7) })
+	Icons.new(sface, "shield", h - 36, { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 7) })
 	local state = Kit.text(sface, "", 18, { Name = "ShieldText", outlined = true, center = true, AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 4, 1, -4), Size = UDim2.new(1, -8, 0, 18) })
 	local function draw()
 		local s, now = Store.get("shield"), workspace:GetServerTimeNow()
 		if s then
 			local active, waiting = s["until"] > now, s.ready > now
 			state.Text = if active then Format.time(s["until"] - now) elseif waiting then Format.time(s.ready - now) else T("ui_shield_ready")
-			shield.setColor(if active then "green" else "navy")
+			shield.setColor(if active then "green" else "blue")
 			shield.setEnabled(active or not waiting)
 		end
 	end

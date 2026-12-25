@@ -162,7 +162,7 @@ local function shops(m, r)
 	-- seeds: greenhouse cottage with a giant sprout on the roof
 	local x, z = polar(270, 90)
 	local cf = face(x, 0, z, 0, 0)
-	local sh = S.shop(g, "SeedShop", cf, { w = 27, signKey = "sign_shop", subKey = "sign_shop_sub", panel_id = "seeds", icon = { rows = S.icons.cart, colors = gold, px = 0.8 }, wall = rgb(226, 160, 128), roof = rgb(116, 86, 108), roof2 = rgb(132, 98, 120), goods = { C.leaf[2], C.red, C.gold, C.violet[1], rgb(255, 150, 60) } })
+	local sh = S.shop(g, "SeedShop", cf, { w = 27, signKey = "sign_shop", subKey = "sign_shop_sub", panel_id = "map", icon = { rows = S.icons.cart, colors = gold, px = 0.8 }, wall = rgb(226, 160, 128), roof = rgb(116, 86, 108), roof2 = rgb(132, 98, 120), goods = { C.leaf[2], C.red, C.gold, C.violet[1], rgb(255, 150, 60) } })
 	part(sh, "Chimney", 3, 9, 3, cf * CFrame.new(8.6, 18, 11), C.stoneD, { pat = "U" })
 	part(sh, "Chimney", 3.8, 1, 3.8, cf * CFrame.new(8.6, 22.6, 11), C.stone, DECO)
 	local sprout = model(sh, "Sprout")

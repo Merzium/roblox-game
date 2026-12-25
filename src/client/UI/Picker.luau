@@ -1,5 +1,5 @@
 --!strict
--- Fills an empty nest: every seed and every Wildling of the den, one tap away.
+-- Fills an empty nest: every egg and every Wildling of the den, one tap away.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage.Shared
 local Kit = require(script.Parent.Kit)
@@ -12,9 +12,9 @@ local T = Locale.t
 return function(body: Frame, slot: number, maid: Kit.Maid, compact: boolean)
 	local scroll = Kit.scroll(body, {})
 	Kit.grid(scroll, if compact then 4 else 5, 216, 10)
-	local empty = Kit.empty(body, "seed", T("ui_nothing_to_place"))
-	local shop = Kit.button(body, { Name = "ToShop", text = T("ui_see_seeds"), icon = "cart", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -12), Size = UDim2.fromOffset(280, 58), onClick = function()
-		Nav.open("seeds")
+	local empty = Kit.empty(body, "egg", T("ui_nothing_to_place"))
+	local toMap = Kit.button(body, { Name = "ToMap", text = T("ui_see_eggs"), icon = "egg", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -12), Size = UDim2.fromOffset(280, 58), onClick = function()
+		Nav.open("map")
 	end })
 	local render = Kit.keyed(function(item)
 		return Roster.card(scroll, item, {
@@ -31,7 +31,7 @@ return function(body: Frame, slot: number, maid: Kit.Maid, compact: boolean)
 				table.insert(items, c)
 			end
 			render(items)
-			empty.Visible, shop.root.Visible = #items == 0, #items == 0
+			empty.Visible, toMap.root.Visible = #items == 0, #items == 0
 		end
 	end
 	for _, key in { "seeds", "creatures", "slots" } do

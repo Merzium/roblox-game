@@ -50,7 +50,7 @@ export type Module = {
 	hit: (Run, Player, Profile, id: string, Target) -> (number, string?), -- points, or 0 and an error
 }
 
--- Free drops. `seed` is the chance of the event's own species (a wild shop species when it has none).
+-- Free drops. `seed` is the chance of the event's own species (a wild forest species when it has none).
 -- Everything is multiplied by the contribution share, never below MIN_SHARE.
 local REWARDS: { [string]: { minutes: number, coins: number, shards: number, food: { [string]: number }, seed: number } } = {
 	seedrain = { minutes = 3, coins = 60, shards = 1, food = { berry = 10, honeymelon = 3 }, seed = 0.5 },
@@ -80,7 +80,8 @@ local hitAt: { [Player]: number } = {}
 local function spotsOf(zone: string): { Vector3 }
 	local out = {}
 	for _, spot in CollectionService:GetTagged("EventSpot") do
-		if spot:IsA("BasePart") and spot:GetAttribute("Zone") == zone then
+		-- only where nobody needs to open a wall first
+		if spot:IsA("BasePart") and spot:GetAttribute("Zone") == zone and (not World.Biomes[zone] or World.areaAt(zone, spot.Position) == zone) then
 			table.insert(out, spot.Position)
 		end
 	end

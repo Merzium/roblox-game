@@ -7,6 +7,7 @@ K.boot()
 local ws, tags = H.env.workspace, H.game:GetService("CollectionService")
 local A = K.join(1, "Ana")
 local B, Guide, Events
+local World = H.require(H.game.ReplicatedStorage.Shared.Config.World)
 
 local function island(p) return ws.Islands["Island" .. p:GetAttribute("Island")] end
 local function slot(p, i) return island(p).Slots["Slot" .. i] end
@@ -61,11 +62,12 @@ local function walkIn(p, portal) -- walks into a portal and waits for the trip
 	K.follow(p)
 end
 local function gatherNearest(p)
-	local Fruit = K.mod(p, "Fx/Fruit")
+	local Fruit, Where = K.mod(p, "Fx/Fruit"), K.mod(p, "Fx/Where")
 	local best, d = nil, math.huge
 	for _, n in tags:GetTagged("ResourceNode") do
 		local far = (here(n) - K.at(p)).Magnitude
-		if far < d and K.client(p, Fruit.ready, n) then best, d = n, far end
+		local zone = K.client(p, Where.zone, here(n))
+		if far < d and pr(p).biomes[World.areaAt(zone, here(n))] and K.client(p, Fruit.ready, n) then best, d = n, far end
 	end
 	K.walk(p, here(best), 7)
 	local before = pr(p).stats.gathered
@@ -119,15 +121,14 @@ H.test("tutorial 2: collect", function()
 	H.eq(pr(A).stats.collected >= 1, true, "the pad did not pay")
 	claim("t_collect", 3)
 end)
-H.test("tutorial 3: buy a seed in the lobby and plant it", function()
-	local stand = tagged("Stand", "Panel", "seeds")
-	K.walk(A, arrow("t_plant, shop", here(stand)), 8)
-	K.use(A, stand)
-	K.readAll(A)
-	K.press(A, "Buy_Mossbun")
-	K.shut(A)
+H.test("tutorial 3: find an egg in the woods and put it in a nest", function()
+	walkIn(A, tagged("Portal", "To", "forest", arrow("t_plant, portal")))
+	K.walk(A, arrow("t_plant, egg"), 3)
+	H.step(0.5)
 	local uid = first(pr(A).seeds)
-	assert(uid, "no seed bought")
+	assert(uid, "no egg picked")
+	K.readAll(A)
+	walkIn(A, tagged("Portal", "To", "lobby", arrow("t_plant, way out")))
 	K.walk(A, arrow("t_plant, nest", here(slot(A, 2))), 7)
 	K.use(A, slot(A, 2))
 	K.readAll(A)
@@ -173,11 +174,11 @@ H.test("tutorial 6: get what the evolution costs and evolve", function()
 		if (pr(A).items.amberSap or 0) < 3 then
 			if K.client(A, K.mod(A, "Fx/Where").zone, K.at(A)) ~= "forest" then K.walk(A, here(tagged("Portal", "To", "forest")), 1) H.step(1) end
 			if K.server("Profiles").capacity(pr(A)) - 4 < (pr(A).items.berry or 0) + (pr(A).items.glowcap or 0) + (pr(A).items.honeymelon or 0) then
-				K.press(A, "Open_seeds") K.press(A, "Tab_sell") K.press(A, "SellAll_berry") K.shut(A)
+				K.press(A, "Open_shop") K.press(A, "Tab_sell") K.press(A, "SellAll_berry") K.shut(A)
 			end
 			gatherNearest(A)
 		else
-			K.press(A, "Open_seeds")
+			K.press(A, "Open_shop")
 			K.press(A, "Tab_sell")
 			for _, food in { "berry", "glowcap", "honeymelon" } do
 				if (pr(A).items[food] or 0) > 0 and pr(A).coins < 250 then K.press(A, "SellAll_" .. food) end
@@ -186,7 +187,7 @@ H.test("tutorial 6: get what the evolution costs and evolve", function()
 			K.shut(A)
 			H.step(20)
 			if pr(A).coins < 250 and pr(A).pot >= 1 then
-				K.press(A, "Open_map") K.press(A, "Go_home") K.shut(A)
+				K.press(A, "Open_map") K.press(A, "Tab_worlds") K.press(A, "Go_home") K.shut(A)
 				K.walk(A, here(island(A).CollectPad), 2)
 				H.step(2)
 			end
@@ -194,6 +195,7 @@ H.test("tutorial 6: get what the evolution costs and evolve", function()
 	end
 	K.shut(A)
 	K.press(A, "Open_map")
+	K.press(A, "Tab_worlds")
 	K.press(A, "Go_home")
 	K.shut(A)
 	near(K.at(A), here(island(A).SpawnPad), 8, "home by map")
@@ -230,18 +232,30 @@ H.test("the desert opens, its plants and rune work, and the forest rune too", fu
 	K.skip("6000 coins and 4 discoveries for the desert", A, function(p) p.coins, p.stats.discovered = 6000 + p.coins, 4 end, "coins", "stats")
 	K.press(A, "Open_map")
 	K.readAll(A)
-	K.press(A, "Go_desert")
+	K.press(A, "Area_desert")
 	H.eq(pr(A).biomes.desert, true)
 	H.step(1)
-	K.press(A, "Go_desert")
+	K.press(A, "Area_desert")
 	K.shut(A)
 	near(K.at(A) * V3.new(1, 0, 1), V3.new(1100, 0, 0), 330, "desert")
 	K.follow(A)
 	gatherNearest(A)
+	-- the sun rune lies behind both walls: open them on foot
+	K.skip("coins for the two desert areas", A, function(p) p.coins += 115000 end, "coins")
+	for i, id in { "desert2", "desert3" } do
+		K.walk(A, World.Biomes.desert.center + V3.new(0, 0, World.AREA_Z[i] + 9), 6)
+		H.step(0.6)
+		local wall = K.client(A, K.mod(A, "Fx/AreaWalls").near, K.at(A), 22)[1]
+		assert(wall and wall.area.id == id, "no wall before " .. id)
+		K.use(A, wall.at)
+		H.eq(pr(A).biomes[id], true)
+		H.step(1.2)
+		K.ground = nil -- the kit remembers solid parts; this wall is gone
+	end
 	for _, id in { "desert", "forest" } do
 		if id == "forest" then
 			H.step(3)
-			K.press(A, "Open_map") K.press(A, "Go_forest") K.shut(A)
+			K.press(A, "Open_map") K.press(A, "Tab_worlds") K.press(A, "Go_forest") K.shut(A)
 			K.follow(A)
 		end
 		local rune = tagged("Rune", "RuneId", id)
@@ -254,7 +268,7 @@ H.test("the desert opens, its plants and rune work, and the forest rune too", fu
 end)
 H.test("every panel and tab opens in play, and quests and achievements pay when claimed", function()
 	local UI = K.mod(A, "UI")
-	for _, id in { "nest", "bag", "codex", "quests", "seeds", "market", "cosmetics", "robux", "upgrades", "map", "players", "boards", "altar", "settings" } do
+	for _, id in { "nest", "bag", "codex", "quests", "market", "cosmetics", "robux", "upgrades", "map", "players", "boards", "altar", "settings" } do
 		K.client(A, UI.open, id, { slot = 1 })
 		H.step(0.4)
 		assert(K.has(A, "Window"), id)
@@ -295,7 +309,7 @@ local function travelMap(p, button)
 	K.shut(p)
 	H.step(3)
 	K.press(p, "Open_map")
-	if string.sub(button, 1, 3) ~= "Go_" then K.press(p, "Tab_players") end
+	K.press(p, if string.sub(button, 1, 3) == "Go_" then "Tab_worlds" else "Tab_players")
 	K.readAll(p)
 	K.press(p, button)
 	K.shut(p)

@@ -53,7 +53,7 @@ H.test("a NaN or infinite position is nowhere, not everywhere", function()
 		H.eq(dt.stats.stealAttempts, 0, "lifted from nowhere") H.eq(dt.stats.stolen, 0)
 		H.moveTo(thief, V3.new(bad, bad, bad))
 		local node = H.game:GetService("CollectionService"):GetTagged("ResourceNode")[1]
-		dt.biomes = { forest = true, desert = true, frost = true, secret = true, arena = true }
+		dt.biomes = { forest = true, desert = true, frost = true, secret = true, arena = true, forest2 = true, forest3 = true }
 		err(H.call(thief, "Gather", node:GetAttribute("NodeId")), "err_too_far")
 	end
 	-- In range for the lift, then NaN when it ends: the walk to the gate must not shrink to zero.

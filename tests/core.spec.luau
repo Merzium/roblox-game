@@ -275,8 +275,8 @@ H.test("fuzz: the same against every service", function() fuzz(true) end)
 H.test("argument count, types and rate are enforced", function()
 	boot()
 	local p = join(1)
-	err(H.call(p, "BuySeed", "Mossbun"), "err_bad_request") err(H.call(p, "BuySeed", "Mossbun", 1, 1), "err_bad_request")
-	err(H.call(p, "BuySeed", "Mossbun", 1.5), "err_bad_request") err(H.call(p, "BuySeed", "Mossbun", 1000), "err_bad_request")
+	err(H.call(p, "SellItem", "berry"), "err_bad_request") err(H.call(p, "SellItem", "berry", 1, 1), "err_bad_request")
+	err(H.call(p, "SellItem", "berry", 1.5), "err_bad_request") err(H.call(p, "SellItem", "berry", 1000), "err_bad_request")
 	H.step(5)
 	local limited = 0
 	for _ = 1, 50 do if H.call(p, "SellItem", "berry", 1).err == "err_rate" then limited += 1 end end
@@ -299,16 +299,17 @@ H.test("a crashing or yielding handler is contained and serialized", function()
 end)
 
 ---------------------------------------------------------------- shop
-H.test("seeds, sales and upgrades cost exactly the config price", function()
+H.test("eggs, sales and upgrades pay and cost exactly the config price", function()
 	boot()
 	local p, d = join(1)
-	err(H.call(p, "BuySeed", "Mossbun", 2), "err_no_coins")
-	P.earn(p, 100000, "t") d.coins = 100000
-	ok(H.call(p, "BuySeed", "Mossbun", 2)) H.eq(d.coins, 99920) H.eq(count(d.seeds), 2)
-	for _, s in d.seeds do H.eq(s.wild, false) H.eq(dump(s.stats), "{guile=5,heart=5,vigor=5}") end
-	err(H.call(p, "BuySeed", "Dunepup", 1), "err_locked") err(H.call(p, "BuySeed", "Runewisp", 1), "err_not_found")
-	err(H.call(p, "BuySeed", "Mossbun", 49), "err_seeds_full") H.step(2)
-	ok(H.call(p, "BuySeed", "Mossbun", 48)) err(H.call(p, "BuySeed", "Mossbun", 1), "err_seeds_full") H.eq(d.coins, 98000)
+	P.earn(p, 100000, "t") d.coins = 98000
+	local stats = { vigor = 5, heart = 5, guile = 5 }
+	P.addSeed(p, "Honeyowl", stats, true) P.addSeed(p, "Worldroot", stats, true)
+	for uid, s in table.clone(d.seeds) do
+		if s.species == "Honeyowl" then ok(H.call(p, "SellEgg", uid)) err(H.call(p, "SellEgg", uid), "err_not_found") else err(H.call(p, "SellEgg", uid), "err_not_found") end
+	end
+	H.eq(d.coins, 98060) H.eq(count(d.seeds), 1, "a Mythic egg is never sold by mistake")
+	d.coins = 98000 H.step(2)
 	ok(H.call(p, "SellItem", "berry", 3)) H.eq(d.coins, 98006) H.eq(d.items.berry, 5)
 	err(H.call(p, "SellItem", "berry", 6), "err_no_items")
 	ok(H.call(p, "BuyUpgrade", "collector")) H.eq(d.coins, 92006) err(H.call(p, "BuyUpgrade", "collector"), "err_max")
