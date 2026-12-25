@@ -1,0 +1,6 @@
+/out/
+*.rbxl.lock
+*.rbxlx.lock
+node_modules/
+graphify-out/
+sourcemap.json

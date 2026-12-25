@@ -1,0 +1,27 @@
+{
+  "name": "GrowAndSteal",
+  "tree": {
+    "$className": "DataModel",
+    "ReplicatedStorage": {
+      "Shared": { "$path": "src/shared" },
+      "Assets": { "$className": "Folder", "Creatures": { "$path": "assets/Creatures.rbxm" } }
+    },
+    "ServerScriptService": { "Server": { "$path": "src/server" } },
+    "ServerStorage": { "Assets": { "$path": "assets/ServerAssets.rbxm" } },
+    "StarterPlayer": {
+      "$properties": { "CharacterWalkSpeed": 18, "CameraMaxZoomDistance": 60, "AutoJumpEnabled": true },
+      "StarterPlayerScripts": { "Client": { "$path": "src/client" } }
+    },
+    "StarterGui": { "$properties": { "ScreenOrientation": "LandscapeSensor", "ResetPlayerGuiOnSpawn": false } },
+    "Workspace": {
+      "$properties": {
+        "StreamingEnabled": true, "StreamingMinRadius": 128, "StreamingTargetRadius": 384,
+        "FallenPartsDestroyHeight": -400
+      },
+      "Map": { "$path": "assets/Map.rbxm" }
+    },
+    "Players": { "$properties": { "CharacterAutoLoads": true } },
+    "Lighting": { "$path": "assets/Lighting.rbxm" },
+    "SoundService": { "$properties": { "RespectFilteringEnabled": true } }
+  }
+}

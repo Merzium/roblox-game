@@ -1,0 +1,259 @@
+--!strict
+-- Plays every Fx(name, payload) cue from the server. Recipes are in Fx/Library.luau; this file is the timing.
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Client = script.Parent.Parent
+local Anim = require(Client.Fx.Anim)
+local Audio = require(Client.Controllers.AudioController)
+local Camera = require(Client.Fx.Camera)
+local Creatures = require(Client.Controllers.CreatureController) :: any
+local Emit = require(Client.Fx.Emit)
+local EventController = require(Client.Controllers.EventController)
+local Fly = require(Client.Fx.Fly)
+local Remote = require(Client.Remote)
+local Tagged = require(Client.Fx.Tagged)
+local Where = require(Client.Fx.Where)
+local Config = ReplicatedStorage.Shared.Config
+local Forms = require(Config.Forms)
+local Mutations = require(Config.Mutations)
+
+local FxController = {}
+local handlers: { [string]: (any) -> () } = {}
+
+local HIT = 1 -- seconds from an evolution's start to its flash; CreatureController swaps the body then
+local VIEW = 260
+local rgb = Color3.fromRGB
+local GOLD, GREEN, RED, PINK, WHITE = rgb(255, 214, 82), rgb(126, 232, 96), rgb(255, 72, 84), rgb(255, 146, 200), Color3.new(1, 1, 1)
+local STAGE_COLOR = { rgb(190, 240, 120), rgb(150, 232, 110), rgb(255, 224, 110), GOLD }
+local BIOME = { forest = GREEN, desert = rgb(255, 178, 74), frost = rgb(118, 208, 255), arena = rgb(186, 104, 255), secret = rgb(92, 255, 232) }
+local PRISM = { rgb(255, 110, 130), rgb(255, 206, 84), rgb(110, 230, 130), rgb(96, 190, 255), rgb(200, 120, 255) }
+local FIREWORKS = { RED, GOLD, GREEN, rgb(96, 190, 255), rgb(200, 120, 255), PINK }
+local rng = Random.new()
+local evolvedAt = -10
+
+local function slotCFrame(p: any): CFrame?
+	local slot = Where.piece(Where.island(p.island), `Slots/Slot{p.slot}`)
+	return if slot then CFrame.new(slot.Position) else nil
+end
+local function mine(p: any): boolean
+	return p.island == Players.LocalPlayer:GetAttribute("Island")
+end
+-- Everyone gets island cues; skip the ones too far away to see.
+local function visible(cf: CFrame?): boolean
+	local camera = workspace.CurrentCamera
+	return cf ~= nil and camera ~= nil and (camera.CFrame.Position - cf.Position).Magnitude < VIEW
+end
+local function me(): CFrame
+	local root = Where.root()
+	return if root then CFrame.new(root.Position) else CFrame.identity
+end
+
+function handlers.StageUp(p)
+	local at = slotCFrame(p)
+	if at and visible(at) then
+		Emit.play("stage", at * CFrame.new(0, 1.2, 0), { color = STAGE_COLOR[p.stage] or GOLD, scale = 0.6 + 0.25 * (p.stage or 1) })
+		Audio.play("grow", { at = at.Position, pitch = 1.1 - 0.08 * (p.stage or 1) })
+	end
+end
+
+-- A white silhouette that covers the change of body, then clears. One Highlight, reused.
+local highlight: Highlight?
+local cancelGlow: (() -> ())?
+local function silhouette(island: number, slot: number, color: Color3)
+	if cancelGlow then
+		cancelGlow()
+	end
+	local h = highlight or Instance.new("Highlight")
+	highlight = h
+	h.DepthMode, h.OutlineTransparency, h.OutlineColor = Enum.HighlightDepthMode.Occluded, 0, color
+	h.Enabled, h.Parent = true, Emit.root()
+	cancelGlow = Anim.run(HIT + 0.45, function(u)
+		local t = u * (HIT + 0.45)
+		h.Adornee = Creatures.getModel(island, slot)
+		h.FillColor = color:Lerp(WHITE, math.min(1, t / HIT))
+		h.FillTransparency = if t < HIT then 1 - (t / HIT) ^ 1.6 else (t - HIT) / 0.45
+		h.OutlineTransparency = h.FillTransparency
+	end, function()
+		h.Adornee, h.Enabled = nil, false
+	end)
+end
+
+function handlers.Evolve(p)
+	local at, form = slotCFrame(p), Forms.byId[p.form]
+	if not at or not visible(at) then
+		return
+	end
+	local color = if form then form.color else GOLD
+	local own = mine(p)
+	if own then
+		evolvedAt = os.clock()
+	end
+	Creatures.play(p.island, p.slot, "evolve")
+	silhouette(p.island, p.slot, color)
+	Emit.play("evolveCharge", at * CFrame.new(0, 0.3, 0), { color = color })
+	Audio.play("evolve", { at = if own then nil else at.Position })
+	Camera.shake(0.35, HIT, at.Position)
+	if own then
+		Camera.widen(5)
+	end
+	task.delay(HIT, function()
+		if own then
+			Camera.widen(0)
+			Camera.punch(-9, 0.35)
+		end
+		Camera.shake(1.9, 0.6, at.Position)
+		Emit.play("evolveBurst", at * CFrame.new(0, 2.5, 0), { color = color })
+		if p.form == "prismatic" then -- the secret form answers in every colour
+			for i, c in PRISM do
+				task.delay(0.12 * i, function()
+					Emit.play("discover", at * CFrame.Angles(0, i * 1.26, 0) * CFrame.new(0, 3 + i * 0.6, -4), { color = c })
+				end)
+			end
+		end
+	end)
+end
+
+function handlers.Mutation(p)
+	local at, mutation = slotCFrame(p), Mutations.byId[p.mutation]
+	if at and mutation and visible(at) then
+		task.delay(0.7, function() -- after the stage-up it comes with
+			Emit.play("mutation", at * CFrame.new(0, 2, 0), { color = mutation.color })
+			Audio.play("mutation", { at = if mine(p) then nil else at.Position })
+		end)
+	end
+end
+
+function handlers.Collect(p)
+	local pad = Where.piece(Where.myIsland(), "CollectPad")
+	local position = pad and Tagged.position(pad) or me().Position
+	local big = (p.amount or 0) >= 100
+	if visible(CFrame.new(position)) then
+		Emit.play("coins", CFrame.new(position + Vector3.new(0, 0.6, 0)), { color = GOLD, scale = if big then 1.2 else 0.8 })
+	end
+	Audio.play(if big then "coins" else "coin")
+	Fly.coins(position + Vector3.new(0, 2, 0), function(i)
+		Audio.play("coin", { pitch = 0.9 + i * 0.045, volume = 0.45 })
+	end)
+end
+
+function handlers.StealStart(p)
+	Audio.play("alarm")
+	Camera.shake(0.9, 0.5)
+	local at = slotCFrame(p)
+	if at then
+		Emit.play("alarm", at * CFrame.new(0, 1, 0), { color = RED })
+	end
+end
+
+function handlers.StealDone(p)
+	local thief = p.thief == Players.LocalPlayer.DisplayName
+	Audio.play("steal", { pitch = if thief then 1 else 0.7 })
+	if thief then
+		Emit.play("steal", me(), { color = GOLD, follow = Where.root() })
+		task.delay(0.25, function()
+			Emit.play("coins", me(), { color = GOLD })
+			Fly.coins(me().Position)
+		end)
+	else
+		Emit.play("steal", me() * CFrame.new(0, 3, 0), { color = RED, scale = 0.8 })
+	end
+end
+
+function handlers.Recovered(p)
+	Audio.play("recovered")
+	if p.by == Players.LocalPlayer.DisplayName then
+		Emit.play("recovered", me(), { color = GREEN })
+		Camera.punch(-5, 0.3)
+	elseif p.thief == Players.LocalPlayer.DisplayName then
+		Emit.play("steal", me(), { color = RED })
+		Camera.shake(1.4, 0.4)
+	end
+end
+
+function handlers.Unlock(p)
+	Audio.play("unlock")
+	Emit.play("unlock", me(), { color = BIOME[p.biome] or GOLD })
+	Camera.widen(4)
+	task.delay(0.5, function()
+		Camera.widen(0)
+		Camera.shake(1.6, 0.8)
+	end)
+end
+
+function handlers.Rune(p)
+	Audio.play("discover", { pitch = 0.85 })
+	Emit.play("rune", me() * CFrame.new(0, 2, 0), { color = BIOME[p.id] or BIOME.secret })
+end
+
+function handlers.Fireworks()
+	for i = 1, 9 do
+		task.delay((i - 1) * 0.32 + rng:NextNumber(0, 0.15), function()
+			local a, r = rng:NextNumber(0, 6.28), rng:NextNumber(25, 60)
+			local from = me().Position + Vector3.new(math.cos(a) * r, 2, math.sin(a) * r)
+			local top = from + Vector3.new(rng:NextNumber(-6, 6), rng:NextNumber(38, 58), rng:NextNumber(-6, 6))
+			local color = FIREWORKS[i % #FIREWORKS + 1]
+			local rocket = Instance.new("Attachment")
+			rocket.CFrame = CFrame.new(from)
+			rocket.Parent = Emit.root()
+			local stop = Emit.held("trail_star", rocket, { color = color, scale = 1.4 })
+			Anim.run(0.65, function(u)
+				rocket.CFrame = CFrame.new(from:Lerp(top, 1 - (1 - u) ^ 2))
+			end, function()
+				stop()
+				task.delay(1.5, rocket.Destroy, rocket)
+				Emit.play("firework", CFrame.new(top), { color = color })
+				Audio.play("hit", { at = top, pitch = 0.55 + rng:NextNumber(0, 0.15), volume = 1.6 })
+			end)
+		end)
+	end
+end
+
+function handlers.QuestDone()
+	Audio.play("quest")
+	Emit.play("quest", me() * CFrame.new(0, 3, 0), { color = GOLD, follow = Where.root() })
+end
+
+function handlers.Discover(p)
+	-- an evolution usually causes it: let the burst land first
+	local form = Forms.byId[p.form]
+	task.delay(math.max(0, evolvedAt + HIT + 0.5 - os.clock()), function()
+		Audio.play("discover")
+		Emit.play("discover", me() * CFrame.new(0, 3, 0), { color = if form and form.id ~= "base" then form.color else GOLD, follow = Where.root() })
+	end)
+end
+
+function handlers.EventHit(p)
+	EventController.hit(p.id, p.position)
+end
+
+function handlers.Kudos()
+	Audio.play("quest", { pitch = 1.15, volume = 0.8 })
+	Emit.play("kudos", me() * CFrame.new(0, 3, 0), { color = PINK, follow = Where.root() })
+	local box = Where.piece(Where.myIsland(), "KudosBox")
+	local at = box and Tagged.position(box)
+	if at and visible(CFrame.new(at)) then
+		Emit.play("kudos", CFrame.new(at + Vector3.new(0, 3, 0)), { color = PINK })
+	end
+end
+
+-- What a node looks and sounds like when it is picked. Called by InteractionController.
+function FxController.gathered(position: Vector3, items: { [string]: number }, color: Color3)
+	Emit.play("gather", CFrame.new(position), { color = color })
+	Audio.play("gather", { at = position })
+	Fly.items(position, items, function()
+		Audio.play("coin", { pitch = 0.7, volume = 0.5 })
+	end)
+end
+
+function FxController.start()
+	Camera.start()
+	Remote.on("Fx", function(name: string, payload: any)
+		local handler = handlers[name]
+		if handler then
+			handler(payload or {})
+		end
+	end)
+end
+
+return FxController
