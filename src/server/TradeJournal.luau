@@ -15,7 +15,7 @@ local STORE = "Trades_v1"
 local RETRIES = 4
 local TradeJournal = {
 	CANCELLED = { cancelled = true } :: Record,
-	frozen = {} :: { [string]: boolean }, -- uids of trades being committed; the Dispatcher refuses requests on them
+	frozen = {} :: { [string]: boolean }, -- uids of trades both sides accepted; the Dispatcher refuses requests on them
 }
 
 local function store(): any

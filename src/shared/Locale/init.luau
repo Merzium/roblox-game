@@ -24,9 +24,13 @@ function Locale.t(key: string, args: { [string]: any }?): string
 			if v == nil then
 				return "{" .. k .. "}"
 			end
-			-- args may be Locale keys themselves (species_Mossbun, quest_d_feed...)
-			local nested = if type(v) == "string" and string.find(v, "^%l+_") then strings[v] else nil
-			return if nested then nested[Locale.lang] or nested.en else tostring(v)
+			-- args may be Locale keys themselves (species_Mossbun, quest_d_feed...), filled from the same args
+			if type(v) == "string" and string.find(v, "^%l+_") and strings[v] then
+				local rest = table.clone(args)
+				rest[k] = nil
+				return Locale.t(v, rest)
+			end
+			return tostring(v)
 		end)
 	end
 	return text

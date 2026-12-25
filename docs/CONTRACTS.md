@@ -15,6 +15,7 @@ Snapshot = every key below except `purchases`, `version`. Sent whole key by whol
 ```
 coins, gems: number                 income: number (derived, coins/s)      pot: number (uncollected coins)
 items:     { [itemId]: number }     capacity: number (derived)
+gifted:    { [itemId]: number }     -- how many of `items` came from Robux baskets: usable, never sellable
 seeds:     { [uid]: { uid, species, stats = {vigor,heart,guile}, wild: boolean } }
 creatures: { [uid]: Growth.Creature }              -- owned, in nests or in the den
 slots:     { ["1".."12"]: uid }                    -- active nests

@@ -4,6 +4,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Format = require(Shared.Format)
 local Achievements = require(Shared.Config.Achievements)
 local Balance = require(Shared.Config.Balance)
 local Quests = require(Shared.Config.Quests)
@@ -97,7 +98,7 @@ end
 local function tellReady(player: Player, profile: Profile, stat: string, before: number, after: number)
 	local function crossed(quest: any, base: number)
 		if quest.stat == stat and before - base < quest.goal and after - base >= quest.goal then
-			Replicator.notify(player, "good", "toast_quest_ready", { quest = "quest_" .. quest.id })
+			Replicator.notify(player, "good", "toast_quest_ready", { quest = "quest_" .. quest.id, goal = Format.number(quest.goal) })
 		end
 	end
 	local step = Quests.tutorial[profile.quests.tutorial]

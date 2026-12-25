@@ -17,7 +17,7 @@ return {
 	failsOnTimeout = true,
 	start = function(run: any)
 		local spot = CollectionService:GetTagged("BossSpot")[1] :: BasePart?
-		run.hp, run.maxHp = HP, HP
+		run.hp, run.maxHp, run.helpers = HP, HP, {} -- helpers by UserId: rejoining must not toughen it again
 		local id = run:add("boss", if spot then spot.Position else World.Biomes.arena.center, math.huge)
 		run.targets[id].range = RANGE
 	end,
@@ -26,7 +26,8 @@ return {
 		if not food or not Profiles.takeItem(player, food, 1) then
 			return 0, "err_no_food"
 		end
-		if not run.points[player] then
+		if not run.helpers[player.UserId] then
+			run.helpers[player.UserId] = true
 			run.hp += HP_PER_HELPER
 			run.maxHp += HP_PER_HELPER
 		end

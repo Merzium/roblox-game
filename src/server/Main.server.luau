@@ -76,12 +76,11 @@ local function join(player: Player)
 		return
 	end
 	joined[player] = true
-	local profile = Profiles.load(player)
+	local profile = Profiles.load(player, function()
+		return joined[player] == true and player.Parent ~= nil
+	end)
 	if not profile then
 		joined[player] = nil
-		return
-	elseif not joined[player] then -- left during the very last step of the load
-		Profiles.release(player)
 		return
 	end
 	Replicator.attach(player, profile)
@@ -125,7 +124,7 @@ game:BindToClose(function()
 		task.spawn(leave, player)
 	end
 	local deadline = os.clock() + CLOSE_TIMEOUT
-	while Profiles.isReleasing() and os.clock() < deadline do
+	while Profiles.isBusy() and os.clock() < deadline do
 		task.wait(0.1)
 	end
 end)

@@ -7,9 +7,11 @@ local RunService = game:GetService("RunService")
 
 local World = require(ReplicatedStorage.Shared.Config.World)
 local CreatureModel = require(ReplicatedStorage.Shared.Visual.CreatureModel)
+local Quality = require(script.Parent.Parent.Fx.Quality)
 
 local SLOTS = 12
-local FULL_RATE = 60 -- studs: every frame
+local EVERY_FRAME = { 22, 40, 60 } -- studs, by device tier
+local NEAR = 60 -- 20 Hz up to here
 local LOW_RATE = 150 -- 10 Hz up to here, frozen beyond
 local REMOVE = 260
 local KEEP = 275 -- a little further than REMOVE so models do not flicker at the edge
@@ -428,7 +430,7 @@ local function updateNest(nest: Nest, now: number, eye: Vector3, character: Vect
 		nest.mood.action = nil
 	else
 		nest.frozen = false
-		if distance > FULL_RATE and now - nest.drawn < 0.1 then
+		if distance > EVERY_FRAME[Quality.tier] and now - nest.drawn < (if distance > NEAR then 0.1 else 0.05) then
 			return budget
 		end
 	end

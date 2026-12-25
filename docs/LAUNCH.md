@@ -31,6 +31,11 @@ Abre **View > Output** y pulsa **Play**. No debe salir ningún texto rojo.
 - [ ] **Test > Device Emulator** con un móvil pequeño: todo se lee y se puede tocar
 - [ ] En un móvil de verdad, con varias islas llenas: fluidez aceptable (30 fps o más)
 
+**Si las superficies se ven lisas, sin tacos:** Roblox tiene en desuso las superficies clásicas y no he podido confirmar que sigan dibujándose.
+1. Abre **Material Manager**, elige **Plastic** y crea una variante llamada `Studs`.
+2. En **Color** pon `assets/textures/studs_color.png`, en **Normal** `assets/textures/studs_normal.png` y en **Studs Per Tile** `4`.
+3. Marca la variante como sustituta de Plastic. Cambia todo el juego de una vez, criaturas incluidas.
+
 ## 4. Sonido
 Subir audio es público, lo revisa Roblox y no se puede deshacer, por eso no está hecho.
 

@@ -37,12 +37,12 @@ function actions.BuySeed(player: Player, profile: Profile, id: string, count: nu
 	return true, nil
 end
 
-function actions.SellItem(player: Player, _: Profile, id: string, count: number): (boolean, any)
+function actions.SellItem(player: Player, profile: Profile, id: string, count: number): (boolean, any)
 	local item = Items.byId[id]
 	if not item then
 		return false, "err_not_found"
-	elseif not Profiles.takeItem(player, id, count) then
-		return false, "err_no_items"
+	elseif not Profiles.takeItem(player, id, count, true) then
+		return false, if (profile.items[id] or 0) >= count then "err_gifted" else "err_no_items"
 	end
 	local coins = item.sell * count
 	Profiles.earn(player, coins, "sell")

@@ -78,7 +78,9 @@ function IslandService.characterPosition(player: Player): Vector3?
 	local character = player.Character
 	local root = character and character:FindFirstChild("HumanoidRootPart") :: BasePart?
 	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
-	return if root and humanoid and humanoid.Health > 0 then root.Position else nil
+	local at = if root and humanoid and humanoid.Health > 0 then root.Position else nil
+	-- The client moves its character: NaN would pass every "is it too far" check.
+	return if at and at.Magnitude < math.huge then at else nil
 end
 
 function IslandService.near(player: Player, target: Vector3?, range: number): boolean

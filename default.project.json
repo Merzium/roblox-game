@@ -15,7 +15,7 @@
     "StarterGui": { "$properties": { "ScreenOrientation": "LandscapeSensor", "ResetPlayerGuiOnSpawn": false } },
     "Workspace": {
       "$properties": {
-        "StreamingEnabled": true, "StreamingMinRadius": 128, "StreamingTargetRadius": 384,
+        "StreamingEnabled": true, "StreamingIntegrityMode": "PauseOutsideLoadedArea", "StreamingMinRadius": 128, "StreamingTargetRadius": 384,
         "FallenPartsDestroyHeight": -400
       },
       "Map": { "$path": "assets/Map.rbxm" }

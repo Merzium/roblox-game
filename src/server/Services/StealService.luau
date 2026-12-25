@@ -5,6 +5,7 @@ local StarterPlayer = game:GetService("StarterPlayer")
 
 local Shared = game:GetService("ReplicatedStorage").Shared
 local Balance = require(Shared.Config.Balance)
+local Species = require(Shared.Config.Species)
 local Economy = require(Shared.Logic.Economy)
 local Growth = require(Shared.Logic.Growth)
 local Format = require(Shared.Format)
@@ -46,7 +47,7 @@ local PROTECTED_CHECK = 5
 
 local thefts: { [Player]: Theft } = {} -- by thief
 local against: { [Player]: Theft } = {} -- by victim
-local cooldowns: { [string]: number } = {} -- "thiefId" or "thiefId:victimId"; by id so rejoining does not clear it
+local cooldowns: { [string]: number } = {} -- "thiefId", "thiefId:victimId" or ":victimId"; by id so rejoining does not clear it
 
 local function pairKey(thief: Player, victim: Player): string
 	return `{thief.UserId}:{victim.UserId}`
@@ -75,6 +76,7 @@ local function close(theft: Theft, realAttempt: boolean)
 	if realAttempt then
 		cooldowns[pairKey(thief, victim)] = now + Balance.STEAL_VICTIM_COOLDOWN
 	end
+	cooldowns[":" .. victim.UserId] = now + LIFT_COOLDOWN -- time to raise the shield before anyone else tries
 	thief:SetAttribute("Carrying", "")
 	thief:SetAttribute("CarryUntil", 0)
 	if theft.carrying then
@@ -154,10 +156,14 @@ function actions.StealBegin(player: Player, profile: Profile, victim: Player, sl
 		return false, "err_away"
 	elseif c.stage < 2 then
 		return false, "err_too_young"
+	elseif Species.byId[c.species].source == "rune" then -- one per player: an Echo would copy it
+		return false, "err_unstealable"
 	elseif not position or (position - anchor.Position).Magnitude > Balance.STEAL_RANGE then
 		return false, "err_too_far"
 	elseif math.max(cooldowns[tostring(player.UserId)] or 0, cooldowns[pairKey(player, victim)] or 0) > now then
 		return false, "err_cooldown"
+	elseif (cooldowns[":" .. victim.UserId] or 0) > now then
+		return false, "err_steal_taken"
 	elseif Profiles.seedCount(profile) >= Profiles.SEED_CAP then
 		return false, "err_seeds_full"
 	end

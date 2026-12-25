@@ -164,11 +164,7 @@ function UI.start()
 			Alerts.tradeRequest(args)
 			return
 		end
-		local words = {}
-		for k, v in args or {} do
-			words[k] = if type(v) == "string" then Locale.t(v) else v -- names arrive as Locale keys
-		end
-		Toasts.show(kind, Locale.t(key, words))
+		Toasts.show(kind, Locale.t(key, args))
 	end)
 	Remote.on("Fx", function(name: string, payload: { [string]: any })
 		if name == "Discover" then

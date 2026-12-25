@@ -33,7 +33,7 @@ local Profiles = {
 }
 
 local sessions: { [Player]: Session } = {}
-local releasing: { [number]: boolean } = {} -- userIds whose final save is still running
+local busy: { [number]: boolean } = {} -- userIds with a load or a final save still running
 local store: any = nil
 
 local function keyOf(userId: number): string
@@ -109,7 +109,6 @@ local function write(session: Session, release: boolean): boolean
 				return nil -- another server took over: its data is newer than ours
 			end
 			tickPlaytime(session)
-			session.profile.lastSeen = os.time()
 			local data = table.clone(session.profile) :: any
 			data.passes = nil
 			return { data = data, lock = if release then nil else { jobId = game.JobId, time = os.time() } }
@@ -134,34 +133,39 @@ end
 -- The last write of a session. A rejoin on this server waits for it.
 local function writeFinal(session: Session)
 	local userId = session.player.UserId
-	releasing[userId] = true
+	busy[userId] = true
 	write(session, true)
-	releasing[userId] = nil
+	busy[userId] = nil
 end
 
 -- Yields. nil means the player was kicked or left, and nothing will ever be saved for this session.
-function Profiles.load(player: Player): Profile?
-	while releasing[player.UserId] do
+-- One load per user at a time: a late one of a player who left would free the lock of their next session.
+function Profiles.load(player: Player, isHere: () -> boolean): Profile?
+	local userId = player.UserId
+	while busy[userId] do
 		task.wait(0.1)
 	end
-	local status, data = acquire(player.UserId)
+	busy[userId] = true
+	local status, data = acquire(userId)
 	local memory = status == "failed" and RunService:IsStudio()
 	if memory then
 		warn("[Profiles] Studio without DataStore access: progress is kept in memory only")
 	elseif status ~= "ok" then
+		busy[userId] = nil
 		kick(player, "kick_" .. status)
 		return nil
 	end
 	local profile = if data then Schema.sanitize(data) else Schema.new()
 	local session = { profile = profile, player = player, memory = memory, saving = false, ticked = os.clock() }
-	local settled = TradeJournal.settleAll(profile, player.UserId)
-	if not settled or not player.Parent then -- unreadable trade, or left while loading: give the lock back
-		if player.Parent then
+	local settled = TradeJournal.settleAll(profile, userId)
+	if not settled or not isHere() then -- unreadable trade, or left while loading: give the lock back
+		if isHere() then
 			kick(player, "kick_failed")
 		end
 		writeFinal(session)
 		return nil
 	end
+	busy[userId] = nil
 	sessions[player] = session
 	return profile
 end
@@ -180,7 +184,11 @@ end
 -- true only when the data is safely stored.
 function Profiles.save(player: Player): boolean
 	local session = sessions[player]
-	return session ~= nil and write(session, false)
+	if not session then
+		return false
+	end
+	session.profile.lastSeen = os.time()
+	return write(session, false)
 end
 
 -- Final save. From here on Profiles.get returns nil, so late requests cannot touch stale data.
@@ -190,11 +198,12 @@ function Profiles.release(player: Player)
 		return
 	end
 	sessions[player] = nil
+	session.profile.lastSeen = os.time() -- not in writeFinal: a load that was given up has not paid the offline time
 	writeFinal(session)
 end
 
-function Profiles.isReleasing(): boolean
-	return next(releasing) ~= nil
+function Profiles.isBusy(): boolean
+	return next(busy) ~= nil
 end
 
 function Profiles.start()
@@ -278,10 +287,18 @@ function Profiles.addItem(player: Player, id: string, n: number, ignoreCapacity:
 	return added
 end
 
-function Profiles.takeItem(player: Player, id: string, n: number): boolean
+-- Bought items go first when used, and cannot be sold: Robux must not turn into coins and then into random seeds' mutations.
+function Profiles.takeItem(player: Player, id: string, n: number, selling: boolean?): boolean
 	local profile = Profiles.get(player)
-	if not profile or not valid(n) or n % 1 ~= 0 or (profile.items[id] or 0) < n then
+	if not profile or not valid(n) or n % 1 ~= 0 then
 		return false
+	end
+	local gifted = profile.gifted[id] or 0
+	if (profile.items[id] or 0) - (if selling then gifted else 0) < n then
+		return false
+	elseif gifted > 0 and not selling then
+		profile.gifted[id] = if gifted > n then gifted - n else nil
+		Replicator.touch(player, "gifted")
 	end
 	local left = profile.items[id] - n
 	profile.items[id] = if left > 0 then left else nil

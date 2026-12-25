@@ -3,6 +3,7 @@
 local CollectionService = game:GetService("CollectionService")
 
 local Shared = game:GetService("ReplicatedStorage").Shared
+local Balance = require(Shared.Config.Balance)
 local Species = require(Shared.Config.Species)
 local World = require(Shared.Config.World)
 
@@ -21,7 +22,6 @@ local TRAVEL_COOLDOWN = 3
 local PORTAL_GAP = 14 -- arrive this far in front of the way back, or it would swallow the player again
 local RUNE_RANGE = 14
 local ALTAR_RANGE = 20
-local PRIMORDIA_TREE, PRIMORDIA_DISCOVERIES = 20, 12
 local PRIMORDIA_TAKEN = "secret" -- extra entry in profile.runes once the one-time Primordia seed was given
 
 local travelAt: { [Player]: number } = {}
@@ -165,7 +165,7 @@ function actions.Craft(player: Player, profile: Profile, id: string): (boolean, 
 	if species.source == "rune" then
 		if profile.runes[PRIMORDIA_TAKEN] then
 			return false, "err_owned"
-		elseif profile.upgrades.tree < PRIMORDIA_TREE or profile.stats.discovered < PRIMORDIA_DISCOVERIES then
+		elseif profile.upgrades.tree < Balance.PRIMORDIA_TREE or profile.stats.discovered < Balance.PRIMORDIA_FORMS then
 			return false, "err_primordia"
 		end
 		profile.runes[PRIMORDIA_TAKEN] = true

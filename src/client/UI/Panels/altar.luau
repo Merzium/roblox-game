@@ -3,6 +3,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage.Shared
 local UI = script.Parent.Parent
+local Balance = require(Shared.Config.Balance)
 local Kit = require(UI.Kit)
 local Locale = require(Shared.Locale)
 local Parts = require(UI.Parts)
@@ -12,8 +13,6 @@ local Species = require(Shared.Config.Species)
 local Store = require(UI.Parent.Store)
 local Theme = require(UI.Theme)
 local T = Locale.t
-
-local PRIMORDIA_TREE, PRIMORDIA_FORMS = 20, 12 -- as in BiomeService, which decides
 
 return {
 	icon = "altar",
@@ -53,8 +52,8 @@ return {
 					table.insert(checks, function()
 						local tree, forms = (Store.get("upgrades") or {}).tree or 0, (Store.get("stats") or {}).discovered or 0
 						local taken = (Store.get("runes") or {}).secret == true
-						need.Text = if taken then T("ui_claimed") else T("ui_rune_need", { tree = tree, treeGoal = PRIMORDIA_TREE, n = forms, goal = PRIMORDIA_FORMS })
-						craft.setEnabled(not taken and tree >= PRIMORDIA_TREE and forms >= PRIMORDIA_FORMS)
+						need.Text = if taken then T("ui_claimed") else T("ui_rune_need", { tree = tree, treeGoal = Balance.PRIMORDIA_TREE, n = forms, goal = Balance.PRIMORDIA_FORMS })
+						craft.setEnabled(not taken and tree >= Balance.PRIMORDIA_TREE and forms >= Balance.PRIMORDIA_FORMS)
 					end)
 				end
 			end

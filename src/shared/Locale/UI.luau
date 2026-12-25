@@ -139,8 +139,8 @@ local raw: { [string]: Pair } = {
 	ui_take_off = { "Quitar", "Remove" },
 	ui_with_pass = { "{pass}", "{pass}" },
 	ui_robux_note = {
-		"Todo es opcional. Nada de aquí ayuda a robar, y la comida de las cestas también se consigue jugando.",
-		"All optional. Nothing here helps you steal, and you can gather everything in the baskets by playing.",
+		"Todo es opcional y nada ayuda a robar. Lo de las cestas también se consigue jugando, y no se puede vender.",
+		"All optional, and nothing helps you steal. Basket items can also be gathered by playing, and can't be sold.",
 	},
 	-- upgrades
 	ui_title_upgrades = { "Mejoras", "Upgrades" },

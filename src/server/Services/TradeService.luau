@@ -17,7 +17,7 @@ type Session = { sides: { Side }, locksAt: number?, countdown: thread?, committi
 local REQUEST_SECONDS = 20
 local TradeService = { actions = {} }
 local actions = TradeService.actions :: { [string]: any }
-local requests: { [Player]: { [Player]: number } } = {} -- [target][from] = expires at
+local requests: { [Player]: { [Player]: number } } = {} -- [target][from] = expires at; negative once declined, so it cannot pop up again at once
 local sessions: { [Player]: Session } = {}
 
 local function sidesOf(session: Session, player: Player): (Side, Side)
@@ -52,9 +52,19 @@ local function push(session: Session)
 	end
 end
 
+-- From the accept on nobody can feed, evolve or move what the other side agreed to.
+local function freeze(session: Session, on: boolean?)
+	for _, side in session.sides do
+		for _, uid in side.uids do
+			TradeJournal.frozen[uid] = on :: any
+		end
+	end
+end
+
 local function stopCountdown(session: Session)
 	if session.countdown then
 		task.cancel(session.countdown)
+		freeze(session, nil)
 	end
 	session.countdown, session.locksAt = nil, nil
 end
@@ -178,17 +188,8 @@ end
 
 local function commit(session: Session)
 	session.countdown, session.committing = nil, true
-	for _, side in session.sides do
-		for _, uid in side.uids do
-			TradeJournal.frozen[uid] = true
-		end
-	end
 	local ran, err = pcall(journaled, session)
-	for _, side in session.sides do
-		for _, uid in side.uids do
-			TradeJournal.frozen[uid] = nil
-		end
-	end
+	freeze(session, nil)
 	if not ran then
 		warn(`[Trade] {err}`)
 		err = "err_trade_failed"
@@ -239,7 +240,7 @@ function actions.TradeRequest(player: Player, _: Profile, target: Player): (bool
 	local err = unable(player, false) or unable(target, true)
 	if err then
 		return false, err
-	elseif pending(target, player) then
+	elseif math.abs(requests[target] and requests[target][player] or 0) > os.clock() then
 		return false, "err_trade_pending"
 	elseif pending(player, target) then -- both asked: no need for another click
 		open(player, target)
@@ -255,7 +256,7 @@ function actions.TradeRespond(player: Player, _: Profile, from: Player, accept: 
 	if not pending(player, from) then
 		return false, "err_expired"
 	end
-	requests[player][from] = nil
+	requests[player][from] = if accept then nil else -requests[player][from]
 	if not accept then
 		Replicator.notify(from, "info", "toast_trade_declined", { name = player.DisplayName })
 		return true, nil
@@ -285,13 +286,15 @@ function actions.TradeOffer(player: Player, profile: Profile, uid: string, add: 
 		elseif not tradable(profile, uid) then
 			return false, "err_trade_item"
 		end
-		table.insert(mine.uids, uid)
-	elseif at then
-		table.remove(mine.uids, at)
-	else
+	elseif not at then
 		return false, "err_not_found"
 	end
-	stopCountdown(session)
+	stopCountdown(session) -- before the list changes, or the removed one stays frozen
+	if at then
+		table.remove(mine.uids, at)
+	else
+		table.insert(mine.uids, uid)
+	end
 	session.sides[1].ready, session.sides[2].ready = false, false
 	push(session)
 	return true, nil
@@ -321,6 +324,7 @@ function actions.TradeReady(player: Player, _: Profile, ready: boolean): (boolea
 	if mine.ready and other.ready then
 		session.locksAt = workspace:GetServerTimeNow() + Balance.TRADE_COUNTDOWN
 		session.countdown = task.delay(Balance.TRADE_COUNTDOWN, commit, session)
+		freeze(session, true)
 	end
 	push(session)
 	return true, nil

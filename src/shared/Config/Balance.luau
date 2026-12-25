@@ -45,6 +45,10 @@ return {
 	JOIN_SHIELD = 90,
 	SHIELD_COOLDOWN = 120, -- counted from when a manual shield ends
 
+	-- The one Secret seed at the altar
+	PRIMORDIA_TREE = 20,
+	PRIMORDIA_FORMS = 12,
+
 	-- Social
 	KUDOS_PER_DAY = 5,
 	TRADE_MAX = 6,
@@ -54,6 +58,5 @@ return {
 	-- Gathering
 	GATHER_RANGE = 16,
 
-	-- Biome gates (coins, adult-or-better discoveries needed)
 	SAVE_INTERVAL = 120,
 }

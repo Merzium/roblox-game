@@ -17,8 +17,8 @@ local T = Locale.t
 local SOME = 5
 local MAX_CALL = 999 -- Net: count is 1..999
 
-local function owned(id: string): number
-	return (Store.get("items") or {})[id] or 0
+local function sellable(id: string): number
+	return ((Store.get("items") or {})[id] or 0) - ((Store.get("gifted") or {})[id] or 0) -- bought with Robux: not for sale
 end
 
 return function(ctx: any)
@@ -35,31 +35,35 @@ return function(ctx: any)
 		local line = Kit.text(card, "", 17, { Name = "Line", TextColor3 = Theme.soft, Position = UDim2.fromOffset(iconW + 14, 44), Size = UDim2.new(1, -iconW - 14 - 163, 0, 17) })
 		local some: Kit.Button, all: Kit.Button
 		some = Kit.button(card, { Name = "SellSome_" .. item.id, text = "x" .. SOME, textSize = 20, color = "navy", AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -97, 0.5, 0), Size = UDim2.fromOffset(58, 58), onClick = function()
-			Request(some, "SellItem", item.id, math.min(SOME, owned(item.id)))
+			Request(some, "SellItem", item.id, math.min(SOME, sellable(item.id)))
 		end })
 		local function sellAll()
-			Request(all, "SellItem", item.id, math.min(owned(item.id), MAX_CALL))
+			Request(all, "SellItem", item.id, math.min(sellable(item.id), MAX_CALL))
 		end
 		all = Kit.button(card, { Name = "SellAll_" .. item.id, text = T("ui_all"), textSize = 20, color = "orange", AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -8, 0.5, 0), Size = UDim2.fromOffset(80, 58), onClick = function()
 			if item.kind == "food" then
 				sellAll()
 				return
 			end
-			local n = owned(item.id)
+			local n = sellable(item.id)
 			Dialogs.confirm({ title = T("ui_sell_title", { item = T("item_" .. item.id) }), text = T("ui_sell_text", { n = n, coins = Format.number(n * item.sell) }), yes = T("ui_sell"), color = "orange", onYes = sellAll })
 		end })
 		return { root = card, line = line }
 	end, function(row, data)
 		row.line.Text = T("ui_sell_line", { n = Format.number(data.count), price = Items.byId[data.key].sell })
 	end)
-	ctx.maid.add(Store.changed("items", function(items)
+	local function refresh()
 		local rows = {}
 		for _, item in Items.list do
-			if (items[item.id] or 0) > 0 then
-				table.insert(rows, { key = item.id, count = items[item.id] })
+			local n = sellable(item.id)
+			if n > 0 then
+				table.insert(rows, { key = item.id, count = n })
 			end
 		end
 		render(rows)
 		empty.Visible = #rows == 0
-	end))
+	end
+	for _, key in { "items", "gifted" } do
+		ctx.maid.add(Store.changed(key, refresh))
+	end
 end

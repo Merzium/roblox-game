@@ -154,7 +154,7 @@ local function nests(wanted: Wanted, from: Vector3)
 						end,
 					}
 				end
-			elseif species and owner and (canSteal and stage >= 2 and slot:GetAttribute("Status") == "home" or StealHold.active() == slot) then
+			elseif species and owner and (canSteal and stage >= 2 and species.source ~= "rune" and slot:GetAttribute("Status") == "home" or StealHold.active() == slot) then
 				wanted[slot] = {
 					parent = slot, range = Balance.STEAL_RANGE - 3, hold = Rarities.byId[species.rarity].steal,
 					action = T("fx_steal"), object = T("species_" .. species.id),

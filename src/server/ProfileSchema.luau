@@ -26,6 +26,7 @@ export type Profile = {
 	gems: number,
 	pot: number,
 	items: { [string]: number },
+	gifted: { [string]: number }, -- how many of `items` were bought with Robux: usable, never sellable
 	seeds: { [string]: Seed },
 	creatures: { [string]: Growth.Creature },
 	slots: { [string]: string },
@@ -159,6 +160,7 @@ function Schema.sanitize(input: any): Profile
 		gems = int(raw.gems, 0, 0, Schema.MAX_COINS),
 		pot = num(raw.pot, 0, 0, Schema.MAX_COINS),
 		items = {},
+		gifted = {},
 		seeds = {},
 		creatures = {},
 		slots = {},
@@ -194,6 +196,10 @@ function Schema.sanitize(input: any): Profile
 		local count = if Items.byId[id] then int(n, 0, 0, Schema.MAX_ITEMS) else 0
 		if count > 0 then
 			p.items[id] = count
+		end
+		local gifted = int(tbl(raw.gifted)[id], 0, 0, count)
+		if gifted > 0 then
+			p.gifted[id] = gifted
 		end
 	end
 	for uid, s in tbl(raw.seeds) do

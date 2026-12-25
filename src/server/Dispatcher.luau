@@ -93,8 +93,8 @@ local function handle(action: string, player: Player, ...: any): any
 	if not ready[player] or not profile then
 		return fail("err_loading")
 	end
-	for i, kind in def.args do
-		if kind == "uid" and TradeJournal.frozen[(select(i, ...))] then
+	for i, kind in def.args do -- an offer can still be taken back, which stops the trade
+		if kind == "uid" and action ~= "TradeOffer" and TradeJournal.frozen[(select(i, ...))] then
 			return fail("err_trade_frozen")
 		end
 	end

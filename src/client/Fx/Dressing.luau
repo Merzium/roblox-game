@@ -86,6 +86,20 @@ local function shield(island: Instance, center: Vector3)
 	end
 end
 
+-- Out of view: hide it and stop its loop. Coming back starts over without the pop-up effect.
+local function forgetShield(island: Instance)
+	local row = shields[island]
+	if row then
+		if row.cancel then
+			row.cancel()
+		end
+		for part in row.parts do
+			part.Transparency = 1
+		end
+		shields[island] = nil
+	end
+end
+
 ---------------------------------------------------------------- trail ribbon (cosmetic)
 local function ribbon(player: Player)
 	local root, id = Where.root(player), player:GetAttribute("Trail") or ""
@@ -138,6 +152,7 @@ local function collect(eye: Vector3): { [any]: Want }
 		local origin: any = island:FindFirstChild("Origin")
 		local d = origin and near(origin.Position, eye, ISLAND_VIEW)
 		if not d then
+			forgetShield(island)
 			continue
 		end
 		shield(island, origin.Position)
@@ -208,12 +223,9 @@ function Dressing.update()
 			live[key] = { parent = w.parent, effect = w.effect, stop = Emit.held(w.effect, w.parent, { color = w.color, scale = w.scale }) }
 		end
 	end
-	for island, row in shields do
+	for island in table.clone(shields) do
 		if not island.Parent then
-			if row.cancel then
-				row.cancel()
-			end
-			shields[island] = nil
+			forgetShield(island)
 		end
 	end
 	for part in Tagged.set("Glow") do

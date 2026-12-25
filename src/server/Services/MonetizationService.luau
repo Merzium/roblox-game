@@ -18,6 +18,7 @@ local MonetizationService = {}
 -- UserOwnsGamePassAsync can answer "no" for a while after a purchase.
 local LOAD_TIMEOUT = 60
 local VERIFY_WAITS = { 0, 2, 5, 10, 20, 30 }
+local verifying: { [string]: boolean } = {} -- "userId:passId"; exploiters can fire the prompt signal at will
 
 local function byRobloxId(list: { any }, id: number): any
 	for _, row in list do
@@ -34,7 +35,8 @@ local function grant(player: Player, profile: Profile, product: any, receipt: an
 		table.remove(profile.purchases, 1)
 	end
 	for id, n in product.items or {} do
-		Profiles.addItem(player, id, n, true)
+		profile.gifted[id] = (profile.gifted[id] or 0) + Profiles.addItem(player, id, n, true)
+		Replicator.touch(player, "gifted")
 	end
 	if product.fireworks then
 		Replicator.fxAll("Fireworks", { from = player.DisplayName })
@@ -81,19 +83,22 @@ end
 function MonetizationService.init()
 	MarketplaceService.ProcessReceipt = processReceipt
 	MarketplaceService.PromptGamePassPurchaseFinished:Connect(function(player: Player, passId: number, purchased: boolean)
-		local pass = byRobloxId(Products.passes, passId)
-		if not pass or not purchased then
+		local pass, key, profile = byRobloxId(Products.passes, passId), `{player.UserId}:{passId}`, Profiles.get(player)
+		if not pass or not purchased or verifying[key] or (profile and profile.passes[pass.key]) then
 			return
 		end
+		verifying[key] = true
 		for _, seconds in VERIFY_WAITS do
 			task.wait(seconds)
 			if owns(player, passId) then
+				verifying[key] = nil
 				givePass(player, pass.key)
 				Replicator.notify(player, "good", "toast_purchase", { item = "pass_" .. pass.key })
 				AnalyticsService.custom(player, "purchase_" .. pass.key, pass.robux)
 				return
 			end
 		end
+		verifying[key] = nil
 		warn(`[Monetization] pass {pass.key} of {player.UserId} could not be verified, it will load on the next join`)
 	end)
 end

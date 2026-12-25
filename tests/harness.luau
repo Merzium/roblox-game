@@ -172,6 +172,11 @@ local function proto(class)
 	end
 	return protos[class]
 end
+-- Writes are type-checked on a second copy, so the prototype keeps answering with real defaults.
+local scratch = setmetatable({}, { __index = function(t, class)
+	t[class] = roblox.Instance.new(class)
+	return t[class]
+end })
 local function wrap(class)
 	assert(proto(class), `Unable to create an Instance of type "{class}"`)
 	local self = setmetatable({}, META)
@@ -327,14 +332,10 @@ function META.__newindex(self, key, value)
 	end
 	if key == "Position" and isA(self, "BasePart") then
 		key, value = "CFrame", roblox.CFrame.new(value) * self.CFrame.Rotation
-	elseif key == "Size" and isA(self, "BasePart") then
-		value = value
 	end
 	if type(value) ~= "table" and value ~= nil then
-		local p = proto(d.class)
-		local v = if type(value) == "string" and key ~= "Name" and type((select(2, pcall(function() return p[key] end)))) ~= "string" then value else value
 		local ok, err = pcall(function()
-			p[key] = v
+			scratch[d.class][key] = value
 		end)
 		if not ok and not string.find(tostring(err), "read%-only") and d.class ~= "Player" and d.class ~= "Humanoid" then
 			error(`{d.class}.{key} = {tostring(value)}: {tostring(err)}`, 2)
