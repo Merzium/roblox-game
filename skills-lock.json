@@ -1,0 +1,12 @@
+{
+  "skills": {
+    "figma-to-roblox-ui": {
+      "commit": "6d5f376a9114ad1efdb1d4488f7ffd4a0690278d",
+      "computedHash": "e1f350e8a251f22891ca3a3276750b58b8d3545735b675622a2b38ac09cff698",
+      "skillPath": "SKILL.md",
+      "source": "xtrair/figma-to-roblox-ui",
+      "sourceType": "github"
+    }
+  },
+  "version": 2
+}
