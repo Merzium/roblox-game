@@ -36,7 +36,7 @@ return function(ctx: any)
 		for k, row in Drops.odds(area.id, area.biome) do
 			local id = row.species[(i - 1) % #row.species + 1] -- a different face of the same rarity in each area
 			local cell = Kit.group(card, { Name = "Odds_" .. row.rarity, Position = UDim2.new((k - 1) / MOST, 6, 0, 42), Size = UDim2.new(1 / MOST, -8, 1, -42 - 72) })
-			local _, view = Parts.picture(cell, id, { Size = UDim2.new(1, 0, 1, -19), radius = 8 })
+			local _, view = Parts.picture(cell, id, { Size = UDim2.new(1, 0, 1, -19), radius = 8, calm = true })
 			views[id] = view
 			Kit.text(cell, `{row.percent}%`, 16, { Name = "Odds", center = true, TextColor3 = Parts.rarityText(row.rarity), AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, -4, 1, 0), Size = UDim2.new(1, 8, 0, 16) })
 		end

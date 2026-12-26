@@ -79,14 +79,14 @@ local function land(ctx: any)
 			local have = levels.land or 0
 			local mine, next = have >= level, have == level - 1
 			local cost = Economy.upgradeCost("land", math.max(level - 1, 0)) :: number
-			well.BackgroundColor3 = if mine then Color3.fromRGB(150, 220, 110) elseif next then Color3.fromRGB(255, 226, 150) else Theme.well;
+			well.BackgroundColor3 = if mine then Theme.mine elseif next then Theme.next else Theme.well;
 			(buy.face:FindFirstChild("Icon") :: Frame).Visible = not mine
 			buy.setText(if mine then T("ui_yours") else Format.number(cost))
 			buy.setEnabled(next and coins >= cost)
 		end)
 	end
 	local card, well = cell(#LAND_ICON + 1, "evolve", T("ui_land_honour"), Economy.HONOUR_SLOTS)
-	well.BackgroundColor3 = Color3.fromRGB(216, 190, 255)
+	well.BackgroundColor3 = Theme.honour
 	Kit.button(card, { Name = "ToRebirth", text = T("ui_title_rebirth"), textSize = 22, color = "purple", AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 8, 1, -8), Size = UDim2.new(1, -16, 0, 56), onClick = function()
 		Nav.open("rebirth")
 	end })
@@ -97,20 +97,21 @@ local function tree(ctx: any)
 	local scroll = Kit.scroll(ctx.body, {})
 	local lines = if ctx.compact then 58 else 38 -- narrow cards need a third line
 	Kit.grid(scroll, 2, 84 + lines, 10)
+	local bed, side = if ctx.compact then 58 else 76, if ctx.compact then 128 else 148
 	local updates = {}
 	for i, u in Upgrades.list do
 		if u.kind ~= ctx.tab then
 			continue
 		end
 		local card = Kit.card(scroll, { Name = "Upgrade_" .. u.id, LayoutOrder = i })
-		local well = Kit.box(card, { BackgroundColor3 = Theme.well, Position = UDim2.fromOffset(8, 8), Size = UDim2.new(0, 76, 1, -36), radius = 12 })
-		Icons.new(well, ICON[u.id], 58, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5) })
-		Kit.text(card, T("upgrade_" .. u.id), 21, { Position = UDim2.fromOffset(94, 10), Size = UDim2.new(1, -94 - 148, 0, 21) })
-		Kit.text(card, T("upgrade_desc_" .. u.id), 16, { wrap = true, TextColor3 = Theme.soft, Position = UDim2.fromOffset(94, 33), Size = UDim2.new(1, -94 - 146, 0, lines) })
-		local now = Kit.text(card, "", 19, { Name = "Effect", TextColor3 = Theme.good, Position = UDim2.fromOffset(94, 35 + lines), Size = UDim2.new(1, -94 - 148, 0, 19) })
+		local well = Kit.box(card, { BackgroundColor3 = Theme.well, Position = UDim2.fromOffset(8, 8), Size = UDim2.new(0, bed, 1, -36), radius = 12 })
+		Icons.new(well, ICON[u.id], bed - 18, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5) })
+		Kit.text(card, T("upgrade_" .. u.id), 21, { Position = UDim2.fromOffset(bed + 18, 10), Size = UDim2.new(1, -bed - 18 - side, 0, 21) })
+		Kit.text(card, T("upgrade_desc_" .. u.id), 16, { wrap = true, TextColor3 = Theme.soft, Position = UDim2.fromOffset(bed + 18, 33), Size = UDim2.new(1, -bed - 18 - side, 0, lines) })
+		local now = Kit.text(card, "", 19, { Name = "Effect", TextColor3 = Theme.good, Position = UDim2.fromOffset(bed + 18, 35 + lines), Size = UDim2.new(1, -bed - 18 - side, 0, 19) })
 		local _, setBar = Kit.bar(card, Theme.ramp.orange.face, { Name = "Level", AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 8, 1, -6), Size = UDim2.new(1, -16, 0, 18) })
 		local buy: Kit.Button
-		buy = Kit.button(card, { Name = "Buy_" .. u.id, icon = "coin", iconSize = 28, text = "0", textSize = 22, color = "green", AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -10, 0, 16), Size = UDim2.fromOffset(130, 64), onClick = function()
+		buy = Kit.button(card, { Name = "Buy_" .. u.id, icon = "coin", iconSize = 28, text = "0", textSize = 22, color = "green", AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -10, 0, 16), Size = UDim2.fromOffset(side - 18, 64), onClick = function()
 			Request(buy, "BuyUpgrade", u.id)
 		end })
 		table.insert(updates, function(levels, coins)
@@ -126,12 +127,12 @@ local function tree(ctx: any)
 	end
 	if ctx.tab == "production" then -- the biggest multiplier of all has its own panel
 		local card = Kit.card(scroll, { Name = "Rebirth", LayoutOrder = 100 })
-		local well = Kit.box(card, { BackgroundColor3 = Color3.fromRGB(216, 190, 255), Position = UDim2.fromOffset(8, 8), Size = UDim2.new(0, 76, 1, -36), radius = 12 })
-		Icons.new(well, "evolve", 58, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5) })
-		Kit.text(card, T("ui_title_rebirth"), 21, { Position = UDim2.fromOffset(94, 10), Size = UDim2.new(1, -94 - 148, 0, 21) })
-		Kit.text(card, T("ui_rebirth_short"), 16, { wrap = true, TextColor3 = Theme.soft, Position = UDim2.fromOffset(94, 33), Size = UDim2.new(1, -94 - 146, 0, 54) })
+		local well = Kit.box(card, { BackgroundColor3 = Theme.honour, Position = UDim2.fromOffset(8, 8), Size = UDim2.new(0, bed, 1, -36), radius = 12 })
+		Icons.new(well, "evolve", bed - 18, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5) })
+		Kit.text(card, T("ui_title_rebirth"), 21, { Position = UDim2.fromOffset(bed + 18, 10), Size = UDim2.new(1, -bed - 18 - side, 0, 21) })
+		Kit.text(card, T("ui_rebirth_short"), 16, { wrap = true, TextColor3 = Theme.soft, Position = UDim2.fromOffset(bed + 18, 33), Size = UDim2.new(1, -bed - 18 - side, 0, 54) })
 		local _, setBar = Kit.bar(card, Theme.ramp.purple.face, { AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 8, 1, -6), Size = UDim2.new(1, -16, 0, 18) })
-		Kit.button(card, { Name = "ToRebirth", text = T("ui_see"), textSize = 22, color = "purple", AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -10, 0, 16), Size = UDim2.fromOffset(130, 64), onClick = function()
+		Kit.button(card, { Name = "ToRebirth", text = T("ui_see"), textSize = 22, color = "purple", AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -10, 0, 16), Size = UDim2.fromOffset(side - 18, 64), onClick = function()
 			Nav.open("rebirth")
 		end })
 		table.insert(updates, function(_, coins)

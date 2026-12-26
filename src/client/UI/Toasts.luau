@@ -66,8 +66,8 @@ function Toasts.show(kind: string, text: string)
 	local look = Theme.toast[kind] or Theme.toast.info
 	order += 1
 	local two = #text > 44
-	local plate = Kit.box(host, { Name = "Toast", LayoutOrder = order, BackgroundColor3 = Theme.navy, Size = UDim2.new(1, 0, 0, if two then 60 else 48), radius = 14, line = 3 })
-	local badge = Kit.box(plate, { BackgroundColor3 = look.color, Size = UDim2.new(0, 48, 1, 0), radius = 14 })
+	local plate = Kit.plate(host, { Name = "Toast", LayoutOrder = order, Size = UDim2.new(1, 0, 0, if two then 60 else 48), radius = 9 })
+	local badge = Kit.box(plate, { BackgroundColor3 = look.color, Position = UDim2.fromOffset(6, 6), Size = UDim2.new(0, 42, 1, -12), radius = 5, line = 1.5 })
 	Icons.new(badge, look.icon, 28, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5) })
 	Kit.text(plate, text, 20, {
 		wrap = true, Name = "Message", TextColor3 = Theme.white, TextYAlignment = Enum.TextYAlignment.Center,

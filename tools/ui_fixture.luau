@@ -115,6 +115,13 @@ function F.boot(o)
 		local m = H.env.Instance.new("Model", islands)
 		m.Name = "Island" .. i
 		for k, v in { OwnerId = p.UserId, OwnerName = p.Name, ShieldUntil = 0, Kudos = 12 * i, TreeLevel = 4 * i, Theme = "", Aura = "", Income = 86.4 * i } do m:SetAttribute(k, v) end
+		local slots = H.env.Instance.new("Folder", m)
+		slots.Name = "Slots"
+		if i < 4 then -- the last one has nothing on its pedestals
+			local a = H.env.Instance.new("Part", slots)
+			a.Name = "Slot1"
+			for k, v in { Uid = "u", Species = ({ "Rootshade", "BellPenitent", "AbyssWalker" })[i], Level = 5 * i, Mutation = if i == 2 then "golden" else "none", Echo = false, Status = "home" } do a:SetAttribute(k, v) end
+		end
 	end
 	islands.Parent = workspace
 	F.current = F.state(o.empty)

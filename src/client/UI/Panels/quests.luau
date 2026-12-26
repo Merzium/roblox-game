@@ -3,6 +3,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage.Shared
 local UI = script.Parent.Parent
+local Events = require(UI.Events)
 local Format = require(Shared.Format)
 local Icons = require(UI.Icons)
 local Kit = require(UI.Kit)
@@ -29,10 +30,14 @@ return {
 	tabs = function()
 		return {
 			{ id = "daily", icon = "sun", label = T("ui_tab_daily") }, { id = "weekly", icon = "clock", label = T("ui_tab_weekly") },
-			{ id = "achievements", icon = "trophy", label = T("ui_tab_achievements") },
+			{ id = "achievements", icon = "trophy", label = T("ui_tab_achievements") }, { id = "events", icon = "eclipse", label = T("ui_tab_events") },
 		}
 	end,
 	build = function(ctx)
+		if ctx.tab == "events" then
+			Events.build(ctx)
+			return
+		end
 		local achievements = ctx.tab == "achievements"
 		if not achievements then
 			Kit.text(ctx.body, T(if ctx.tab == "daily" then "ui_daily_note" else "ui_weekly_note"), 18, { Name = "Note", TextColor3 = Theme.soft, Position = UDim2.fromOffset(6, 4), Size = UDim2.new(1, -12, 0, 18) })

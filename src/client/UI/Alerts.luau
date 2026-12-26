@@ -7,6 +7,7 @@ local RunService = game:GetService("RunService")
 local Shared = ReplicatedStorage.Shared
 local Balance = require(Shared.Config.Balance)
 local Economy = require(Shared.Logic.Economy)
+local Events = require(script.Parent.Events)
 local Format = require(Shared.Format)
 local Icons = require(script.Parent.Icons)
 local Kit = require(script.Parent.Kit)
@@ -27,11 +28,10 @@ local panelOpen = false
 local alarm: { thief: string, slot: number, seenCarrying: boolean, at: number }? = nil
 local request: { name: string, userId: number, ends: number }? = nil
 
-local EVENT_ICON = { rain = "basket", apparition = "crown", double = "coin", hunt = "glove", meteor = "crystal", invasion = "altar", boss = "alarm" }
-
 local function banner(parent: Instance, name: string, color: Color3, icon: string, height: number, order: number): (Frame, Frame)
-	local f = Kit.box(parent, { Name = name, Visible = false, LayoutOrder = order, BackgroundColor3 = Theme.navy, Size = UDim2.new(1, 0, 0, height), radius = 18, line = 3 })
-	local side = Kit.box(f, { BackgroundColor3 = color, Size = UDim2.new(0, 64, 1, 0), radius = 18 })
+	local f = Kit.plate(parent, { Name = name, Visible = false, LayoutOrder = order, Size = UDim2.new(1, 0, 0, height), gems = true })
+	local side = Kit.box(f, { BackgroundColor3 = color, Position = UDim2.fromOffset(7, 7), Size = UDim2.new(0, 56, 1, -14), radius = 7, line = 2 })
+	Kit.new("UIGradient", { Rotation = 90, Color = ColorSequence.new(Theme.white, Color3.fromRGB(150, 140, 170)) }, side)
 	local i = Icons.new(side, icon, 42, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5) })
 	return f, i
 end
@@ -68,7 +68,7 @@ end
 
 local function alarmBanner(stack: Frame): () -> ()
 	local f, arrow = banner(stack, "Alarm", Theme.ramp.red.face, "arrow", 76, 1)
-	f.BackgroundColor3 = Color3.fromRGB(110, 26, 40)
+	f.BackgroundColor3 = Color3.fromRGB(112, 22, 48)
 	local text = Kit.text(f, "", 20, { Name = "AlarmText", wrap = true, TextColor3 = Theme.white, TextYAlignment = Enum.TextYAlignment.Center, Position = UDim2.fromOffset(76, 6), Size = UDim2.new(1, -226, 1, -12) })
 	local tag: Kit.Button
 	tag = Kit.button(f, { Name = "Tag", text = T("ui_catch"), textSize = 22, AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -10, 0.5, 0), Size = UDim2.fromOffset(132, 56), onClick = function()
@@ -156,7 +156,7 @@ local function eventBanner(stack: Frame): () -> ()
 		if not e then
 			return
 		end
-		Icons.set(icon, EVENT_ICON[e.id] or "star")
+		Icons.set(icon, Events.ICON[e.id] or "star")
 		local left = Format.time(e.endsAt - workspace:GetServerTimeNow())
 		title.Text = T("event_" .. e.id)
 		local shared = e.phase == "active" and e.maxHp ~= nil -- the whole server fills one bar

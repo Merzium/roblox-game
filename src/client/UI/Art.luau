@@ -9,20 +9,20 @@ local Art = {}
 
 export type Scene = { sky: Color3, top: Color3, side: Color3, icon: string }
 Art.scenes = {
-	home = { sky = rgb(150, 214, 255), top = rgb(120, 204, 84), side = rgb(140, 96, 62), icon = "home" },
-	lobby = { sky = rgb(176, 216, 255), top = rgb(196, 200, 216), side = rgb(120, 118, 146), icon = "gem" },
-	forest = { sky = rgb(164, 226, 186), top = rgb(78, 170, 84), side = rgb(108, 82, 62), icon = "tree" },
-	desert = { sky = rgb(255, 220, 160), top = rgb(244, 196, 112), side = rgb(196, 138, 78), icon = "sun" },
-	frost = { sky = rgb(190, 226, 255), top = rgb(240, 250, 255), side = rgb(112, 156, 214), icon = "frost" },
-	arena = { sky = rgb(236, 180, 240), top = rgb(150, 110, 214), side = rgb(84, 62, 140), icon = "star" },
-	secret = { sky = rgb(142, 206, 222), top = rgb(70, 116, 142), side = rgb(46, 62, 96), icon = "altar" },
+	home = { sky = rgb(98, 74, 140), top = rgb(66, 148, 118), side = rgb(100, 84, 122), icon = "home" },
+	lobby = { sky = rgb(126, 100, 166), top = rgb(160, 148, 186), side = rgb(88, 76, 114), icon = "eclipse" },
+	forest = { sky = rgb(46, 104, 100), top = rgb(64, 156, 114), side = rgb(62, 78, 90), icon = "tree" },
+	desert = { sky = rgb(150, 58, 44), top = rgb(134, 88, 90), side = rgb(70, 42, 54), icon = "flame" },
+	frost = { sky = rgb(122, 138, 200), top = rgb(234, 228, 246), side = rgb(138, 132, 182), icon = "halo" },
+	arena = { sky = rgb(116, 32, 62), top = rgb(110, 68, 100), side = rgb(56, 40, 68), icon = "crown" },
+	secret = { sky = rgb(30, 20, 60), top = rgb(90, 74, 150), side = rgb(44, 36, 76), icon = "eye" },
 } :: { [string]: Scene }
 
 -- Fills `parent` with a sky and a floating island carrying the icon. px = height of the picture.
 function Art.island(parent: Instance, scene: Scene, px: number)
-	Kit.box(parent, { Name = "Sky", BackgroundColor3 = scene.sky, Size = UDim2.fromScale(1, 1), radius = 12 })
+	Kit.box(parent, { Name = "Sky", BackgroundColor3 = scene.sky, Size = UDim2.fromScale(1, 1), radius = 8 })
 	for _, cloud in { { 0.12, 0.2, 0.22 }, { 0.72, 0.12, 0.26 }, { 0.84, 0.52, 0.16 }, { 0.02, 0.62, 0.14 } } do
-		Kit.box(parent, { BackgroundColor3 = Theme.white, BackgroundTransparency = 0.45, Position = UDim2.fromScale(cloud[1], cloud[2]), Size = UDim2.new(cloud[3], 0, 0, px * 0.1), radius = 40, ZIndex = 2 })
+		Kit.box(parent, { BackgroundColor3 = Theme.white, BackgroundTransparency = 0.82, Position = UDim2.fromScale(cloud[1], cloud[2]), Size = UDim2.new(cloud[3], 0, 0, px * 0.1), radius = 40, ZIndex = 2 })
 	end
 	local land = Kit.group(parent, { Name = "Land", ZIndex = 3, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.56), Size = UDim2.fromOffset(px, px * 0.8) })
 	-- rock steps, getting narrower
@@ -39,10 +39,10 @@ local DECOR_ICON = { decor_lantern = "lantern", decor_fountain = "fountain", dec
 -- Preview of a cosmetic (Config/Cosmetics) in its own colour.
 function Art.cosmetic(parent: Instance, c: any, px: number)
 	if c.kind == "theme" then
-		Art.island(parent, { sky = c.color:Lerp(Theme.white, 0.6), top = c.color, side = c.color:Lerp(rgb(96, 66, 56), 0.65), icon = "home" }, px)
+		Art.island(parent, { sky = c.color:Lerp(Theme.ink, 0.6), top = c.color, side = c.color:Lerp(rgb(70, 54, 90), 0.7), icon = "home" }, px)
 		return
 	end
-	Kit.box(parent, { Name = "Sky", BackgroundColor3 = c.color:Lerp(Theme.white, 0.7), Size = UDim2.fromScale(1, 1), radius = 12 })
+	Kit.box(parent, { Name = "Sky", BackgroundColor3 = c.color:Lerp(Theme.ink, 0.72), Size = UDim2.fromScale(1, 1), radius = 8 })
 	local g = Kit.group(parent, { ZIndex = 2, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(px, px) })
 	if c.kind == "decor" then
 		Icons.new(g, DECOR_ICON[c.id] or "gem", px * 0.72, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5) })
@@ -51,7 +51,7 @@ function Art.cosmetic(parent: Instance, c: any, px: number)
 			local d = 0.1 + i * 0.035
 			Kit.box(g, { BackgroundColor3 = c.color, BackgroundTransparency = 0.75 - i * 0.12, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(-0.12 + i * 0.13, 0.66 - math.sin(i * 0.9) * 0.1), Size = UDim2.fromScale(d, d), radius = 40 })
 		end
-		Icons.new(g, "user", px * 0.46, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.78, 0.5), tint = Theme.navy })
+		Icons.new(g, "user", px * 0.46, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.78, 0.5), tint = Theme.bone })
 	else
 		for i = 1, 9 do
 			local a = i / 9 * math.pi * 2

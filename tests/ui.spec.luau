@@ -6,7 +6,7 @@ local H = F.H
 
 local PANELS = {
 	{ "nest", { slot = 1 } }, { "nest", { slot = 2 } }, { "nest", { slot = 4 } }, { "nest", { slot = 5 } }, { "nest", { slot = 7 } }, { "nest", { slot = 12 } }, { "nest", { slot = 24 } },
-	{ "bag" }, { "codex" }, { "codex", { tab = "variants" } }, { "codex", { tab = "sets" } },
+	{ "bag" }, { "codex" }, { "codex", { tab = "variants" } }, { "codex", { tab = "sets" } }, { "codex", { tab = "origins" } }, { "quests", { tab = "events" } }, { "boards", { tab = "coins" } },
 	{ "quests" }, { "quests", { tab = "weekly" } }, { "quests", { tab = "achievements" } },
 	{ "shop" }, { "cosmetics" }, { "robux" }, { "upgrades" }, { "upgrades", { tab = "capacity" } }, { "upgrades", { tab = "production" } }, { "upgrades", { tab = "defence" } }, { "upgrades", { tab = "style" } },
 	{ "map" }, { "map", { tab = "worlds" } }, { "players" }, { "trade" },
@@ -269,6 +269,12 @@ H.test("quests, map, players, boards and settings", function()
 	called("Travel", "desert")
 	assert(not F.client(F.UI.isOpen), "map stays open after travelling")
 	F.open("players")
+	H.eq(F.find("Prize", F.find("Player_1004")).Text, "Pedestales vacíos")
+	assert(string.find(F.find("Prize", F.find("Player_1002")).Text, "Campana"), "the best entity of a plot is not shown")
+	H.eq(F.find("State", F.find("Player_1002")):FindFirstChildWhichIsA("TextLabel").Text, "Sin escudo")
+	workspace.Islands.Island2:SetAttribute("ShieldUntil", H.epoch + H.now + 60)
+	H.step(1.1)
+	assert(string.find(F.find("State", F.find("Player_1002")):FindFirstChildWhichIsA("TextLabel").Text, "1:0", 1, true) or string.find(F.find("State", F.find("Player_1002")):FindFirstChildWhichIsA("TextLabel").Text, "0:5", 1, true), "the shield is not shown")
 	F.press("Kudos_1002")
 	called("GiveKudos", F.others[1])
 	F.press("Trade_1003")
@@ -277,7 +283,16 @@ H.test("quests, map, players, boards and settings", function()
 	called("Visit", F.others[3])
 	F.replies.GetBoards = { ok = true, data = { coins = { { name = "Noa", value = 5 } }, plot = {}, best = {} } }
 	F.open("boards")
+	H.eq(F.find("Value", F.find("Life_picked")).Text, tostring(F.current.stats.picked or 0))
+	assert(F.find("Value", F.find("Row_tree")).Text ~= "x1.00", "the tree adds nothing")
+	F.press("Tab_coins")
 	assert(F.find("Rank1"), "board is empty")
+	F.fire("Event", { id = "boss", endsAt = H.epoch + H.now + 60, zone = "arena", phase = "active" })
+	F.open("quests", { tab = "events" })
+	assert(F.find("Go_boss") and not F.find("Go_rain"), "only the running event has a button")
+	F.press("Go_boss")
+	called("Travel", "arena")
+	F.fire("Event", nil)
 	F.open("settings")
 	F.press("More_music")
 	called("SetSetting", "music", "8")

@@ -10,7 +10,6 @@ local Parts = require(script.Parent.Parts)
 local Portrait = require(script.Parent.Portrait)
 local Products = require(Shared.Config.Products)
 local Request = require(script.Parent.Request)
-local Species = require(Shared.Config.Species)
 local Store = require(script.Parent.Parent.Store)
 local Theme = require(script.Parent.Theme)
 local T = Locale.t
@@ -46,6 +45,17 @@ function Roster.income(o: Economy.Object): number
 	return Economy.objectIncome(o, level("prism"))
 end
 
+-- The objects that are earning right now.
+function Roster.working(): { Economy.Object }
+	local creatures, away, out = Store.get("creatures") or {}, Store.get("away") or {}, {}
+	for _, uid in Store.get("slots") or {} do
+		if creatures[uid] and not away[uid] then
+			table.insert(out, creatures[uid])
+		end
+	end
+	return out
+end
+
 -- Best earner first, then uid so nothing jumps around.
 function Roster.stored(): { any }
 	local placed = {}
@@ -70,7 +80,6 @@ function Roster.card(parent: Instance, item: any, o: { [string]: any }): any
 	local card = Kit.card(parent, { Name = "Card_" .. item.key })
 	local bottom = if o.action then 66 else 6
 	local pic, view = Parts.picture(card, object.species, { Position = UDim2.fromOffset(7, 7), Size = UDim2.new(1, -14, 1, -bottom - 54) })
-	Kit.stroke(pic, 2, Parts.rarityText(Species.byId[object.species].rarity):Lerp(Theme.white, 0.35))
 	local lock = Icons.new(pic, "lock", 28, { Position = UDim2.new(1, -32, 0, 4), ZIndex = 3 })
 	local setVariant = Parts.variant(pic, { AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 4, 1, -4), ZIndex = 3 })
 	Kit.text(card, T("species_" .. object.species), 19, { Name = "Name", center = true, AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 6, 1, -bottom - 27), Size = UDim2.new(1, -12, 0, 19) })

@@ -1,14 +1,15 @@
 // Runs inside the page: Roblox GUI layout + painting (UDim2, anchors, lists, grids, padding, scale,
 // automatic size, strokes, gradients) and the automatic layout checks. Used by ui_render.mjs.
-const LINE = { FredokaOne: 1.21, Nunito: 1.364 }; // TextSize is the line height
-const fam = f => (/FredokaOne/.test(f?.[0] ?? '') ? 'FredokaOne' : 'Nunito');
+const FONT = f => /Grenze/.test(f?.[0] ?? '') ? ['Grenze Gotisch', 700] : ['Titillium Web', /Heavy|900/.test(String(f?.[1])) ? 900 : 700];
+const LINE = {}; // TextSize is the line height, so the em size is TextSize / LINE
+const em = (f, size) => { const k = f.join(); if (!LINE[k]) { ctx.font = `${f[1]} 100px "${f[0]}"`; const m = ctx.measureText('A'); LINE[k] = (m.fontBoundingBoxAscent + m.fontBoundingBoxDescent) / 100; } return size / LINE[k]; };
 const css = c => `rgb(${c.map(v => Math.round(v * 255)).join(',')})`;
 const ctx = document.createElement('canvas').getContext('2d');
 const norm = n => { if (!Array.isArray(n.kids)) n.kids = []; if (n.viewport && !Array.isArray(n.viewport.parts)) n.viewport.parts = []; n.kids.forEach(norm); }; // Lua encodes an empty table as {}
 const ui = (n, cls) => n.kids.find(k => k.class === cls);
 const isGui = n => !/^UI/.test(n.class);
 function lines(n, text, size, width, wrap) {
-  ctx.font = `${fam(n.FontFace) === 'Nunito' ? 800 : 400} ${size / LINE[fam(n.FontFace)]}px ${fam(n.FontFace)}`;
+  const face = FONT(n.FontFace), px = em(face, size); ctx.font = `${face[1]} ${px}px "${face[0]}"`;
   const w = s => ctx.measureText(s).width, out = [];
   for (const para of text.split('\n')) {
     if (!wrap) { out.push([para, w(para)]); continue; }
@@ -98,8 +99,8 @@ function paint(n, host, ax, ay, info) {
     const st = n.kids.find(c => c.class === 'UIStroke' && c.Enabled !== false);
     let y = P[1] + (n.TextYAlignment === 'Top' ? 0 : n.TextYAlignment === 'Bottom' ? ch - T.h : (ch - T.h) / 2);
     T.rows.forEach(([s, w]) => {
-      const x = P[0] + (n.TextXAlignment === 'Left' ? 0 : n.TextXAlignment === 'Right' ? cw - w : (cw - w) / 2), e = document.createElement('div'), f = fam(n.FontFace);
-      e.style.cssText = `position:absolute;white-space:pre;left:${x}px;top:${y}px;height:${T.size}px;line-height:${T.size}px;font:${f === 'Nunito' ? 800 : 400} ${T.size / LINE[f]}px/${T.size}px ${f},sans-serif;color:${css(n.TextColor3)};opacity:${1 - n.TextTransparency};`;
+      const x = P[0] + (n.TextXAlignment === 'Left' ? 0 : n.TextXAlignment === 'Right' ? cw - w : (cw - w) / 2), e = document.createElement('div'), f = FONT(n.FontFace);
+      e.style.cssText = `position:absolute;white-space:pre;left:${x}px;top:${y}px;height:${T.size}px;line-height:${T.size}px;font:${f[1]} ${em(f, T.size)}px/${T.size}px "${f[0]}",sans-serif;color:${css(n.TextColor3)};opacity:${1 - n.TextTransparency};`;
       if (st) { e.style.webkitTextStroke = `${st.Thickness * n.k * 2}px ${css(st.Color)}`; e.style.paintOrder = 'stroke fill'; }
       e.textContent = s.replace(/\uE002/g, '\u2B22'); d.append(e); y += T.size;
     });

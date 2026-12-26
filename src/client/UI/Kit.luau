@@ -103,8 +103,28 @@ end
 
 function Kit.card(parent: Instance?, props: { [string]: any }): Frame
 	props.BackgroundColor3 = props.BackgroundColor3 or Theme.card
-	props.radius, props.line, props.lineColor = 14, 2, Theme.edge
-	return Kit.box(parent, props)
+	props.radius, props.line, props.lineColor = 10, 2, Theme.edge
+	local f = Kit.box(parent, props)
+	new("UIGradient", { Rotation = 90, Color = ColorSequence.new(Theme.white, Color3.fromRGB(196, 190, 208)) }, f)
+	return f
+end
+
+-- Obsidian plate with a gold hairline. gems = a small cut stone on each corner (only outside scrolling lists: they are rotated).
+function Kit.plate(parent: Instance?, props: { [string]: any }): Frame
+	local gems, radius = props.gems, props.radius or 12
+	props.gems = nil
+	props.BackgroundColor3 = props.BackgroundColor3 or Theme.navy
+	props.radius, props.line = radius, props.line or 3
+	local f = Kit.box(parent, props)
+	new("UIGradient", { Rotation = 90, Color = ColorSequence.new(Theme.white, Color3.fromRGB(168, 160, 188)) }, f)
+	local hair = Kit.box(f, { Name = "Hairline", BackgroundTransparency = 1, Position = UDim2.fromOffset(4, 4), Size = UDim2.new(1, -8, 1, -8), radius = math.max(radius - 4, 2) })
+	Kit.stroke(hair, 1.5, Theme.gold).Transparency = if gems then 0.35 else 0.6
+	if gems then
+		for i = 0, 3 do
+			Kit.box(f, { Name = "Gem", BackgroundColor3 = Theme.gold, Rotation = 45, ZIndex = 6, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(i % 2, if i % 2 == 0 then 5 else -5, i // 2, if i < 2 then 5 else -5), Size = UDim2.fromOffset(11, 11), radius = 2, line = 3 })
+		end
+	end
+	return f
 end
 
 function Kit.list(parent: Instance, gap: number, horizontal: boolean?, align: string?): UIListLayout
@@ -118,16 +138,24 @@ function Kit.list(parent: Instance, gap: number, horizontal: boolean?, align: st
 end
 
 -- One line of text that shrinks to its box: the box height is the text size.
--- outlined = white display text with an ink outline, for navy and coloured plates.
+-- outlined = display text with an ink outline, for the world and coloured plates; title = the carved letters.
 function Kit.text(parent: Instance?, text: string, size: number, props: { [string]: any }): TextLabel
-	local outlined, wrap, align, center = props.outlined, props.wrap, props.align, props.center
-	props.outlined, props.wrap, props.align, props.center = nil, nil, nil, nil
-	local color = props.TextColor3 or (if outlined then Theme.white else Theme.text)
+	local outlined, wrap, align, center, title = props.outlined, props.wrap, props.align, props.center, props.title
+	props.outlined, props.wrap, props.align, props.center, props.title = nil, nil, nil, nil, nil
+	-- the sans has tall lines: a slightly larger box shows letters of the asked size, centred where the caller put them
+	local box = props.Size
+	if not wrap and (box == nil or (box.Y.Scale == 0 and box.Y.Offset == size)) then
+		local more, anchor, at = math.floor(size * 0.2 + 0.5), props.AnchorPoint, props.Position or UDim2.new()
+		props.Size = if box then UDim2.new(box.X.Scale, box.X.Offset, 0, size + more) else UDim2.new(1, 0, 0, size + more)
+		props.Position = UDim2.new(at.X.Scale, at.X.Offset, at.Y.Scale, at.Y.Offset - more * (0.5 - (if anchor then anchor.Y else 0)))
+		size += more
+	end
+	local color = props.TextColor3 or (if outlined then Theme.bone else Theme.text)
 	props.TextColor3 = color
 	props.BackgroundTransparency = 1
-	props.FontFace = props.FontFace or (if wrap then Theme.body else Theme.display)
+	props.FontFace = props.FontFace or (if title then Theme.title elseif wrap then Theme.body else Theme.display)
 	props.Text = text
-	props.TextSize = size
+	props.TextSize = if wrap then math.floor(size * 1.14 + 0.5) else size
 	props.TextWrapped = wrap == true
 	props.TextScaled = not wrap and props.AutomaticSize == nil
 	props.Size = props.Size or UDim2.new(1, 0, 0, size)
@@ -135,7 +163,7 @@ function Kit.text(parent: Instance?, text: string, size: number, props: { [strin
 	props.TextYAlignment = props.TextYAlignment or (if wrap then Enum.TextYAlignment.Top else Enum.TextYAlignment.Center)
 	local label = new("TextLabel", props, parent)
 	if outlined then
-		Kit.stroke(label, if size >= 44 then 5 elseif size >= 30 then 3.5 elseif size >= 22 then 2.5 else 2, Theme.ink)
+		Kit.stroke(label, if size >= 44 then 4 elseif size >= 30 then 3 elseif size >= 22 then 2.5 else 2, Theme.ink)
 	end
 	return label
 end
@@ -154,11 +182,11 @@ function Kit.tween(inst: Instance, seconds: number, goal: { [string]: any }, sty
 	return t
 end
 
--- Chunky two-tone button. The face sinks into its lip while pressed.
+-- Two-tone button with a light rim. Hover brightens the rim, pressing sinks the face into its lip, disabled goes grey and faint.
 -- o: name, text, icon, color, textSize, iconSize, onClick + any TextButton property (Size, Position...)
 function Kit.button(parent: Instance?, o: { [string]: any }): Button
 	local text, icon, color, textSize, iconSize = o.text or "", o.icon, o.color or "orange", o.textSize or 24, o.iconSize or 30
-	local radius = o.radius or 10
+	local radius = o.radius or 9
 	local self = { onClick = o.onClick } :: any
 	for _, k in { "text", "icon", "color", "textSize", "iconSize", "onClick", "radius" } do
 		o[k] = nil
@@ -166,10 +194,12 @@ function Kit.button(parent: Instance?, o: { [string]: any }): Button
 	o.Text, o.AutoButtonColor = "", false
 	local root: TextButton = new("TextButton", o, parent)
 	Kit.corner(root, radius)
-	Kit.stroke(root, if color == "cream" then 2 else 4, if color == "cream" then Color3.fromRGB(176, 146, 96) else nil)
+	Kit.stroke(root, 3)
 	local face = Kit.box(root, { Name = "Face", Size = UDim2.new(1, 0, 1, -5), radius = radius })
-	new("UIGradient", { Rotation = 90, Color = ColorSequence.new(Theme.white, Color3.fromRGB(214, 214, 224)) }, face)
-	Kit.box(face, { Name = "Shine", BackgroundColor3 = Theme.white, BackgroundTransparency = 0.68, Position = UDim2.new(0, radius * 0.7, 0, 4), Size = UDim2.new(1, -radius * 1.4, 0, 4), radius = 2 })
+	new("UIGradient", { Rotation = 90, Color = ColorSequence.new(Theme.white, Color3.fromRGB(186, 180, 200)) }, face)
+	local gloss = Kit.box(face, { Name = "Gloss", BackgroundColor3 = Theme.white, BackgroundTransparency = 0.86, Position = UDim2.fromOffset(3, 3), Size = UDim2.new(1, -6, 0.5, -3), radius = radius - 3 })
+	new("UIGradient", { Rotation = 90, Transparency = NumberSequence.new(0, 0.6) }, gloss)
+	local rim = Kit.stroke(Kit.box(face, { Name = "Rim", BackgroundTransparency = 1, Position = UDim2.fromOffset(3, 3), Size = UDim2.new(1, -6, 1, -6), radius = radius - 3 }), 1.5, Theme.white)
 	local left = if icon then iconSize + 14 else 10
 	if icon then
 		local alone = text == ""
@@ -188,7 +218,10 @@ function Kit.button(parent: Instance?, o: { [string]: any }): Button
 	local function paint(hover: boolean?)
 		local r = Theme.ramp[if enabled and not busy then ramp else "grey"]
 		root.BackgroundColor3 = r.lip
-		face.BackgroundColor3 = if hover then r.face:Lerp(Theme.white, 0.16) else r.face
+		face.BackgroundColor3 = if hover then r.face:Lerp(Theme.white, 0.14) else r.face
+		rim.Color = r.face:Lerp(Theme.white, 0.6)
+		rim.Transparency = if hover then 0 elseif enabled then 0.45 else 0.8
+		label.TextTransparency = if enabled then 0 else 0.35
 	end
 	local function sink(down: boolean)
 		Kit.tween(face, if down then 0.05 else 0.12, { Position = UDim2.new(0, 0, 0, if down then 4 else 0) })
@@ -245,11 +278,12 @@ end
 function Kit.bar(parent: Instance?, color: Color3, props: { [string]: any }): (Frame, (number, string?) -> ())
 	local dark = props.dark
 	props.dark = nil
-	props.BackgroundColor3 = if dark then Theme.ink else Theme.well
-	props.radius, props.line, props.lineColor = 9, 2, if dark then Theme.navyEdge else Theme.edge
+	props.BackgroundColor3 = Theme.ink
+	props.radius, props.line, props.lineColor = 6, 2, if dark then Theme.navyEdge else Theme.edge
 	local root = Kit.box(parent, props)
-	local fill = Kit.box(root, { Name = "Fill", BackgroundColor3 = color, Size = UDim2.fromScale(0, 1), radius = 9 })
-	Kit.box(fill, { BackgroundColor3 = Theme.white, BackgroundTransparency = 0.65, Position = UDim2.new(0, 6, 0, 3), Size = UDim2.new(1, -12, 0, 3), radius = 2 })
+	local fill = Kit.box(root, { Name = "Fill", BackgroundColor3 = color, Size = UDim2.fromScale(0, 1), radius = 6 })
+	new("UIGradient", { Rotation = 90, Color = ColorSequence.new(Theme.white, Color3.fromRGB(170, 160, 190)) }, fill)
+	Kit.box(fill, { BackgroundColor3 = Theme.white, BackgroundTransparency = 0.6, Position = UDim2.new(0, 5, 0, 3), Size = UDim2.new(1, -10, 0, 2), radius = 2 })
 	local label: TextLabel? = nil
 	return root, function(f: number, text: string?)
 		f = if f ~= f then 0 else math.clamp(f, 0, 1)
@@ -268,7 +302,7 @@ end
 function Kit.scroll(parent: Instance, props: { [string]: any }): ScrollingFrame
 	props.BackgroundTransparency = 1
 	props.ScrollBarThickness = 8
-	props.ScrollBarImageColor3 = Theme.soft
+	props.ScrollBarImageColor3 = Theme.navyEdge
 	props.CanvasSize = UDim2.new()
 	props.AutomaticCanvasSize = Enum.AutomaticSize.Y
 	props.ScrollingDirection = Enum.ScrollingDirection.Y
@@ -316,7 +350,7 @@ end
 -- Friendly empty state: icon, one line, optional button.
 function Kit.empty(parent: Instance, icon: string, text: string): Frame
 	local g = Kit.group(parent, { Name = "Empty", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.45), Size = UDim2.new(1, -40, 0, 150) })
-	local plate = Kit.box(g, { BackgroundColor3 = Theme.well, AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromScale(0.5, 0), Size = UDim2.fromOffset(84, 84), radius = 42 })
+	local plate = Kit.box(g, { BackgroundColor3 = Theme.well, AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromScale(0.5, 0), Size = UDim2.fromOffset(84, 84), radius = 42, line = 2, lineColor = Theme.gold })
 	Icons.new(plate, icon, 50, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5) })
 	Kit.text(g, text, 20, { wrap = true, center = true, TextColor3 = Theme.soft, AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 96), Size = UDim2.new(1, 0, 0, 54) })
 	return g

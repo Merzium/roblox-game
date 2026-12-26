@@ -8,7 +8,7 @@ local Icons = require(script.Parent.Icons)
 local Theme = require(script.Parent.Theme)
 
 local PER_FRAME = 2
-local SHADOW = Color3.fromRGB(38, 46, 78)
+local SHADOW = Color3.fromRGB(16, 10, 26)
 
 local Portrait = {}
 local queue: { ViewportFrame } = {}
@@ -21,7 +21,7 @@ local function build(view: ViewportFrame)
 	view:ClearAllChildren()
 	if not ok or not model then
 		warn(`[Portrait] {species}: {model}`)
-		Icons.new(view, "paw", 40, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), tint = Theme.soft })
+		Icons.new(view, "eye", 40, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), tint = Theme.soft })
 		return
 	end
 	local box, size = model:GetBoundingBox()

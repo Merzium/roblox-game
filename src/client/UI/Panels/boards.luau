@@ -9,6 +9,7 @@ local Kit = require(UI.Kit)
 local Locale = require(Shared.Locale)
 local Players = game:GetService("Players")
 local Request = require(UI.Request)
+local Stats = require(UI.Stats)
 local Theme = require(UI.Theme)
 local T = Locale.t
 
@@ -21,9 +22,13 @@ return {
 		return T("ui_title_boards")
 	end,
 	tabs = function()
-		return { { id = "coins", icon = "coin", label = T("ui_tab_coins") }, { id = "plot", icon = "home", label = T("ui_tab_plot") }, { id = "best", icon = "crown", label = T("ui_tab_best") }, { id = "defended", icon = "shield", label = T("ui_tab_defended") } }
+		return { { id = "mine", icon = "chart", label = T("ui_tab_mine") }, { id = "coins", icon = "coin", label = T("ui_tab_coins") }, { id = "plot", icon = "home", label = T("ui_tab_plot") }, { id = "best", icon = "crown", label = T("ui_tab_best") }, { id = "defended", icon = "shield", label = T("ui_tab_defended") } }
 	end,
 	build = function(ctx)
+		if ctx.tab == "mine" then
+			Stats(ctx)
+			return
+		end
 		local board = BOARD[ctx.tab]
 		Kit.text(ctx.body, T(board.note), 18, { Name = "Note", TextColor3 = Theme.soft, Position = UDim2.fromOffset(6, 4), Size = UDim2.new(1, -12, 0, 18) })
 		local holder = Kit.group(ctx.body, { Position = UDim2.fromOffset(0, 30), Size = UDim2.new(1, 0, 1, -30) })
@@ -43,7 +48,7 @@ return {
 			Kit.list(scroll, 6)
 			for i, row in rows do
 				local me = row.name == Players.LocalPlayer.DisplayName
-				local card = Kit.card(scroll, { Name = "Rank" .. i, LayoutOrder = i, Size = UDim2.new(1, 0, 0, 54), BackgroundColor3 = if me then Color3.fromRGB(255, 232, 178) else nil })
+				local card = Kit.card(scroll, { Name = "Rank" .. i, LayoutOrder = i, Size = UDim2.new(1, 0, 0, 54), BackgroundColor3 = if me then Theme.next else nil })
 				local medal = Kit.box(card, { BackgroundColor3 = MEDAL[i] or Theme.well, AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 10, 0.5, 0), Size = UDim2.fromOffset(40, 40), radius = 20 })
 				Kit.text(medal, tostring(i), 22, { center = true, outlined = MEDAL[i] ~= nil, AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 4, 0.5, 0), Size = UDim2.new(1, -8, 0, 22) })
 				Kit.text(card, row.name, 21, { Name = "Name", AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 64, 0.5, 0), Size = UDim2.new(1, -64 - 190, 0, 21) })

@@ -44,7 +44,7 @@ local function identity(body: Frame, o: Object, compact: boolean): Update
 	Parts.rarity(pic, Species.byId[o.species].rarity, { Position = UDim2.fromOffset(8, 8), ZIndex = 3 })
 	Parts.variant(pic, { AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 8, 1, -8), ZIndex = 3 })(o.mutation)
 	local lock = Icons.new(pic, "lock", 32, { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -6, 0, 6), ZIndex = 3 })
-	Kit.text(card, T("species_" .. o.species), 30, { Name = "Name", center = true, Position = UDim2.new(0, 14, 1, -below + 6), Size = UDim2.new(1, -28, 0, 30) })
+	Kit.text(card, T("species_" .. o.species), 34, { Name = "Name", title = true, center = true, Position = UDim2.new(0, 14, 1, -below + 6), Size = UDim2.new(1, -28, 0, 34) })
 	local zone = Kit.text(card, "", 18, { Name = "Line", center = true, TextColor3 = Theme.soft, Position = UDim2.new(0, 14, 1, -below + 42), Size = UDim2.new(1, -28, 0, 18) })
 	zone.Text = if o.echo then T("ui_echo") else T("biome_" .. Species.byId[o.species].zone)
 	return function(now)
@@ -170,8 +170,7 @@ local function object(ctx: any, slot: number, o: Object, maid: Kit.Maid): Update
 end
 
 local function walkingHome(ctx: any, o: Object, back: number, maid: Kit.Maid)
-	local pic, view = Parts.picture(ctx.body, o.species, { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 8), Size = UDim2.new(0.4, 0, 1, -118) })
-	pic.BackgroundColor3 = Theme.well
+	local _, view = Parts.picture(ctx.body, o.species, { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 8), Size = UDim2.new(0.4, 0, 1, -118) })
 	Portrait.set(view, o.species, o.level, o.mutation)
 	Kit.text(ctx.body, T("ui_away_title", { species = "species_" .. o.species }), 26, { center = true, AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 0, 1, -72), Size = UDim2.new(1, 0, 0, 26) })
 	local left = Kit.text(ctx.body, "", 20, { Name = "AwayTime", center = true, TextColor3 = Theme.soft, AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 0, 1, -40), Size = UDim2.new(1, 0, 0, 20) })

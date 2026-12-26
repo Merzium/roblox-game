@@ -27,7 +27,7 @@ local function offer(parent: Frame, x: number, height: number, names: boolean, o
 		local cell = Kit.box(card, { Name = "Place" .. i, BackgroundColor3 = Theme.well, Position = UDim2.new((i - 1) / Balance.TRADE_MAX, if i == 1 then 8 else 5, 0, 40), Size = UDim2.new(1 / Balance.TRADE_MAX, -8, 1, -48), radius = 10 })
 		local view = Portrait.new(cell, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 0.5, if names then -26 else 0), Size = UDim2.new(1, 0, 1, if names then -54 else 0) })
 		Kit.new("UIAspectRatioConstraint", {}, view) -- the camera frames a square
-		local name = Kit.text(cell, "", 14, { wrap = true, center = true, TextYAlignment = Enum.TextYAlignment.Bottom, AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 0, 1, -3), Size = UDim2.new(1, 0, 0, 50) })
+		local name = Kit.text(cell, "", 13, { wrap = true, center = true, TextYAlignment = Enum.TextYAlignment.Bottom, AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 0, 1, -3), Size = UDim2.new(1, 0, 0, 50) })
 		local uid = ""
 		if onTap then
 			local hit = Kit.new("TextButton", { Name = "Remove" .. i, Text = "", BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), ZIndex = 5 }, cell)
@@ -42,7 +42,7 @@ local function offer(parent: Frame, x: number, height: number, names: boolean, o
 			uid = if c then c.uid else ""
 			view.Visible, name.Visible = c ~= nil, names
 			name.Text = if c then T("species_" .. c.species) .. (if c.mutation ~= "none" then "\n" .. T("mutation_" .. c.mutation) else "") .. "\n" .. T("ui_level", { n = c.level }) else ""
-			cell.BackgroundColor3 = if c then Economy.rarityOf(c.species).color:Lerp(Theme.white, 0.5) else Theme.well
+			cell.BackgroundColor3 = if c then Economy.rarityOf(c.species).deep:Lerp(Economy.rarityOf(c.species).color, 0.3) else Theme.well
 			if c then
 				Portrait.set(view, c.species, c.level, c.mutation)
 			end

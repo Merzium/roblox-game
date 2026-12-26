@@ -28,9 +28,9 @@ local maid = Kit.maid()
 local frame: Frame? = nil
 local visible = true
 
--- Big candy buttons on the left, square ones with a badge on the right.
-local LEFT = { { id = "shop", icon = "cart", color = "green" }, { id = "codex", icon = "book", color = "blue" }, { id = "upgrades", icon = "tree", color = "orange" } }
-local RIGHT = { { id = "bag", icon = "den", color = "red" }, { id = "map", icon = "map", color = "purple" }, { id = "quests", icon = "scroll", color = "blue" } }
+-- Big buttons on the left, square ones with a badge on the right.
+local LEFT = { { id = "shop", icon = "cart", color = "red" }, { id = "codex", icon = "book", color = "purple" }, { id = "upgrades", icon = "tree", color = "orange" } }
+local RIGHT = { { id = "bag", icon = "den", color = "navy" }, { id = "map", icon = "map", color = "navy" }, { id = "quests", icon = "scroll", color = "navy" } }
 
 -- Rolls a number towards its new value.
 local function counter(label: TextLabel, key: string)
@@ -66,11 +66,11 @@ end
 -- one row next to the Roblox buttons.
 local function wallet(f: Frame)
 	local small = Screen.compact
-	local big, x, y = if small then 42 else 60, if small then 50 else 68, if small then 0 else 34
-	local g = Kit.group(f, { Name = "Wallet", AnchorPoint = Vector2.new(0, if small then 0 else 1), Position = if small then UDim2.fromOffset(Screen.left + 12, 12) else UDim2.new(0, 14, 1, -14), Size = UDim2.fromOffset(if small then 430 else 380, if small then 44 else 134) })
+	local big, x, y = if small then 42 else 60, if small then 50 else 68, if small then 0 else 40
+	local g = Kit.group(f, { Name = "Wallet", AnchorPoint = Vector2.new(0, if small then 0 else 1), Position = if small then UDim2.fromOffset(Screen.left + 12, 12) else UDim2.new(0, 14, 1, -14), Size = UDim2.fromOffset(if small then 430 else 380, if small then 44 else 142) })
 	Icons.new(g, "coin", big + 2, { Position = UDim2.fromOffset(0, y) })
 	counter(Kit.text(g, "0", big, { Name = "CoinsText", outlined = true, TextColor3 = Theme.coin, Position = UDim2.fromOffset(x, y), Size = UDim2.fromOffset(if small then 150 else 312, big) }), "coins")
-	local income = Kit.text(g, "", 28, { Name = "Income", outlined = true, TextColor3 = Theme.money, Position = if small then UDim2.fromOffset(204, 10) else UDim2.fromOffset(x, 100), Size = UDim2.fromOffset(if small then 116 else 312, if small then 25 else 28) })
+	local income = Kit.text(g, "", 28, { Name = "Income", outlined = true, TextColor3 = Theme.money, Position = if small then UDim2.fromOffset(204, 10) else UDim2.fromOffset(x, 110), Size = UDim2.fromOffset(if small then 116 else 312, if small then 25 else 28) })
 	maid.add(Store.changed("income", function(v: number)
 		income.Text = Parts.rate(v)
 	end))
@@ -79,9 +79,11 @@ local function wallet(f: Frame)
 end
 
 local function corner(f: Frame)
-	Kit.button(f, { Name = "Open_settings", icon = "gear", iconSize = 30, color = "navy", AnchorPoint = Vector2.new(1, 0), Position = UDim2.fromOffset(Screen.right - 12, 4), Size = UDim2.fromOffset(54, 54), onClick = function()
-		Nav.open("settings")
-	end })
+	for i, item in { { id = "settings", icon = "gear" }, { id = "boards", icon = "trophy" } } do
+		Kit.button(f, { Name = "Open_" .. item.id, icon = item.icon, iconSize = 30, color = "navy", AnchorPoint = Vector2.new(1, 0), Position = UDim2.fromOffset(Screen.right - 12 - (i - 1) * 62, 4), Size = UDim2.fromOffset(54, 54), onClick = function()
+			Nav.open(item.id)
+		end })
+	end
 end
 
 local function badge(button: GuiObject): (string?) -> ()
@@ -144,7 +146,7 @@ end
 -- One goal at a time: the tutorial step, then the quest closest to done.
 local function goal(f: Frame)
 	local w = if Screen.compact then 236 else 300
-	local g = Kit.box(f, { Name = "Goal", Visible = false, BackgroundColor3 = Theme.navy, BackgroundTransparency = 0.15, AnchorPoint = Vector2.new(1, 0), Position = UDim2.fromOffset(Screen.w - 16, Screen.top + (if Screen.compact then 6 else 16)), Size = UDim2.fromOffset(w, 60), radius = 10, line = 3 })
+	local g = Kit.plate(f, { Name = "Goal", Visible = false, AnchorPoint = Vector2.new(1, 0), Position = UDim2.fromOffset(Screen.w - 16, Screen.top + (if Screen.compact then 6 else 16)), Size = UDim2.fromOffset(w, 60), radius = 9 })
 	local text = Kit.text(g, "", 17, { Name = "GoalText", wrap = true, TextColor3 = Theme.white, TextYAlignment = Enum.TextYAlignment.Center, Position = UDim2.fromOffset(12, 2), Size = UDim2.new(1, -24, 0, 34) })
 	local bar, setBar = Kit.bar(g, Theme.ramp.green.face, { dark = true, Name = "GoalBar", Position = UDim2.new(0, 12, 1, -23), Size = UDim2.new(1, -24, 0, 17) })
 	local claim: Kit.Button
@@ -176,8 +178,8 @@ local function pot(f: Frame)
 	end })
 	local face = button.face
 	Icons.new(face, "coin", h - 14, { AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 8, 0.5, 0) })
-	local amount = Kit.text(face, "0", if Screen.compact then 30 else 36, { Name = "PotText", outlined = true, center = true, TextColor3 = Theme.coin, Position = UDim2.fromOffset(h, 3), Size = UDim2.new(1, -h - 10, 0, if Screen.compact then 30 else 36) })
-	Kit.text(face, T("ui_collect"), 20, { outlined = true, center = true, AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, h, 1, -12), Size = UDim2.new(1, -h - 10, 0, 20) })
+	local amount = Kit.text(face, "0", if Screen.compact then 30 else 36, { Name = "PotText", outlined = true, center = true, TextColor3 = Theme.coin, Position = UDim2.fromOffset(h, if Screen.compact then 1 else 3), Size = UDim2.new(1, -h - 10, 0, if Screen.compact then 30 else 36) })
+	Kit.text(face, T("ui_collect"), if Screen.compact then 15 else 20, { outlined = true, center = true, AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, h, 1, -11), Size = UDim2.new(1, -h - 10, 0, if Screen.compact then 15 else 20) })
 	local _, setBar = Kit.bar(face, Theme.coin, { dark = true, AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, h, 1, -3), Size = UDim2.new(1, -h - 12, 0, 7) })
 	local function refresh()
 		local coins, cap = Store.get("pot") or 0, (Store.get("income") or 0) * Balance.POT_SECONDS

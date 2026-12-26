@@ -12,8 +12,10 @@ local Kit = require(UI.Kit)
 local Known = require(UI.Known)
 local Locale = require(Shared.Locale)
 local Mutations = require(Shared.Config.Mutations)
+local Origins = require(Shared.Config.Origins)
 local Parts = require(UI.Parts)
 local Portrait = require(UI.Portrait)
+local Resonance = require(UI.Resonance)
 local Species = require(Shared.Config.Species)
 local Store = require(UI.Parent.Store)
 local Theme = require(UI.Theme)
@@ -48,30 +50,36 @@ end
 local function detail(host: Frame, s: any, compact: boolean)
 	local codex = Store.get("codex") or {}
 	local seen = Known(s.id)
-	local below = if compact then 222 else 236
+	local below = if compact then 230 else 292
 	local pic, view = Parts.picture(host, s.id, { Position = UDim2.fromOffset(8, 8), Size = UDim2.new(1, -16, 1, -below) })
 	Parts.rarity(pic, s.rarity, { Position = UDim2.fromOffset(6, 6), ZIndex = 3 })
 	local setVariant = Parts.variant(pic, { AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 6, 1, -6), ZIndex = 3 })
 	local y = -below + 14
-	Kit.text(host, if seen then T("species_" .. s.id) else T("ui_unknown"), 26, { Name = "Name", center = true, Position = UDim2.new(0, 10, 1, y), Size = UDim2.new(1, -20, 0, 26) })
+	Kit.text(host, if seen then T("species_" .. s.id) else T("ui_unknown"), 30, { Name = "Name", title = true, center = true, Position = UDim2.new(0, 10, 1, y - 2), Size = UDim2.new(1, -20, 0, 30) })
 	local rate = Kit.text(host, "", 19, { Name = "Rate", center = true, TextColor3 = Theme.good, Position = UDim2.new(0, 10, 1, y + 30), Size = UDim2.new(1, -20, 0, 19) })
-	Kit.text(host, howTo(s), 16, { Name = "HowTo", wrap = true, center = true, TextColor3 = Theme.soft, Position = UDim2.new(0, 10, 1, y + 53), Size = UDim2.new(1, -20, 0, 40) })
+	local origin = Origins.byId[s.origin]
+	local tag = Kit.box(pic, { Name = "Origin", BackgroundColor3 = origin.color:Lerp(Theme.ink, 0.72), AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -6, 0, 6), Size = UDim2.fromOffset(if compact then 84 else 100, 25), radius = 6, line = 2, lineColor = origin.color, ZIndex = 3 })
+	Kit.text(tag, T("origin_" .. s.origin), 15, { center = true, TextColor3 = origin.color:Lerp(Theme.white, 0.35), AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 5, 0.5, 0), Size = UDim2.new(1, -10, 0, 15) })
+	if seen and not compact then
+		Kit.text(host, T("lore_" .. s.id), 16, { Name = "Lore", wrap = true, center = true, TextColor3 = Theme.text, Position = UDim2.new(0, 12, 1, y + 56), Size = UDim2.new(1, -24, 0, 58) })
+	end
+	Kit.text(host, howTo(s), 15, { Name = "HowTo", wrap = true, center = true, TextColor3 = Theme.soft, Position = UDim2.new(0, 10, 1, y + (if compact then 53 elseif seen then 116 else 72)), Size = UDim2.new(1, -20, 0, 36) })
 	-- plain and the six variants: green ones are found, tap to see one
-	local grid = Kit.group(host, { Name = "Variants", AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 8, 1, -6), Size = UDim2.new(1, -16, 0, if compact then 104 else 112) })
+	local grid = Kit.group(host, { Name = "Variants", AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 8, 1, -6), Size = UDim2.new(1, -16, 0, if compact then 122 else 112) })
 	local buttons: { [string]: Kit.Button } = {}
 	local function show(variant: string)
 		Portrait.set(view, s.id, 1, variant, codex[`{s.id}:{variant}`] ~= true)
 		setVariant(variant)
 		rate.Text = Parts.rate(Economy.objectIncome({ species = s.id, level = 1, mutation = variant }))
 		for id, b in buttons do
-			b.root.Size = UDim2.new(b.root.Size.X.Scale, b.root.Size.X.Offset, 0.5, if id == variant then -4 else -9)
+			b.root.Size = UDim2.new(b.root.Size.X.Scale, b.root.Size.X.Offset, 0.5, if id == variant then -2 else -6)
 		end
 	end
 	for i, m in Mutations.list do
 		local row, col = (i - 1) // 4, (i - 1) % 4
 		local n = if row == 0 then 4 else 3
 		local has = codex[`{s.id}:{m.id}`] == true
-		local b = Kit.button(grid, { Name = "Variant_" .. m.id, color = if has then "green" else "navy", radius = 10, Position = UDim2.new(col / n, 4, row * 0.5, 2), Size = UDim2.new(1 / n, -8, 0.5, -9), onClick = function()
+		local b = Kit.button(grid, { Name = "Variant_" .. m.id, color = if has then "green" else "navy", radius = 10, Position = UDim2.new(col / n, 3, row * 0.5, 2), Size = UDim2.new(1 / n, -6, 0.5, -6), onClick = function()
 			show(m.id)
 		end })
 		Kit.box(b.face, { BackgroundColor3 = m.color, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(18, 18), radius = 9, line = 2 })
@@ -81,11 +89,12 @@ local function detail(host: Frame, s: any, compact: boolean)
 end
 
 local function objects(ctx: any)
+	local share = if ctx.compact then 0.56 else 0.62
 	local set = Parts.meter(ctx.body, T("ui_codex_found"))
-	local left = Kit.group(ctx.body, { Name = "List", Position = UDim2.fromOffset(0, 36), Size = UDim2.new(0.64, 0, 1, -36) })
+	local left = Kit.group(ctx.body, { Name = "List", Position = UDim2.fromOffset(0, 36), Size = UDim2.new(share, 0, 1, -36) })
 	local scroll = Kit.scroll(left, {})
 	Kit.grid(scroll, if ctx.width > 800 then 4 else 3, if ctx.compact then 136 else 150, 10)
-	local host = Kit.card(ctx.body, { Name = "Detail", AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, 0, 0, 36), Size = UDim2.new(0.36, -10, 1, -36) })
+	local host = Kit.card(ctx.body, { Name = "Detail", AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, 0, 0, 36), Size = UDim2.new(1 - share, -10, 1, -36) })
 	local rows, selected = {}, Species.list[1].id
 	local function select(id: string)
 		selected = id
@@ -140,13 +149,12 @@ local function variants(ctx: any)
 		if m.chance > 0 then
 			local k = i - 2
 			local card = Kit.card(g, { Name = "Variant_" .. m.id, Position = UDim2.new(k % 3 / 3, 4, k // 3 / 2, 3), Size = UDim2.new(1 / 3, -8, 0.5, -6) })
-			local pic, view = Parts.picture(card, "Rootshade", { Position = UDim2.fromOffset(7, 7), Size = UDim2.new(0.5, -10, 1, -14) })
-			pic.BackgroundColor3 = m.color:Lerp(Theme.white, 0.5)
+			local _, view = Parts.picture(card, "Rootshade", { tint = m.color, Position = UDim2.fromOffset(7, 7), Size = UDim2.new(0.5, -10, 1, -14) })
 			Portrait.set(view, "Rootshade", 1, m.id)
 			local side = Kit.group(card, { AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -8, 0.5, 0), Size = UDim2.new(0.5, -12, 0, 92) })
 			Kit.text(side, T("mutation_" .. m.id), 22, { center = true, Size = UDim2.new(1, 0, 0, 22) })
 			Kit.text(side, T("ui_variant_income", { n = m.income }), 30, { center = true, TextColor3 = Theme.good, Position = UDim2.fromOffset(0, 26), Size = UDim2.new(1, 0, 0, 30) })
-			Kit.text(side, `{percent(m.chance * 100)}%`, 24, { Name = "Odds", center = true, TextColor3 = Theme.ramp.blue.lip, Position = UDim2.fromOffset(0, 62), Size = UDim2.new(1, 0, 0, 24) })
+			Kit.text(side, `{percent(m.chance * 100)}%`, 24, { Name = "Odds", center = true, TextColor3 = Theme.gem, Position = UDim2.fromOffset(0, 62), Size = UDim2.new(1, 0, 0, 24) })
 		end
 	end
 end
@@ -179,9 +187,9 @@ return {
 		return T("ui_title_codex")
 	end,
 	tabs = function()
-		return { { id = "objects", icon = "book", label = T("ui_tab_objects") }, { id = "variants", icon = "crystal", label = T("ui_tab_variants") }, { id = "sets", icon = "trophy", label = T("ui_tab_sets") } }
+		return { { id = "objects", icon = "book", label = T("ui_tab_objects") }, { id = "origins", icon = "eclipse", label = T("ui_tab_origins") }, { id = "variants", icon = "crystal", label = T("ui_tab_variants") }, { id = "sets", icon = "trophy", label = T("ui_tab_sets") } }
 	end,
 	build = function(ctx)
-		(if ctx.tab == "variants" then variants elseif ctx.tab == "sets" then sets else objects)(ctx)
+		(if ctx.tab == "variants" then variants elseif ctx.tab == "origins" then Resonance :: any elseif ctx.tab == "sets" then sets else objects)(ctx)
 	end,
 }

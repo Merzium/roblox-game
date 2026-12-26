@@ -81,7 +81,7 @@ function Icons.set(root: Frame, name: string, tint: Color3?)
 	end
 	root:SetAttribute("Icon", key)
 	root:ClearAllChildren()
-	draw(root, Shapes[name] or Shapes.paw, root:GetAttribute("Px") :: number, tint or Theme.white)
+	draw(root, Shapes[name] or Shapes.eye, root:GetAttribute("Px") :: number, tint or Theme.white)
 end
 
 -- props: Position, AnchorPoint, ... and optional tint (colour of single-colour icons).

@@ -42,11 +42,11 @@ end, { raw = true }) end -- a sheet to check the drawings, not a screen
 -- Panels that differ between a full and a new save: rendered with both.
 local PANELS = {
 	{ "nest", { slot = 4 } }, { "nest", { slot = 1 }, "variant" }, { "nest", { slot = 2 }, "max" }, { "nest", { slot = 5 }, "away" }, { "nest", { slot = 7 }, "pick" }, { "nest", { slot = 12 }, "locked" },
-	{ "bag" }, { "codex" }, { "codex", { tab = "variants" }, "variants" }, { "codex", { tab = "sets" }, "sets" },
+	{ "bag" }, { "codex" }, { "codex", { tab = "variants" }, "variants" }, { "codex", { tab = "sets" }, "sets" }, { "codex", { tab = "origins" }, "origins" }, { "quests", { tab = "events" }, "events" }, { "boards", { tab = "mine" }, "mine" },
 	{ "quests" }, { "quests", { tab = "weekly" }, "weekly" }, { "quests", { tab = "achievements" }, "achievements" },
 	{ "cosmetics" }, { "robux" }, { "map" }, { "map", { tab = "worlds" }, "worlds" }, { "players" },
 	{ "upgrades" }, { "upgrades", { tab = "capacity" }, "capacity" }, { "upgrades", { tab = "production" }, "production" }, { "upgrades", { tab = "defence" }, "defence" }, { "upgrades", { tab = "style" }, "style" },
-	{ "boards" }, { "rebirth" }, { "settings" },
+	{ "boards", { tab = "coins" } }, { "rebirth" }, { "settings" },
 }
 local function name(p) return p[1] .. if p[3] then "_" .. p[3] else "" end
 
@@ -83,7 +83,7 @@ for _, p in PANELS do
 		H.step(1)
 	end)
 end
-for _, p in { { "nest", { slot = 1 } }, { "bag" }, { "codex" }, { "quests" }, { "quests", { tab = "achievements" }, "achievements" }, { "cosmetics" }, { "upgrades" }, { "map" }, { "boards" }, { "rebirth" } } do
+for _, p in { { "nest", { slot = 1 } }, { "bag" }, { "codex" }, { "quests" }, { "quests", { tab = "achievements" }, "achievements" }, { "cosmetics" }, { "upgrades" }, { "map" }, { "boards", { tab = "coins" } }, { "boards", { tab = "mine" }, "mine" }, { "rebirth" } } do
 	scene("new_" .. name(p), function() F.open(p[1], p[2]) H.step(1) end, { empty = true })
 end
 
