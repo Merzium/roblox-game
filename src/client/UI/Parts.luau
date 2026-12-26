@@ -14,13 +14,13 @@ local T = Locale.t
 
 local Parts = {}
 
-function Parts.rarity(parent: Instance, rarityId: string, props: { [string]: any }): Frame
-	local r = Rarities.byId[rarityId]
+function Parts.rarity(parent: Instance, rarityId: string, props: { [string]: any }, textSize: number?): Frame
+	local r, size = Rarities.byId[rarityId], textSize or 16
 	props.BackgroundColor3 = r.deep
 	props.Size = props.Size or UDim2.fromOffset(112, 25)
 	props.radius, props.line, props.lineColor = 6, 2, r.color
 	local f = Kit.box(parent, props)
-	Kit.text(f, T("rarity_" .. rarityId), 16, { TextColor3 = r.color:Lerp(Theme.white, 0.35), center = true, AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 6, 0.5, 0), Size = UDim2.new(1, -12, 0, 16) })
+	Kit.text(f, T("rarity_" .. rarityId), size, { TextColor3 = r.color:Lerp(Theme.white, 0.35), center = true, AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 6, 0.5, 0), Size = UDim2.new(1, -12, 0, size) })
 	return f
 end
 

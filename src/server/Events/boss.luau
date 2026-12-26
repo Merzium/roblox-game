@@ -1,5 +1,5 @@
 --!strict
--- A grumpy giant sits on a hoard in the arena. Everyone throws snowballs at it; when it tires it drops the lot.
+-- A grumpy giant sits on a hoard in the arena. Everyone throws orbs of light at it; when it tires it drops the lot.
 -- It gets tougher with each new helper, and drops more too.
 local CollectionService = game:GetService("CollectionService")
 

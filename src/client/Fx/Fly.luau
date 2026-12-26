@@ -1,5 +1,5 @@
 --!strict
--- Things that travel: coins fly from the world to the HUD counter, snowballs to the boss.
+-- Things that travel: coins fly from the world to the HUD counter, orbs of light to the colossus.
 local Players = game:GetService("Players")
 local Anim = require(script.Parent.Anim)
 local Emit = require(script.Parent.Emit)
@@ -8,7 +8,7 @@ local Where = require(script.Parent.Where)
 
 local Fly = {}
 local COINS = { 5, 9, 13 }
-local GOLD, GOLD_EDGE, SNOW = Color3.fromRGB(255, 208, 62), Color3.fromRGB(196, 112, 20), Color3.fromRGB(236, 248, 255)
+local GOLD, GOLD_EDGE, LIGHT = Color3.fromRGB(255, 208, 62), Color3.fromRGB(196, 112, 20), Color3.fromRGB(236, 248, 255)
 local freeParts: { Part }, freeCoins: { Frame } = {}, {}
 local gui: ScreenGui?
 local rng = Random.new()
@@ -23,14 +23,14 @@ local function takePart(): Part
 	return p :: Part
 end
 
--- A snowball for the boss.
+-- An orb of light for the sleeping colossus.
 function Fly.throw(to: Vector3)
 	local from = Where.position()
 	if not from then
 		return
 	end
 	local p = takePart()
-	p.Shape, p.Material, p.Color, p.Parent = Enum.PartType.Ball, Enum.Material.SmoothPlastic, SNOW, Emit.root()
+	p.Shape, p.Material, p.Color, p.Parent = Enum.PartType.Ball, Enum.Material.Neon, LIGHT, Emit.root()
 	p.Size = Vector3.one * 1.6
 	Anim.run(0.4, function(u)
 		p.CFrame = CFrame.new(from:Lerp(to, u) + Vector3.new(0, math.sin(u * math.pi) * 7, 0)) * CFrame.Angles(u * 9, u * 5, 0)

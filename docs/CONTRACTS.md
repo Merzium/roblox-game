@@ -25,7 +25,7 @@ stats:     { [statId]: number }     -- picked placed collected leveled expanded 
 quests:    { tutorial: number (index, 7 = done), tutorialBase: number, daily: {day, list}, weekly: {week, list} }
              list = { { id, base: number, claimed: boolean } }     progress = stats[stat] - base
 achievements: { [id]: number }      -- tiers claimed
-cosmetics: { owned: {[id]:true}, trail: id?, aura: id?, theme: id?, decor: {["1".."6"]: id} }
+cosmetics: { owned: {[id]:true}, trail: id?, aura: id?, theme: id?, arrival: id?, decor: {["1".."6"]: id} }
 passes:    { [passKey]: true } (derived)           settings: { music, sfx: "0".."10", shake, trades: "on"|"off", lang: "auto"|"es"|"en" }
 shield:    { until: unixTime, ready: unixTime }    kudos: number (left today)
 ```
@@ -46,7 +46,7 @@ Island template: Model, PrimaryPart `Origin` (invisible, ground top = Origin.Y, 
 | `CollectPad`, `SpawnPad`, `UpgradeBoard`, `KudosBox`, `NameSign` (BillboardGui/SurfaceGui with TextLabel `Label`) | |
 | `Decor/Decor1..6` | anchors for `ServerStorage.Assets.Decor.<cosmeticId>` models |
 
-Island attributes (server -> everyone): `OwnerId` (0 = free), `OwnerName`, `ShieldUntil` (server time), `Kudos`, `TreeLevel`, `Land`, `Rebirths`, `Theme`, `Aura`.
+Island attributes (server -> everyone): `OwnerId` (0 = free), `OwnerName`, `ShieldUntil` (server time), `Kudos`, `TreeLevel`, `Land`, `Rebirths`, `Theme`, `Aura`, `Arrival`. The server repaints the island when the theme changes (`Server/PlotTheme.luau`).
 Slot attributes: `Uid`, `Species`, `Level`, `Mutation`, `Echo`, `Status` = `home` | `held` (being lifted) | `away`; `Uid` = "" when empty.
 Player attributes: `Island` (index), `Carrying` = "Species|Level|Mutation" (several joined with ";") or "", `StolenFrom` (user id; 0 = found on the map), `CarryUntil`, `Trail`, `Vip`, `Reputation`, `Protected` (new player).
 

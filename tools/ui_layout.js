@@ -145,7 +145,7 @@ async function viewports() {
     }
     const cam = new T.PerspectiveCamera(n.viewport.fov, n.w / n.h, .1, 500); cam.matrixAutoUpdate = false; cam.matrix = M(n.viewport.cam); cam.matrixWorld.copy(cam.matrix); cam.matrixWorldInverse.copy(cam.matrix).invert(); cam.matrixWorldAutoUpdate = false;
     sun.position.setFromMatrixPosition(cam.matrix).add(new T.Vector3(3, 8, 0));
-    r.setSize(c.width, c.height, false); r.render(s, cam); c.getContext('2d').drawImage(r.domElement, 0, 0);
+    r.setSize(c.width, c.height, false); r.render(s, cam); c.getContext('2d').drawImage(r.domElement, 0, 0); if (window.wantSvg) n.png = c.toDataURL();
   }
   r.dispose(); r.forceContextLoss();
 }
@@ -175,5 +175,6 @@ window.renderTree = async ({ tree, w, h, touch, top }) => {
   if (touch) zones.push({ path: 'jump button', x: w - 95, y: h - 90, w: 70, h: 70 }, { path: 'thumbstick', x: 0, y: h - 130, w: 150, h: 130 });
   const g = [...info.groups, ...zones];
   if (info.groups.length) for (let i = 0; i < g.length; i++) for (let j = i + 1; j < g.length; j++) if (hit(g[i], g[j], 1) && !(zones.includes(g[i]) && zones.includes(g[j]))) issues.push(`HUD overlap  ${g[i].path} x ${g[j].path}`);
+  window.lastTree = tree;
   return [...new Set(issues)];
 };

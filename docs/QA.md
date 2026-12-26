@@ -9,12 +9,12 @@ Todo lo de aquí se ejecuta sin Roblox Studio, con un simulador propio que corre
 |---|---|---|
 | Partida completa de dos jugadores a pie: coger, llevar, colocar, cobrar, mejorar, ampliar, desierto, runas, misiones, robo, intercambio, 4 eventos y volver 2 horas después | `e2e` | 21 bien |
 | 8 jugadores haciendo de todo durante 60 minutos simulados: ni una moneda sin explicar ni un objeto perdido o duplicado | `soak` | 4 bien |
-| Guardado, intercambios con caídas del servidor en cada paso, compras, límites | `core` | 44 bien |
-| Aparición, transporte, pedestales, dinero, parcela, robo, defensa, renacer y los 7 eventos | `gameplay` | 41 bien |
+| Guardado, intercambios con caídas del servidor en cada paso, compras (paquetes de gemas y colección incluidos), límites | `core` | 45 bien |
+| Aparición, transporte, pedestales, dinero, santuario, robo, defensa, renacer y los 7 eventos | `gameplay` | 41 bien |
 | Trampas: posiciones falsas, cuentas compinchadas, reconexiones, vender ecos | `security` | 13 bien |
 | Interfaz en español e inglés, sin textos a medias | `ui`, `e2e` | 18 bien, más la partida completa |
-| Efectos, sonido, guía e interacciones | `client` | 23 bien |
-| Los 36 objetos en sus 4 aspectos y todas las variantes | `creatures` | 10 bien |
+| Efectos, sonido, guía, interacciones y temas que repintan el santuario | `client` | 24 bien |
+| Las 45 entidades en sus 4 aspectos y todas las variantes | `creatures` | 10 bien |
 | Ritmo de la economía y reglas puras | `economy_sim`, `logic` | 27 bien |
 | Memoria: 21 rondas de robar, mejorar, abrir paneles y reaparecer | `leak` | 2 bien, sin crecimiento |
 | Tipos contra la API de Roblox | `types` | sin errores |
@@ -26,16 +26,20 @@ Un jugador normal que juega solo, no roba y se salta los eventos (mitad de cinco
 
 | Qué | Minuto |
 |---|---|
-| Primer objeto colocado | 1 |
+| Primera entidad colocada | 1 |
 | Primer terreno nuevo | 5 |
-| Segunda y tercera zona del bosque | 2 y 8 |
-| Desierto | 13 |
-| Primer épico / legendario / mítico | 17 / 37 / 80 |
-| Hielo | 50 |
-| Parcela con todo el terreno | 89 |
-| Primer renacimiento | 148 |
+| Segunda y tercera zona de las Ruinas | 2 y 8 |
+| Abismo de Ceniza | 13 |
+| Agujas Celestes | 42 |
+| Primera épica / legendaria / mítica | 16 / 27 / 75 |
+| Primera divina / celestial / prohibida | 92 / 126 / 165 |
+| Santuario con todo el terreno | 89 |
+| Primer renacimiento / quinto | 124 / 290 |
+| Primera secreta | unas 9 horas (de 3,6 a más de 10) |
 
 ## Medido
+Las dos primeras filas son de la versión anterior a las entidades nuevas y no se han repetido.
+
 | Qué | Valor |
 |---|---|
 | Datos por jugador con 8 parcelas llenas | 18 B/s parado; 0,9 KB/s con todos en el evento del gigante |

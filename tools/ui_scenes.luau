@@ -21,6 +21,12 @@ local function scene(name, setup, o)
 	stdio.write(serde.encode("json", { name = name, tree = tree(H, F.gui) }) .. "\n")
 end
 
+local function great(rarity) -- first species of a rarity
+	for _, s in H.require(H.game.ReplicatedStorage.Shared.Config.Species).list do
+		if s.rarity == rarity then return s.id end
+	end
+end
+
 if filter == "icons" then scene("icons", function()
 	F.source = H.game.ReplicatedStorage.ClientSource
 	F.gui = H.env.Instance.new("ScreenGui")
@@ -38,6 +44,60 @@ if filter == "icons" then scene("icons", function()
 		end
 	end)
 end, { raw = true }) end -- a sheet to check the drawings, not a screen
+
+if filter == "styleguide" then scene("styleguide", function() -- the visual system on one sheet (1366x1500)
+	F.source = H.game.ReplicatedStorage.ClientSource
+	F.gui = H.env.Instance.new("ScreenGui")
+	F.client(function()
+		local Kit, Icons, Parts, Theme = H.require(F.source.UI.Kit), H.require(F.source.UI.Icons), H.require(F.source.UI.Parts), H.require(F.source.UI.Theme)
+		local Shared = H.game.ReplicatedStorage.Shared
+		local Rarities, Origins = H.require(Shared.Config.Rarities), H.require(Shared.Config.Origins)
+		local at, px = R.UDim2.fromOffset, 40
+		local page = Kit.box(F.gui, { BackgroundColor3 = Theme.navy:Lerp(Theme.ink, 0.45), Size = R.UDim2.fromScale(1, 1) })
+		local function heading(text, y)
+			Kit.text(page, text, 30, { title = true, TextColor3 = Theme.gold, Position = at(px, y), Size = at(900, 30) })
+		end
+		Kit.text(page, "Grow & Steal", 76, { title = true, outlined = true, TextColor3 = Theme.gold, Position = at(130, 24), Size = at(600, 76) })
+		Kit.text(page, "Title: Grenze Gotisch Bold", 26, { title = true, Position = at(760, 30), Size = at(560, 26) })
+		Kit.text(page, "Numbers and buttons: Titillium Web Black", 22, { outlined = true, Position = at(760, 62), Size = at(560, 22) })
+		Kit.text(page, "Text: Titillium Web Bold", 18, { TextColor3 = Theme.soft, Position = at(760, 90), Size = at(560, 18) })
+		heading("Colour", 124)
+		for i, n in { "ink", "well", "navy", "navyUp", "card", "edge", "bone", "gold", "money", "soft" } do
+			local x = px + (i - 1) * 117
+			Kit.box(page, { BackgroundColor3 = Theme[n], Position = at(x, 164), Size = at(105, 56), radius = 10, line = 2 })
+			Kit.text(page, n, 16, { center = true, TextColor3 = Theme.soft, Position = at(x, 226), Size = at(105, 16) })
+		end
+		heading("Buttons: normal, hover, pressed, disabled", 262)
+		for i, color in { "green", "orange", "blue", "purple", "red", "navy" } do
+			local x = px + (i - 1) * 215
+			for j, state in { "normal", "hover", "pressed", "disabled" } do
+				local b = Kit.button(page, { text = color, color = color, textSize = 22, Position = at(x, 302 + (j - 1) * 66), Size = at(200, 54), onClick = function() end })
+				if state == "disabled" then b.setEnabled(false) end
+				local hit = b.root or b.frame
+				if state == "hover" then H.signal(hit, "MouseEnter"):Fire(0, 0) elseif state == "pressed" then H.signal(hit, "MouseButton1Down"):Fire(0, 0) end
+			end
+		end
+		heading("Rarity cards", 580)
+		for i, r in Rarities.list do
+			local x, y = px + (i - 1) % 5 * 258, 620 + (i - 1) // 5 * 232
+			local c = Kit.card(page, { Position = at(x, y), Size = at(244, 218) })
+			Parts.picture(c, great(r.id), { Position = at(8, 8), Size = at(228, 164) })
+			Parts.rarity(c, r.id, { Position = at(47, 180), Size = at(150, 28) })
+		end
+		heading("Origins", 1096)
+		for i, o in Origins.list do
+			local b = Kit.box(page, { BackgroundColor3 = o.color:Lerp(Theme.ink, 0.72), Position = at(px + (i - 1) * 215, 1138), Size = at(200, 40), radius = 8, line = 2, lineColor = o.color })
+			Kit.text(b, H.require(Shared.Locale).t("origin_" .. o.id), 20, { center = true, TextColor3 = o.color:Lerp(Theme.white, 0.35), Position = at(6, 10), Size = at(188, 20) })
+		end
+		heading("Icons", 1206)
+		for i, n in { "coin", "gem", "eclipse", "eye", "flame", "halo", "crown", "chart", "mask", "tree", "home", "shield", "book", "statue", "windmill", "crystal", "firework" } do
+			if H.require(F.source.UI.Icons.Shapes)[n] then
+				Icons.new(Kit.card(page, { Position = at(px + (i - 1) % 13 * 99, 1248 + (i - 1) // 13 * 99), Size = at(88, 88) }), n, 60, { Position = at(14, 14) })
+			end
+		end
+	end)
+	H.step(0.5)
+end, { raw = true }) end
 
 -- Panels that differ between a full and a new save: rendered with both.
 local PANELS = {
@@ -62,16 +122,14 @@ scene("hud_found", function()
 	F.client(function() F.UI.found("BellPenitent", "golden") end)
 	H.step(0.6)
 end)
-local GREAT = {}
-for _, s in H.require(H.game.ReplicatedStorage.Shared.Config.Species).list do GREAT[s.rarity] = GREAT[s.rarity] or s.id end
 for _, r in { "Legendary", "Mythic", "Divine", "Celestial", "Forbidden", "Secret" } do
 	scene("reveal_" .. string.lower(r), function()
-		F.client(function() F.UI.found(GREAT[r], "none") end)
+		F.client(function() F.UI.found(great(r), "none") end)
 		H.step(2.4, 1 / 30)
 	end)
 end
 scene("reveal_early", function()
-	F.client(function() F.UI.found(GREAT.Secret, "none") end)
+	F.client(function() F.UI.found(great("Secret"), "none") end)
 	H.step(1.2, 1 / 30)
 end)
 scene("place", function()

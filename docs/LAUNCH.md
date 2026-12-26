@@ -15,7 +15,7 @@ En **Game Settings** o en create.roblox.com:
 
 | Ajuste | Valor |
 |---|---|
-| Jugadores por servidor | **8** (hay 8 parcelas; con más, alguien se quedaría sin la suya) |
+| Jugadores por servidor | **8** (hay 8 santuarios; con más, alguien se quedaría sin la suya) |
 | Dispositivos | Ordenador, móvil y tablet |
 | Tipo de avatar | R15 |
 | Cuestionario de madurez | Respóndelo tú con sinceridad: no hay violencia realista ni azar de pago; sí hay intercambios entre jugadores y compras opcionales |
@@ -23,11 +23,13 @@ En **Game Settings** o en create.roblox.com:
 ## 3. Primera prueba en Studio
 Abre **View > Output** y pulsa **Play**. No debe salir ningún texto rojo.
 
-- [ ] Apareces en tu parcela y una flecha te guía: coger un objeto, colocarlo, cobrar y mejorarlo (menos de 1 minuto); el tutorial entero son unos 4
+- [ ] Apareces en tu santuario y una flecha te guía: coger una entidad, colocarlo, cobrar y mejorarlo (menos de 1 minuto); el tutorial entero son unos 4
 - [ ] El mapa se ve bien: luz, tacos en las superficies, agua, portales, nada parpadea
-- [ ] Coges un objeto de la plaza, lo llevas encima de la cabeza y al colocarlo en un pedestal empieza a dar dinero
-- [ ] Al comprar terreno la parcela crece de verdad, y el muro de la segunda zona del bosque se abre por 500 monedas
-- [ ] Los objetos se mueven y cambian de aspecto a los niveles 5, 12 y 25, con sus partículas
+- [ ] Coges una entidad del Umbral: gira hacia ti, la llevas encima de la cabeza y al colocarla en un pedestal empieza a dar dinero
+- [ ] Al comprar terreno el santuario crece de verdad, y el muro de la segunda zona de las Ruinas se abre por 500 monedas con su presentación
+- [ ] Una legendaria o mejor ocupa la pantalla unos segundos y se quita con un toque
+- [ ] En **Ajustes** del juego, con el temblor apagado, la cámara no se mueve sola
+- [ ] Las entidades se mueven y cambian de aspecto a los niveles 5, 12 y 25, con sus partículas
 - [ ] Sales, vuelves a entrar y tu progreso sigue ahí
 - [ ] **Test > Clients and Servers, 2 jugadores**: quitarle a otro lo que lleva en las manos, robar de su parcela, atrapar al ladrón, escudo, intercambio, aplauso y visita. Robar exige 10 minutos de juego previo a los dos: para probarlo antes, baja `STEAL_MIN_PLAYTIME` en `Config/Balance` y vuelve a dejarlo en 600
 - [ ] **Test > Device Emulator** con un móvil pequeño: todo se lee y se puede tocar
@@ -41,7 +43,7 @@ Abre **View > Output** y pulsa **Play**. No debe salir ningún texto rojo.
 ## 4. Sonido
 Subir audio es público, lo revisa Roblox y no se puede deshacer, por eso no está hecho.
 
-1. Escucha los 28 archivos de `assets/audio` y descarta los que no te gusten.
+1. Escucha los 39 archivos de `assets/audio` y descarta los que no te gusten.
 2. Súbelos en create.roblox.com > **Creations > Development Items > Audio**, con la misma cuenta o grupo dueño del juego.
 3. Pega cada id en `src/client/Fx/SoundIds.luau`. Hasta entonces suenan efectos de Roblox y no hay música.
 
@@ -52,12 +54,14 @@ Con id 0 la tienda muestra «Pronto» y no vende nada. Créalos en create.roblox
 |---|---|---|
 | `vip` (pase) | 249 | etiqueta, estela real y 8 huecos de almacén |
 | `den` (pase) | 149 | 24 huecos de almacén |
-| `themes` (pase) | 199 | temas de parcela Sakura y Otoño |
-| `effects` (pase) | 149 | auras de luciérnagas y cometas |
-| `decor` (pase) | 99 | estatua y molino |
+| `themes` (pase) | 199 | 4 temas de santuario: Sakura, Otoño, Infernal y Celestial |
+| `effects` (pase) | 149 | auras de luciérnagas y cometas, llegadas de tormenta y grieta |
+| `decor` (pase) | 99 | portal, guardián dorado y esfera de los mundos |
+| `looks` (pase) | 299 | los tres pases anteriores juntos (por separado, 447) |
+| `gems1` / `gems2` / `gems3` (productos) | 49 / 129 / 249 | 150 / 450 / 1000 gemas, que solo compran adornos |
 | `fireworks` (producto) | 15 | fuegos artificiales para todo el servidor |
 
-Nada de esto da objetos, monedas ni ventaja al robar.
+Nada de esto da entidades, monedas ni ventaja al robar.
 
 El precio que se cobra es el que pongas en Roblox: si lo cambias, actualiza también el archivo.
 Compra cada uno una vez en Studio (es una compra simulada, no cobra) y comprueba que llega.
@@ -95,3 +99,11 @@ Los umbrales son puntos de partida, no datos medidos en este juego.
 | Misión o logro | `Config/Quests`, `Config/Achievements` y sus textos en `Locale/Server` |
 
 Después de cualquier cambio: `tools/check.sh`.
+
+## Figma (opcional)
+`docs/figma` tiene 37 archivos SVG: la lámina del sistema visual y 18 pantallas reales en ordenador y móvil.
+1. Instala en tu ordenador las fuentes gratuitas **Grenze Gotisch** y **Titillium Web** (Google Fonts); sin ellas Figma cambia la letra.
+2. Arrastra los SVG a un archivo de Figma: las capas llevan el mismo nombre que en el juego y los textos se pueden editar. Las entidades en 3D entran como imagen.
+3. Los cambios que hagas en Figma no vuelven solos al juego: enséñamelos y los paso al código.
+
+Para regenerarlos: `node tools/ui_render.mjs '^hud$|^bag$' --sizes 1366x768 --svg docs/figma`.

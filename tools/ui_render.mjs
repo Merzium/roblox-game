@@ -1,6 +1,7 @@
 // Renders the real UI (run in tests/harness.luau) to PNG and checks its layout.
-//   NODE_PATH=$(npm root -g) node tools/ui_render.mjs [filter] [--sizes 1366x768,844x390] [--lang es] [--quiet]
+//   NODE_PATH=$(npm root -g) node tools/ui_render.mjs [filter] [--sizes 1366x768,844x390] [--lang es] [--quiet] [--svg docs/figma]
 // out/ui/<scene>_<WxH>.png. Exit code 1 when a layout check fails.
+// --svg: also writes each scene as an SVG with named layers, to drag into Figma.
 import { execFileSync } from 'node:child_process';
 import { readFileSync, writeFileSync, mkdirSync, existsSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
@@ -26,12 +27,13 @@ for (const size of sizes) {
   const page = await browser.newPage({ viewport: { width: w, height: h }, deviceScaleFactor: touch ? 2 : 1 });
   page.on('pageerror', e => { console.error(e); bad++; });
   await page.route('http://r.local/**', r => { const u = new URL(r.request().url()).pathname; r.fulfill(u.endsWith('.js') ? { body: readFileSync(three + u.slice(1), 'utf8'), contentType: 'text/javascript' } : { body: html, contentType: 'text/html' }); });
-  await page.goto('http://r.local/'); await page.addScriptTag({ path: here + '/ui_layout.js' }); await page.evaluate(() => document.fonts.ready);
+  await page.goto('http://r.local/'); await page.addScriptTag({ path: here + '/ui_layout.js' }); if (opt.svg) { await page.addScriptTag({ path: here + '/ui_svg.js' }); await page.evaluate(() => { window.wantSvg = true; }); mkdirSync(resolve(root, opt.svg), { recursive: true }); } await page.evaluate(() => document.fonts.ready);
   for (const line of dump.split('\n').filter(l => l.startsWith('{'))) {
     shots++;
     const s = JSON.parse(line), out = `out/ui/${s.name}_${size}.png`;
     const issues = await page.evaluate(a => window.renderTree(a), { tree: s.tree, w, h, touch, top });
     writeFileSync(`${root}/${out}`, await page.screenshot());
+    if (opt.svg) writeFileSync(resolve(root, opt.svg, `${s.name}_${size}.svg`), await page.evaluate(([w, h]) => window.toSvg(window.lastTree, w, h), [w, h]));
     if (!opt.quiet || issues.length) console.log(`${issues.length ? 'ISSUES' : 'ok    '} ${out}`);
     issues.forEach(i => console.log('    ' + i)); bad += issues.length;
   }

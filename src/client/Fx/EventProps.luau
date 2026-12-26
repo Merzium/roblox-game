@@ -5,10 +5,10 @@ local rgb = Color3.fromRGB
 local Props = {}
 
 local INK, CREAM, GOLD = rgb(44, 38, 66), rgb(255, 240, 210), rgb(255, 206, 74)
-local LEAF, LEAF_DARK, MOSS = rgb(112, 204, 84), rgb(70, 160, 74), rgb(96, 178, 82)
-local ROCK, ROCK_DARK, EMBER = rgb(96, 82, 122), rgb(70, 60, 98), rgb(255, 128, 48)
-local STAR, VIOLET, VIOLET_LIGHT, CYAN = rgb(204, 130, 255), rgb(150, 92, 240), rgb(206, 172, 255), rgb(120, 240, 255)
-local STONE, STONE_DARK, BLUSH = rgb(150, 134, 186), rgb(116, 102, 154), rgb(255, 146, 168)
+local MOSS = rgb(66, 140, 124) -- teal, like the map
+local ROCK, ROCK_DARK, EMBER = rgb(74, 62, 92), rgb(48, 40, 66), rgb(255, 128, 48)
+local STAR, VIOLET, VIOLET_LIGHT, CYAN = rgb(255, 224, 140), rgb(62, 54, 90), rgb(104, 92, 140), rgb(92, 225, 230) -- starlight, shadow and its edge, runes
+local STONE, STONE_DARK = rgb(132, 122, 164), rgb(88, 78, 118)
 
 local function A(x: number, y: number, z: number): CFrame
 	return CFrame.Angles(math.rad(x), math.rad(y), math.rad(z))
@@ -45,7 +45,7 @@ local function kit()
 end
 local V = Vector3.new
 
--- A cracked rock with star crystals growing out of it.
+-- A fallen star: burnt rock with crystals of light growing out of it.
 function Props.meteor()
 	local model, part = kit()
 	part("Core", V(4.2, 3, 4), CFrame.new(0, 0.9, 0), ROCK)
@@ -67,21 +67,23 @@ function Props.meteor()
 	}
 end
 
--- A hooded little rune spirit with big eyes.
+-- A hooded shadow with two lit eyes: it steals entities from the ground.
 function Props.wisp()
 	local model, part = kit()
-	part("Body", V(2.4, 2.2, 2.2), CFrame.new(0, 0, 0), VIOLET)
-	part("Face", V(1.7, 1.2, 0.3), CFrame.new(0, 0.1, -1.05), INK)
+	part("Body", V(2, 2.6, 1.8), CFrame.new(0, 0, 0), VIOLET)
+	part("Face", V(1.5, 1.5, 0.3), CFrame.new(0, 0.7, -0.95), INK)
+	part("Hood", V(2.4, 0.9, 2.3), CFrame.new(0, 1.65, 0) * A(-8, 0, 0), VIOLET_LIGHT)
+	part("Peak", V(1.3, 1.5, 1.3), CFrame.new(0, 2.5, 0.35) * A(20, 0, 0), VIOLET)
 	for _, s in { -1, 1 } do
-		part("Eye", V(0.42, 0.62, 0.1), CFrame.new(s * 0.42, 0.18, -1.24), CYAN, true)
-		part("Hand", V(0.7, 0.7, 0.7), CFrame.new(s * 1.6, -0.4, -0.5) * A(0, 0, s * 20), VIOLET_LIGHT)
-		part("Horn", V(0.5, 1, 0.5), CFrame.new(s * 0.85, 1.75, 0.1) * A(0, 0, -s * 24), CYAN, true)
+		part("HoodSide", V(0.5, 2, 2), CFrame.new(s * 1.05, 0.8, -0.1) * A(0, 0, s * 6), VIOLET_LIGHT)
+		part("Eye", V(0.6, 0.24, 0.1), CFrame.new(s * 0.38, 0.75, -1.14) * A(0, 0, s * 18), EMBER, true)
+		part("Arm", V(0.4, 2, 0.4), CFrame.new(s * 1.35, -0.4, -0.7) * A(-50, 0, s * 12), VIOLET)
+		for k = -1, 1 do
+			part("Claw", V(0.16, 0.8, 0.16), CFrame.new(s * 1.6 + k * 0.24, -1.15, -1.55) * A(-70, 0, k * 14), CREAM)
+		end
+		part("Rag", V(0.8, 1.8, 0.5), CFrame.new(s * 0.62, -1.9, 0.2) * A(12, 0, s * 8), VIOLET_LIGHT)
 	end
-	part("Hood", V(2.7, 0.8, 2.5), CFrame.new(0, 1.15, 0.05), VIOLET_LIGHT)
-	part("Peak", V(1.3, 0.8, 1.3), CFrame.new(0, 1.8, 0.3) * A(12, 0, 0), VIOLET)
-	part("Skirt", V(1.9, 0.9, 1.7), CFrame.new(0, -1.4, 0.1), VIOLET_LIGHT)
-	part("Wick", V(1.1, 0.8, 1), CFrame.new(0, -2.15, 0.3), VIOLET)
-	part("Rune", V(0.2, 0.9, 0.1), CFrame.new(0, 1.2, -1.24), CYAN, true)
+	part("Rag", V(0.9, 2.4, 0.5), CFrame.new(0, -2.1, 0.45) * A(16, 0, 0), VIOLET)
 	return {
 		model = model, lift = 1.5, fx = "wisp", color = STAR,
 		frame = function(t: number): CFrame
@@ -90,40 +92,49 @@ function Props.wisp()
 	}
 end
 
--- A grumpy mossy giant. calm 0 -> 1: the red cracks cool to cyan, the brows relax, breathing slows, flowers open.
+-- An ancient colossus: a robed statue with a mask and a broken halo, woken in anger. calm 0 -> 1: the embers in its cracks
+-- cool to cyan, the lids close over the eyes, breathing slows and the halo lights up.
 function Props.boss()
 	local model, part = kit()
-	part("Body", V(15, 11, 11), CFrame.new(0, 9, 0), STONE)
-	part("Belly", V(9, 6.5, 1.2), CFrame.new(0, 7.6, -5.7), CREAM:Lerp(STONE, 0.2))
-	part("Shoulders", V(17.5, 4, 9), CFrame.new(0, 13.4, 0.4), STONE_DARK)
-	part("Moss", V(18, 1.2, 9.6), CFrame.new(0, 15.6, 0.4), MOSS)
-	for _, s in { -1, 1 } do
-		part("Leg", V(5, 5, 6), CFrame.new(s * 4.6, 2.5, -0.4), STONE_DARK)
-		part("Toe", V(5.6, 1.8, 3), CFrame.new(s * 4.6, 0.9, -3.8), STONE)
-		part("Arm", V(4.4, 9, 5), CFrame.new(s * 10.4, 9.4, -1) * A(-14, 0, s * 8), STONE)
-		part("Fist", V(5.6, 4.6, 6), CFrame.new(s * 11, 4.2, -2.6) * A(0, s * 8, 0), STONE_DARK)
-		part("Tuft", V(5, 1.2, 5.6), CFrame.new(s * 10.2, 14, -0.4) * A(0, 0, -s * 10), LEAF)
+	for k = 0, 3 do -- the robe, tapering
+		part("Robe", V(17 - k * 1.6, 4.4, 12 - k * 0.9), CFrame.new(0, 2 + k * 4, k * 0.3) * A(0, k % 2 * 4 - 2, 0), if k % 2 == 0 then STONE_DARK else STONE)
 	end
-	part("Head", V(11, 8, 9), CFrame.new(0, 19.6, -1.6), STONE)
-	part("Jaw", V(11.8, 3, 9.4), CFrame.new(0, 17, -2), STONE_DARK)
-	part("HeadMoss", V(11.6, 1.4, 9.6), CFrame.new(0, 24.1, -1.6), LEAF)
-	part("Sprout", V(0.7, 2.6, 0.7), CFrame.new(0, 26, -1.6), LEAF_DARK)
-	local eyes, brows, cracks, petals = {}, {}, {}, {}
+	for k = -2, 2 do
+		part("Fold", V(1.3, 13, 0.9), CFrame.new(k * 3, 7, -5.9 + math.abs(k) * 0.12) * A(-6, 0, k * 2.4), if k % 2 == 0 then STONE else STONE_DARK)
+	end
+	part("Sash", V(4, 11, 0.6), CFrame.new(0, 9, -6.3) * A(-6, 0, 0), ROCK)
+	part("Shoulders", V(16.5, 3.6, 8.6), CFrame.new(0, 17, 0.6), STONE)
+	local eyes, brows, cracks, arcs = {}, {}, {}, {}
 	for _, s in { -1, 1 } do
-		part("Socket", V(3, 3.2, 0.5), CFrame.new(s * 2.7, 20.4, -6.1), INK)
-		table.insert(eyes, part("Eye", V(1.7, 2, 0.4), CFrame.new(s * 2.5, 20.3, -6.3), EMBER, true))
-		table.insert(brows, { part = part("Brow", V(4.2, 1.2, 1.2), CFrame.new(s * 2.8, 22.6, -6.5), LEAF_DARK), side = s })
-		part("Cheek", V(1.7, 0.9, 0.3), CFrame.new(s * 4.4, 18, -6.6), BLUSH)
-		for _, c in { { 6.1, 10.2, -5.55, 30 }, { 6.6, 13.4, -4.15, -24 }, { 10.4, 10.6, -3.75, 12 } } do
-			table.insert(cracks, part("Crack", V(0.45, 2.6, 0.2), CFrame.new(s * c[1], c[2], c[3]) * A(0, 0, s * c[4]), EMBER, true))
+		part("Pauldron", V(6.4, 2.4, 9), CFrame.new(s * 8.6, 18.6, 0.4) * A(0, 0, -s * 22), STONE_DARK)
+		part("PauldronEdge", V(6, 1, 7.6), CFrame.new(s * 9.4, 17, 0.2) * A(0, 0, -s * 22), ROCK)
+		part("Moss", V(4.4, 0.8, 6), CFrame.new(s * 7.4, 20.1, 1) * A(0, s * 12, -s * 22), MOSS)
+		part("Arm", V(4, 9, 4.4), CFrame.new(s * 10, 12.4, -1.4) * A(-16, 0, s * 6), STONE)
+		part("Sleeve", V(5.2, 6, 5.6), CFrame.new(s * 9.8, 7.6, -4) * A(-34, 0, s * 4), STONE_DARK)
+		part("Palm", V(4.4, 2, 4.4), CFrame.new(s * 9.4, 2.4, -7.2), STONE)
+		for k = -1, 1 do
+			part("Finger", V(1.1, 1.3, 3.4), CFrame.new(s * 9.4 + k * 1.45, 1.8, -10.4) * A(-15, 0, 0), STONE_DARK)
+		end
+		part("HoodSide", V(2, 9, 7), CFrame.new(s * 4.6, 23, -0.6) * A(0, 0, s * 5), STONE_DARK)
+		table.insert(eyes, part("Eye", V(1.9, 0.9, 0.4), CFrame.new(s * 1.55, 23.4, -4.75), EMBER, true))
+		table.insert(brows, { part = part("Lid", V(2.5, 1.2, 0.8), CFrame.new(s * 1.6, 24.7, -4.8), CREAM:Lerp(STONE, 0.35)), side = s })
+		for _, c in { { 5.4, 11, -5.95, 24, 4.4 }, { 7.2, 6, -6.05, -32, 3.2 }, { 10, 12, -4.2, 14, 3.4 }, { 9.7, 7.6, -7.05, -20, 2.4 } } do
+			table.insert(cracks, part("Crack", V(0.4, c[5], 0.3), CFrame.new(s * c[1], c[2], c[3]) * A(-10, 0, s * c[4]), EMBER, true))
 		end
 	end
-	part("Mouth", V(4, 0.7, 0.4), CFrame.new(0, 17.3, -6.75), INK)
-	for i = 0, 4 do
-		local cf = CFrame.new(0, 27.3, -1.6) * A(0, i * 72, 0) * CFrame.new(0, 0, -1.1)
-		table.insert(petals, { part = part("Petal", V(1.2, 0.4, 1.9), cf, BLUSH), size = V(1.2, 0.4, 1.9) })
+	part("HoodBack", V(9.6, 9.4, 4), CFrame.new(0, 23, 1.6), STONE)
+	part("HoodTop", V(10.4, 2.4, 8), CFrame.new(0, 28.2, -0.8) * A(-8, 0, 0), STONE)
+	part("HoodPeak", V(5.4, 2.6, 5), CFrame.new(0, 30, 0.6) * A(-14, 0, 0), STONE_DARK)
+	part("Void", V(7.6, 8.6, 1), CFrame.new(0, 23, -2.6), INK)
+	part("Mask", V(6, 7.4, 1.2), CFrame.new(0, 23, -3.9), CREAM:Lerp(STONE, 0.25))
+	part("Chin", V(3.6, 1.8, 1.1), CFrame.new(0, 18.8, -3.9), CREAM:Lerp(STONE, 0.4))
+	part("Nose", V(0.9, 2.6, 0.7), CFrame.new(0, 22.4, -4.75), CREAM:Lerp(STONE, 0.4))
+	table.insert(cracks, part("Crack", V(0.3, 3.6, 0.3), CFrame.new(1.9, 21, -4.5) * A(0, 0, 18), EMBER, true))
+	for k = 0, 11 do -- the halo behind the head, two pieces missing
+		if k ~= 2 and k ~= 7 then
+			table.insert(arcs, part("Halo", V(6, 1.2, 1), CFrame.new(0, 24.5, 4.4) * A(0, 0, k * 30) * CFrame.new(0, 11, 0), STONE_DARK))
+		end
 	end
-	part("Bud", V(1.3, 1, 1.3), CFrame.new(0, 27.4, -1.6), GOLD)
 
 	local browPose: { [any]: CFrame } = {}
 	for _, b in brows do
@@ -139,14 +150,14 @@ function Props.boss()
 			for _, p in cracks do
 				p.Color = glow
 			end
-			for _, p in petals do
-				p.part.Size = p.size * (0.3 + 0.7 * calm)
+			for _, p in arcs do
+				p.Color = STONE_DARK:Lerp(GOLD, calm)
 			end
 		end,
-		-- brows slope inwards when angry; the whole giant leans in and stomps less as it calms down
+		-- the lids slope inwards when angry and close as it calms down
 		pose = function(base: CFrame, calm: number)
 			for _, b in brows do
-				b.part.CFrame = base * browPose[b.part] * CFrame.new(0, calm * 0.8, 0) * A(0, 0, b.side * (24 - 34 * calm))
+				b.part.CFrame = base * browPose[b.part] * CFrame.new(0, -1.2 * calm, 0) * A(0, 0, b.side * 18 * (1 - calm))
 			end
 		end,
 		frame = function(t: number, calm: number?): CFrame
