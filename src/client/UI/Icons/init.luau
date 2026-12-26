@@ -1,10 +1,11 @@
 --!strict
--- Vector icons drawn from Frames on a 24 x 24 grid: no images to upload, sharp at any size.
+-- Cartoon icons drawn from Frames on a 24 x 24 grid: no images to upload, sharp at any size.
 -- Shapes: { kind, x, y, w, h, ... , color, cut? }
 --   o = ellipse   r = rounded rect (radius)   s = outline (radius, thickness)   g = glyph (text)
 -- cut = { angle, from, to } keeps only that band of the shape (a hard-edged transparent UIGradient).
 -- Cuts replace rotated frames, which scrolling lists do not clip. Angled cuts need square shapes.
 local Shapes = require(script.Shapes)
+local Pen = require(script.Parent.Drawings.Pen)
 local Theme = require(script.Parent.Theme)
 
 local Icons = {}
@@ -28,8 +29,8 @@ local function cutGradient(cut: { number }, sizePx: number): UIGradient
 	return g
 end
 
-local function draw(root: Frame, shapes: { any }, px: number, tint: Color3, zindex: number?)
-	for i, s in ipairs(shapes) do
+local function draw(root: Frame, shapes: { any }, px: number, tint: Color3, zindex: number, ink: number?)
+	for _, s in ipairs(shapes) do
 		local kind = s[1]
 		local n = #s
 		local cut = if type(s[n]) == "table" then s[n] else nil
@@ -37,7 +38,7 @@ local function draw(root: Frame, shapes: { any }, px: number, tint: Color3, zind
 		local c: Color3 = if color == "tint" then tint else color
 		local f: any = Instance.new(if kind == "g" then "TextLabel" else "Frame")
 		f.BorderSizePixel = 0
-		f.ZIndex = zindex or i
+		f.ZIndex = zindex
 		f.Position = UDim2.fromScale(s[2] / 24, s[3] / 24)
 		f.Size = UDim2.fromScale(s[4] / 24, s[5] / 24)
 		local target: Instance = f
@@ -47,6 +48,12 @@ local function draw(root: Frame, shapes: { any }, px: number, tint: Color3, zind
 			f.Text = s[6]
 			f.TextScaled = true
 			f.TextColor3 = c
+			if ink then
+				local stroke = Instance.new("UIStroke")
+				stroke.Thickness = ink * 0.75 * px / 24
+				stroke.Color = Pen.INK
+				stroke.Parent = f
+			end
 		else
 			if kind == "o" or s[6] > 0 then
 				local corner = Instance.new("UICorner")
@@ -71,12 +78,12 @@ local function draw(root: Frame, shapes: { any }, px: number, tint: Color3, zind
 	end
 end
 
--- The same shape grown by `t` on every side, in one colour: drawn behind, it becomes the outline.
-local function grown(s: any, t: number, ink: Color3): any
+-- The same shape grown by `t` on every side, in ink: drawn behind, it becomes the outline.
+local function grown(s: any, t: number): any
 	local n = table.clone(s)
 	local last = #n
 	local cut = if type(n[last]) == "table" then n[last] else nil
-	n[if cut then last - 1 else last] = ink
+	n[if cut then last - 1 else last] = Pen.INK
 	if s[1] == "s" then -- a stroke grows outwards from its frame
 		n[2], n[3], n[4], n[5], n[6], n[7] = s[2] + t, s[3] + t, s[4] - 2 * t, s[5] - 2 * t, math.max(s[6] - t, 0), s[7] + 2 * t
 	else
@@ -98,8 +105,25 @@ local function grown(s: any, t: number, ink: Color3): any
 	return n
 end
 
--- A cartoon: groups of shapes (UI/Drawings), each with one ink line around it. No rotated frames, for the same reason as above.
-function Icons.cartoon(parent: Instance, groups: { any }, px: number, ink: Color3, line: number)
+-- Groups of shapes, each with an ink line `line` thick (grid units) around it; flat groups have none. Text strokes itself.
+-- No rotated frames, for the same reason as above.
+local function paint(root: Frame, groups: { any }, px: number, tint: Color3, line: number)
+	for i, g in groups do
+		local group: any = g
+		if not group.flat then
+			local outline = {}
+			for _, s: any in ipairs(group) do
+				if s[1] ~= "g" then
+					table.insert(outline, grown(s, line))
+				end
+			end
+			draw(root, outline, px, tint, i * 2 - 1)
+		end
+		draw(root, group, px, tint, i * 2, if group.flat then nil else line)
+	end
+end
+
+function Icons.cartoon(parent: Instance, groups: { any }, px: number)
 	local root = Instance.new("Frame")
 	root.Name = "Cartoon"
 	root.BackgroundTransparency = 1
@@ -107,22 +131,7 @@ function Icons.cartoon(parent: Instance, groups: { any }, px: number, ink: Color
 	root.Position = UDim2.fromScale(0.5, 0.5)
 	root.Size = UDim2.fromOffset(px, px)
 	root.ZIndex = 2
-	for i, g in groups do
-		local group: any = g
-		if not group.flat then
-			local outline = {}
-			for k, s: any in ipairs(group) do
-				if s[1] == "g" then
-					local x, y, w, h, t = s[2], s[3], s[4], s[5], line * 1.2
-					outline[k] = { "g", x - t, y - t, w + 2 * t, h + 2 * t, s[6], ink }
-				else
-					outline[k] = grown(s, line, ink)
-				end
-			end
-			draw(root, outline, px, ink, i * 2 - 1)
-		end
-		draw(root, group, px, ink, i * 2)
-	end
+	paint(root, groups, px, Theme.white, 0.42)
 	root.Parent = parent
 end
 
@@ -138,7 +147,11 @@ function Icons.set(root: Frame, name: string, tint: Color3?)
 	end
 	root:SetAttribute("Icon", key)
 	root:ClearAllChildren()
-	draw(root, Shapes[name] or Shapes.eye, root:GetAttribute("Px") :: number, tint or Theme.white)
+	local px = root:GetAttribute("Px") :: number
+	if not Shapes[name] then
+		warn("No icon called " .. name)
+	end
+	paint(root, Shapes[name] or Shapes.eye, px, tint or Theme.white, 0.84 + 14.4 / px) -- 1.4 px of ink on a 24 px icon, 3 on a big one
 end
 
 -- props: Position, AnchorPoint, ... and optional tint (colour of single-colour icons).

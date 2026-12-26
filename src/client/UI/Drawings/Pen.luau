@@ -168,6 +168,14 @@ function Pen.ground(y: number, c: Color3): { Group }
 	return { { o(-24, y, 72, 72, c) }, Pen.flat({ o(-22, y + 0.9, 68, 68, Pen.dark(c, 0.14)) }) }
 end
 
+-- Floating island; things stand on it at height 16.
+function Pen.island(ground: Color3, stone: Color3): { Group }
+	return {
+		{ r(3, 17.4, 18, 4, 1.8, stone), r(6, 20, 12, 3, 1.4, Pen.dark(stone, 0.18)), r(9.2, 22, 5.6, 3, 1.4, Pen.dark(stone, 0.3)) },
+		{ r(-0.6, 15.6, 25.2, 4, 2, ground) }, Pen.flat({ r(0.6, 16.1, 22, 0.9, 0.45, Pen.light(ground, 0.4)), r(4, 18.4, 3, 1, 0.5, Pen.dark(ground, 0.2)), r(16, 18.4, 4, 1, 0.5, Pen.dark(ground, 0.2)) }),
+	}
+end
+
 function Pen.cloud(x: number, y: number, s: number, c: Color3): Group
 	return Pen.flat({ r(x, y + s * 0.24, s, s * 0.26, s * 0.13, c), o(x + s * 0.18, y + s * 0.06, s * 0.36, s * 0.36, c), o(x + s * 0.46, y + s * 0.12, s * 0.3, s * 0.3, c) })
 end

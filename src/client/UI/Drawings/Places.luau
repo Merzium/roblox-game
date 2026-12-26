@@ -24,15 +24,9 @@ local function tree(p: any): { any }
 		flat({ o(2.6, 2.6, 2.8, 1.6, light(p.leaf, 0.5)), o(1.2, 6, 1.8, 1.2, light(p.leaf, 0.35)), r(2, 10, 5.4, 1.2, 0.6, dark(p.leaf, 0.2)) }),
 	}
 end
-local function island(p: any): { any }
-	return {
-		{ r(3, 17.4, 18, 4, 1.8, p.stone), r(6, 20, 12, 3, 1.4, dark(p.stone, 0.18)), r(9.2, 22, 5.6, 3, 1.4, dark(p.stone, 0.3)) },
-		{ r(-0.6, 15.6, 25.2, 4, 2, p.ground) }, flat({ r(0.6, 16.1, 22, 0.9, 0.45, light(p.ground, 0.4)), r(4, 18.4, 3, 1, 0.5, dark(p.ground, 0.2)), r(16, 18.4, 4, 1, 0.5, dark(p.ground, 0.2)) }),
-	}
-end
 local function theme(id: string, sky: { Color3 }, back: (any) -> { any }, front: (any) -> { any })
 	local p = (Cosmetics.byId["theme_" .. id] :: any).palette
-	D["theme_" .. id] = { sky = sky, parts = join(back(p), island(p), move(temple(p), 1.4, 0, 1), front(p)) }
+	D["theme_" .. id] = { sky = sky, parts = join(back(p), Pen.island(p.ground, p.stone), move(temple(p), 1.4, 0, 1), front(p)) }
 end
 
 theme("sakura", { rgb(255, 172, 204), rgb(255, 232, 226) }, function()

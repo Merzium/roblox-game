@@ -205,7 +205,7 @@ function Kit.button(parent: Instance?, o: { [string]: any }): Button
 		local alone = text == ""
 		Icons.new(face, icon, iconSize, {
 			AnchorPoint = Vector2.new(if alone then 0.5 else 0, 0.5),
-			Position = if alone then UDim2.fromScale(0.5, 0.5) else UDim2.new(0, 10, 0.5, 0),
+			Position = if alone then UDim2.fromScale(0.5, 0.5) else UDim2.new(0, 7, 0.5, 0),
 		})
 	end
 	local label = Kit.text(face, text, textSize, {

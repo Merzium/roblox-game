@@ -45,7 +45,7 @@ Las dos primeras filas son de la versión anterior a las entidades nuevas y no s
 | Datos por jugador con 8 parcelas llenas | 18 B/s parado; 0,9 KB/s con todos en el evento del gigante |
 | Piezas cargadas a 384 studs | plaza 10.748 · parcela llena 8.401 · bosque 2.519 · hielo 2.182 · desierto 1.904 |
 | Piezas a 128 studs, el mínimo en móviles lentos | entre 708 y 2.373 |
-| Interfaz | 522 objetos cerrada; cada panel se crea al abrirlo y se borra al cerrarlo |
+| Interfaz | 912 objetos cerrada (los iconos de dibujo tienen más piezas); cada panel se crea al abrirlo y se borra al cerrarlo |
 
 **El mayor coste en el cliente es animar los objetos** en una parcela llena, que ahora tiene hasta 24 en vez de 12. En móvil solo se animan a máxima velocidad los que están a menos de 22 studs.
 La plaza con las 8 parcelas llenas es el punto más pesado: es lo primero que hay que mirar en un móvil real.

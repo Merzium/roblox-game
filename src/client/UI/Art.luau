@@ -4,6 +4,7 @@ local Drawings = require(script.Parent.Drawings)
 local Icons = require(script.Parent.Icons)
 local Kit = require(script.Parent.Kit)
 local Pen = require(script.Parent.Drawings.Pen)
+local Shapes = require(script.Parent.Icons.Shapes)
 local Theme = require(script.Parent.Theme)
 local rgb = Color3.fromRGB
 
@@ -20,28 +21,23 @@ Art.scenes = {
 	secret = { sky = rgb(30, 20, 60), top = rgb(90, 74, 150), side = rgb(44, 36, 76), icon = "eye" },
 } :: { [string]: Scene }
 
--- Fills `parent` with a sky and a floating island carrying the icon. px = height of the picture.
-function Art.island(parent: Instance, scene: Scene, px: number)
-	Kit.box(parent, { Name = "Sky", BackgroundColor3 = scene.sky, Size = UDim2.fromScale(1, 1), radius = 8 })
-	for _, cloud in { { 0.12, 0.2, 0.22 }, { 0.72, 0.12, 0.26 }, { 0.84, 0.52, 0.16 }, { 0.02, 0.62, 0.14 } } do
-		Kit.box(parent, { BackgroundColor3 = Theme.white, BackgroundTransparency = 0.82, Position = UDim2.fromScale(cloud[1], cloud[2]), Size = UDim2.new(cloud[3], 0, 0, px * 0.1), radius = 40, ZIndex = 2 })
-	end
-	local land = Kit.group(parent, { Name = "Land", ZIndex = 3, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.56), Size = UDim2.fromOffset(px, px * 0.8) })
-	-- rock steps, getting narrower
-	for i, w in { 0.86, 0.62, 0.34 } do
-		Kit.box(land, { BackgroundColor3 = scene.side:Lerp(Theme.ink, (i - 1) * 0.12), AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromScale(0.5, 0.54 + i * 0.1), Size = UDim2.fromScale(w, 0.2), radius = 12, ZIndex = 5 - i })
-	end
-	Kit.box(land, { BackgroundColor3 = scene.top, AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(1, 0.22), radius = 40, ZIndex = 6 })
-	Kit.box(land, { BackgroundColor3 = scene.top:Lerp(Theme.white, 0.3), AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromScale(0.5, 0.52), Size = UDim2.fromScale(0.8, 0.07), radius = 40, ZIndex = 7 })
-	Icons.new(land, scene.icon, px * 0.5, { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.fromScale(0.5, 0.62), ZIndex = 8 })
+local function picture(parent: Instance, top: Color3, bottom: Color3, parts: { any }, px: number)
+	local sky = Kit.box(parent, { Name = "Sky", BackgroundColor3 = Theme.white, Size = UDim2.fromScale(1, 1), radius = 8 })
+	Kit.new("UIGradient", { Rotation = 90, Color = ColorSequence.new(top, bottom) }, sky)
+	Icons.cartoon(parent, parts, px)
 end
 
--- Cartoon of a cosmetic (Config/Cosmetics). px = side of the drawing; the sky fills the rest of `parent`.
+-- A floating island carrying the icon of a zone. px = side of the drawing; the sky fills the rest of `parent`.
+function Art.island(parent: Instance, scene: Scene, px: number)
+	local bottom = scene.sky:Lerp(Theme.white, 0.4)
+	local cloud = bottom:Lerp(Theme.white, 0.5)
+	picture(parent, scene.sky, bottom, Pen.join({ Pen.cloud(-9, 7, 11, cloud), Pen.cloud(21, 4, 12, cloud) }, Pen.island(scene.top, scene.side), Pen.move(Shapes[scene.icon], 4.8, 1.6, 0.6)), px)
+end
+
+-- Cartoon of a cosmetic (Config/Cosmetics).
 function Art.cosmetic(parent: Instance, c: any, px: number)
 	local drawing = Drawings[c.id]
-	local sky = Kit.box(parent, { Name = "Sky", BackgroundColor3 = Theme.white, Size = UDim2.fromScale(1, 1), radius = 8 })
-	Kit.new("UIGradient", { Rotation = 90, Color = ColorSequence.new(drawing.sky[1], drawing.sky[2]) }, sky)
-	Icons.cartoon(parent, drawing.parts, px, Pen.INK, 0.42)
+	picture(parent, drawing.sky[1], drawing.sky[2], drawing.parts, px)
 end
 
 return Art

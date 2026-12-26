@@ -101,7 +101,7 @@ if filter == "styleguide" then scene("styleguide", function() -- the visual syst
 			Kit.text(b, H.require(Shared.Locale).t("origin_" .. o.id), 20, { center = true, TextColor3 = o.color:Lerp(Theme.white, 0.35), Position = at(6, 10), Size = at(188, 20) })
 		end
 		heading("Icons", 1206)
-		for i, n in { "coin", "gem", "eclipse", "eye", "flame", "halo", "crown", "chart", "mask", "tree", "home", "shield", "book", "statue", "windmill", "crystal", "firework" } do
+		for i, n in { "coin", "gem", "eclipse", "eye", "flame", "halo", "crown", "chart", "mask", "tree", "home", "shield", "book", "statue", "fountain", "crystal", "firework" } do
 			if H.require(F.source.UI.Icons.Shapes)[n] then
 				Icons.new(Kit.card(page, { Position = at(px + (i - 1) % 13 * 99, 1248 + (i - 1) // 13 * 99), Size = at(88, 88) }), n, 60, { Position = at(14, 14) })
 			end
