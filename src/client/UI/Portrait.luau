@@ -1,8 +1,9 @@
 --!strict
--- 3D picture of a Wildling in a ViewportFrame. Models are built a few per frame, so a full Codex
+-- 3D picture of an object in a ViewportFrame. Models are built a few per frame, so a full Codex
 -- opens without a hitch.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
+local Economy = require(ReplicatedStorage.Shared.Logic.Economy)
 local Icons = require(script.Parent.Icons)
 local Theme = require(script.Parent.Theme)
 
@@ -16,7 +17,7 @@ local running: RBXScriptConnection? = nil
 local function build(view: ViewportFrame)
 	local species = view:GetAttribute("Species") :: string
 	local builder = require(ReplicatedStorage.Shared.Visual.CreatureModel) :: any
-	local ok, model = pcall(builder.build, species, view:GetAttribute("Stage"), view:GetAttribute("Form"), view:GetAttribute("Mutation"))
+	local ok, model = pcall(builder.build, species, view:GetAttribute("Level"), view:GetAttribute("Mutation"))
 	view:ClearAllChildren()
 	if not ok or not model then
 		warn(`[Portrait] {species}: {model}`)
@@ -54,8 +55,8 @@ local function pump()
 end
 
 -- Changes who is shown. Does nothing when it is already the same picture.
-function Portrait.set(view: ViewportFrame, species: string, stage: number, form: string?, mutation: string?, hidden: boolean?)
-	local key = `{species}|{stage}|{form}|{mutation}`
+function Portrait.set(view: ViewportFrame, species: string, level: number, mutation: string?, hidden: boolean?)
+	local key = `{species}|{Economy.stage(level)}|{mutation}`
 	view.ImageColor3 = if hidden then SHADOW else Color3.new(1, 1, 1)
 	view.LightColor = if hidden then Color3.new(0, 0, 0) else Color3.fromRGB(160, 155, 150)
 	view.Ambient = if hidden then Color3.new(1, 1, 1) else Color3.fromRGB(185, 185, 195)
@@ -64,8 +65,7 @@ function Portrait.set(view: ViewportFrame, species: string, stage: number, form:
 	end
 	view:SetAttribute("Key", key)
 	view:SetAttribute("Species", species)
-	view:SetAttribute("Stage", stage)
-	view:SetAttribute("Form", form or "base")
+	view:SetAttribute("Level", level)
 	view:SetAttribute("Mutation", mutation or "none")
 	if not view:GetAttribute("Queued") then
 		view:SetAttribute("Queued", true)

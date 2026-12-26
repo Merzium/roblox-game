@@ -15,7 +15,7 @@ En **Game Settings** o en create.roblox.com:
 
 | Ajuste | Valor |
 |---|---|
-| Jugadores por servidor | **8** (hay 8 islas; con más, alguien se quedaría sin isla) |
+| Jugadores por servidor | **8** (hay 8 parcelas; con más, alguien se quedaría sin la suya) |
 | Dispositivos | Ordenador, móvil y tablet |
 | Tipo de avatar | R15 |
 | Cuestionario de madurez | Respóndelo tú con sinceridad: no hay violencia realista ni azar de pago; sí hay intercambios entre jugadores y compras opcionales |
@@ -23,19 +23,20 @@ En **Game Settings** o en create.roblox.com:
 ## 3. Primera prueba en Studio
 Abre **View > Output** y pulsa **Play**. No debe salir ningún texto rojo.
 
-- [ ] Apareces en tu isla y el tutorial te guía hasta la primera evolución (unos 4 minutos)
+- [ ] Apareces en tu parcela y una flecha te guía: coger un objeto, colocarlo, cobrar y mejorarlo (menos de 1 minuto); el tutorial entero son unos 4
 - [ ] El mapa se ve bien: luz, tacos en las superficies, agua, portales, nada parpadea
-- [ ] Al andar sobre un huevo del bosque lo coges, y el muro de la segunda zona se abre por 250 monedas
-- [ ] Las criaturas se mueven, comen y evolucionan con sus partículas
+- [ ] Coges un objeto de la plaza, lo llevas encima de la cabeza y al colocarlo en un pedestal empieza a dar dinero
+- [ ] Al comprar terreno la parcela crece de verdad, y el muro de la segunda zona del bosque se abre por 500 monedas
+- [ ] Los objetos se mueven y cambian de aspecto a los niveles 5, 12 y 25, con sus partículas
 - [ ] Sales, vuelves a entrar y tu progreso sigue ahí
-- [ ] **Test > Clients and Servers, 2 jugadores**: robar, atrapar al ladrón, escudo, intercambio, kudos y visita. El robo exige 15 minutos de juego previo a los dos: para probarlo antes, baja `STEAL_MIN_PLAYTIME` en `Config/Balance` y vuelve a dejarlo en 900
+- [ ] **Test > Clients and Servers, 2 jugadores**: quitarle a otro lo que lleva en las manos, robar de su parcela, atrapar al ladrón, escudo, intercambio, aplauso y visita. Robar exige 10 minutos de juego previo a los dos: para probarlo antes, baja `STEAL_MIN_PLAYTIME` en `Config/Balance` y vuelve a dejarlo en 600
 - [ ] **Test > Device Emulator** con un móvil pequeño: todo se lee y se puede tocar
-- [ ] En un móvil de verdad, con varias islas llenas: fluidez aceptable (30 fps o más)
+- [ ] En un móvil de verdad, con varias parcelas llenas: fluidez aceptable (30 fps o más)
 
 **Si las superficies se ven lisas, sin tacos:** Roblox tiene en desuso las superficies clásicas y no he podido confirmar que sigan dibujándose.
 1. Abre **Material Manager**, elige **Plastic** y crea una variante llamada `Studs`.
 2. En **Color** pon `assets/textures/studs_color.png`, en **Normal** `assets/textures/studs_normal.png` y en **Studs Per Tile** `4`.
-3. Marca la variante como sustituta de Plastic. Cambia todo el juego de una vez, criaturas incluidas.
+3. Marca la variante como sustituta de Plastic. Cambia todo el juego de una vez, objetos incluidos.
 
 ## 4. Sonido
 Subir audio es público, lo revisa Roblox y no se puede deshacer, por eso no está hecho.
@@ -47,13 +48,16 @@ Subir audio es público, lo revisa Roblox y no se puede deshacer, por eso no est
 ## 5. Pases y productos (opcional)
 Con id 0 la tienda muestra «Pronto» y no vende nada. Créalos en create.roblox.com > tu juego > **Monetization** y pega los ids en `src/shared/Config/Products.luau`.
 
-| Pase | Robux | | Producto | Robux |
-|---|---|---|---|---|
-| `vip` | 249 | | `basket_small` | 25 |
-| `den` | 149 | | `basket_large` | 79 |
-| `themes` | 199 | | `sap_crate` | 49 |
-| `effects` | 149 | | `fireworks` | 15 |
-| `decor` | 99 | | | |
+| Clave | Robux | Qué da |
+|---|---|---|
+| `vip` (pase) | 249 | etiqueta, estela real y 8 huecos de almacén |
+| `den` (pase) | 149 | 24 huecos de almacén |
+| `themes` (pase) | 199 | temas de parcela Sakura y Otoño |
+| `effects` (pase) | 149 | auras de luciérnagas y cometas |
+| `decor` (pase) | 99 | estatua y molino |
+| `fireworks` (producto) | 15 | fuegos artificiales para todo el servidor |
+
+Nada de esto da objetos, monedas ni ventaja al robar.
 
 El precio que se cobra es el que pongas en Roblox: si lo cambias, actualiza también el archivo.
 Compra cada uno una vez en Studio (es una compra simulada, no cobra) y comprueba que llega.
@@ -71,12 +75,13 @@ Retención (D1, D7, D30), duración de sesión y conversión a compra las calcul
 
 | Qué mirar | Evento | Señal de problema |
 |---|---|---|
-| Tutorial | embudo de iniciación, 8 pasos | un paso pierde más del 20 % |
-| Primera evolución | `seconds_to_first_evolved` | mediana muy por encima de 240 s |
+| Tutorial | embudo de iniciación: coger, colocar, cobrar, mejorar, ampliar, robar, renacer | un paso pierde más del 20 % |
+| Primer objeto colocado | `seconds_to_first_placed` | mediana muy por encima de 60 s |
+| Primer renacimiento | `seconds_to_first_rebirths` | muy lejos de 2 horas y media |
 | Primer robo | `seconds_to_first_stolen` | casi nadie llega |
-| Equilibrio del robo | `stealAttempts`, `stolen`, `defended` | se logra menos del 30 % o más del 70 % |
+| Equilibrio del robo | `stealAttempts`, `stolen`, `snatched`, `defended` | se logra menos del 30 % o más del 70 % |
 | Economía | fuentes y gastos de monedas y gemas | las monedas se acumulan sin gastarse |
-| Avance | `biome_desert`, `biome_frost` | muy lejos de 17 y 95 minutos |
+| Avance | `biome_desert`, `biome_frost` | muy lejos de 13 y 50 minutos de juego |
 
 Los umbrales son puntos de partida, no datos medidos en este juego.
 
@@ -85,7 +90,8 @@ Los umbrales son puntos de partida, no datos medidos en este juego.
 |---|---|
 | Ajustar la economía | `src/shared/Config`, y luego `lune run tests/economy_sim` |
 | Evento | fila en `Config/Events`, módulo en `src/server/Events` y su recompensa en `EventService` |
-| Criatura | fila en `Config/Species`, modelo en `build/creatures` y nombre en `Locale/Core` |
+| Objeto | fila en `Config/Species`, modelo en `build/creatures` y nombre en `Locale/Core` |
+| Probabilidades | `Config/Drops` (cada fila suma 100; son las que ve el jugador en el mapa) |
 | Misión o logro | `Config/Quests`, `Config/Achievements` y sus textos en `Locale/Server` |
 
 Después de cualquier cambio: `tools/check.sh`.

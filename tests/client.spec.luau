@@ -53,7 +53,7 @@ local function shared(path)
 end
 local Emit, Library, Quality, Prompts, Audio = mod("Fx/Emit"), mod("Fx/Library"), mod("Fx/Quality"), mod("Fx/Prompts"), mod("Controllers/AudioController")
 local Events, Store, UI, Ambient, Zone = mod("Controllers/EventController"), mod("Store"), mod("UI"), mod("Controllers/AmbientController"), mod("Fx/ZoneLight")
-local Guide, Carry, Fruit, Lang = mod("Controllers/GuideController"), mod("Controllers/CarryController"), mod("Fx/Fruit"), mod("Fx/Lang")
+local Guide, Carry, Drops, Lang = mod("Controllers/GuideController"), mod("Controllers/CarryController"), mod("Controllers/DropController"), mod("Fx/Lang")
 local Locale, World = shared("Locale"), shared("Config/World")
 local CollectionService = game_:GetService("CollectionService")
 local profileOf = function(p)
@@ -72,7 +72,7 @@ local function touch(p, ...)
 	H.step(0.4)
 end
 -- Roblox queues events until a client listens; the harness does not, so the snapshot is sent again.
-for _, key in { "coins", "pot", "items", "seeds", "creatures", "slots", "away", "upgrades", "biomes", "runes", "codex", "stats", "quests", "achievements", "cosmetics", "passes", "settings", "shield", "kudos", "eggs", "income" } do
+for _, key in { "coins", "pot", "creatures", "slots", "away", "upgrades", "biomes", "runes", "codex", "stats", "quests", "achievements", "cosmetics", "passes", "settings", "shield", "kudos", "income" } do
 	touch(A, key)
 end
 local function fx(name, payload)
@@ -86,6 +86,15 @@ local function go(p, pos)
 	H.moveTo(p, pos)
 	if p == A then
 		ws.CurrentCamera.CFrame = CF.new(pos + V3.new(0, 8, 14))
+	end
+end
+-- A teleport empties the hands, so what is carried travels at a run.
+local function run(p, to)
+	for _ = 1, 400 do
+		local d = to - p.Character.HumanoidRootPart.Position
+		if d.Magnitude < 1 then return end
+		go(p, p.Character.HumanoidRootPart.Position + d.Unit * math.min(d.Magnitude, 8))
+		H.step(0.5)
 	end
 end
 local function slot(p, i)
@@ -128,7 +137,7 @@ local function clean()
 	end
 end
 local function census()
-	local instances, connections = 0, 0
+	local instances, connections, random = 0, 0, 0
 	local function count(i)
 		for _, s in real[i].signals do
 			connections += #s.list
@@ -140,10 +149,16 @@ local function census()
 			connections += #s.list
 		end
 	end
+	-- luck decides which objects lie near, which toast is up and which event has the banner: counted apart
 	for _, d in game_:GetDescendants() do
-		instances += 1
+		if d:IsDescendantOf(ws.Objects) or d:IsDescendantOf(Emit.root()) or d:IsDescendantOf(RS.Drops) or d:FindFirstAncestor("Toasts") or d:FindFirstAncestor("Alerts") then
+			random += 1
+		else
+			instances += 1
+		end
 		count(d)
 	end
+	assert(random < 4000, "objects and marks pile up: " .. random)
 	for _, n in { "Heartbeat", "RenderStepped", "PreRender" } do
 		connections += #H.signal(game_:GetService("RunService"), n).list
 	end
@@ -187,11 +202,12 @@ H.test("every Fx payload of the contract runs, is audible and settles", function
 	go(A, slot(A, 1).Position + V3.new(0, 3, 6))
 	H.step(0.5)
 	local list = {
-		{ "StageUp", { island = island, slot = 1, stage = 2 } }, { "Evolve", { island = island, slot = 1, species = "Mossbun", form = "prismatic" } },
-		{ "Mutation", { island = island, slot = 1, mutation = "golden" } }, { "Collect", { amount = 250 } }, { "Collect", { amount = 3 } },
+		{ "Placed", { island = island, slot = 1 } }, { "LevelUp", { island = island, slot = 1, level = 2, evolved = false, stage = 1 } }, { "LevelUp", { island = island, slot = 1, level = 5, evolved = true, stage = 2 } },
+		{ "LevelUp", { island = island, slot = 1, level = 25, evolved = true, stage = 4 } }, { "Expand", { land = 1 } }, { "Rebirth", { island = island, rebirths = 1 } }, { "Collect", { amount = 250 } }, { "Collect", { amount = 3 } },
+		{ "Snatch", { by = "Ana", from = "Bo", species = "Mossbun" } }, { "Snatch", { by = "Bo", from = "Ana", species = "Mossbun" } },
 		{ "StealStart", { island = island, slot = 1, thief = "Bo" } }, { "StealDone", { thief = "Ana", victim = "Bo", species = "Mossbun" } }, { "StealDone", { thief = "Bo", victim = "Ana", species = "Mossbun" } },
 		{ "Recovered", { thief = "Bo", by = "Ana", species = "Mossbun" } }, { "Recovered", { thief = "Ana", by = "Bo", species = "Mossbun" } },
-		{ "Unlock", { biome = "desert" } }, { "Rune", { id = "forest" } }, { "Fireworks", {} }, { "QuestDone", { id = "t_feed" } }, { "Discover", { species = "Mossbun", form = "solar" } },
+		{ "Unlock", { biome = "desert" } }, { "Rune", { id = "forest" } }, { "Fireworks", {} }, { "QuestDone", { id = "t_pick" } }, { "Discover", { species = "Mossbun", mutation = "golden", gems = 1 } },
 		{ "EventHit", { id = "none", position = V3.new(0, 3, 0) } }, { "Kudos", { from = "Bo" } },
 	}
 	for _, row in list do
@@ -204,8 +220,8 @@ H.test("every Fx payload of the contract runs, is audible and settles", function
 		settle(row[1])
 	end
 	-- cues for an island that is not streamed in, and unknown names
-	fx("StageUp", { island = 7, slot = 3, stage = 3 })
-	fx("Evolve", { island = 99, slot = 3, species = "x", form = "y" })
+	fx("Placed", { island = 7, slot = 3 })
+	fx("LevelUp", { island = 99, slot = 3, level = 25, evolved = true, stage = 4 })
 	fx("Nope", {})
 	H.step(2)
 	shut()
@@ -244,9 +260,9 @@ H.test("event states draw, move, fall, calm down and clear", function()
 		end
 		event(s)
 	end
-	state("seedrain", "warning", {})
+	state("rain", "warning", {})
 	H.step(1)
-	for id, kind in { seedrain = "pod", invasion = "wisp", meteor = "meteor", boss = "boss" } do
+	for id, kind in { invasion = "wisp", meteor = "meteor", boss = "boss" } do
 		local at = V3.new(6, 62, 1100)
 		state(id, "active", { x1 = { position = at, kind = kind, landsAt = if kind == "meteor" then ws:GetServerTimeNow() + 2.5 else nil } }, if kind == "boss" then 100 else nil)
 		H.step(0.5, 1 / 30)
@@ -277,66 +293,120 @@ H.test("event states draw, move, fall, calm down and clear", function()
 	clean()
 end)
 
-H.test("own nest and stand prompts open their panels", function()
+H.test("a pedestal levels up with one press and opens its panel with the other", function()
 	go(A, slot(A, 1).Position + V3.new(0, 3, 4))
 	H.step(1)
-	local prompt = promptOn(slot(A, 1))
-	assert(prompt and prompt.ObjectText == "Mossbun", "no prompt on my nest")
+	local prompt
+	for _, d in slot(A, 1):GetDescendants() do
+		if d:IsA("ProximityPrompt") and d.KeyboardKeyCode == H.roblox.Enum.KeyCode.F then prompt = d end
+	end
+	local main
+	for _, d in slot(A, 1):GetDescendants() do if d:IsA("ProximityPrompt") and d ~= prompt then main = d end end
+	assert(main and string.find(main.ObjectText, "Mossbun"), "no prompt on my pedestal")
+	profileOf(A).coins = 1000
+	press(main)
+	local _, first = next(profileOf(A).creatures)
+	H.eq(first.level, 2, "one press, one level")
 	press(prompt)
-	assert(UI.isOpen(), "nest panel")
+	assert(UI.isOpen(), "object panel")
 	H.step(0.5)
 	H.eq(Prompts.count(), 0, "prompts hide behind a panel")
 	shut()
 	for _, stand in CollectionService:GetTagged("Stand") do
 		if stand:GetAttribute("Panel") == "map" then
-			go(A, stand.Position + V3.new(0, 2, 4))
+			go(A, at(stand) + V3.new(0, 2, 4))
 			H.step(1)
-			assert(promptOn(stand), "no prompt on the egg stand")
+			assert(promptOn(stand), "no prompt on the map stand")
 			return
 		end
 	end
+	error("no map stand")
 end)
 
-local node
-H.test("gathering asks the server, hides the fruit and brings it back", function()
-	for _, n in CollectionService:GetTagged("ResourceNode") do
-		if n:GetAttribute("Kind") == "berryBush" and World.areaAt("forest", at(n)) == "forest" then
-			node = n
-		end
+local function dropPrompt(id)
+	local d = RS.Drops[id]
+	for _, row in H.asClient(A, Drops.near, d:GetAttribute("Position"), 3) do
+		if row.drop.id == id then return promptOn(row.part) end
 	end
-	go(A, at(node) + V3.new(0, 3, 4))
-	H.step(1)
-	local before = profileOf(A).stats.gathered
-	press(promptOn(node))
-	assert(profileOf(A).stats.gathered > before, "gathered")
-	local fruit
-	for _, d in node:GetDescendants() do
-		if d:GetAttribute("Fruit") then
-			fruit = d
-		end
+	return nil
+end
+-- The one nearest to my gate, so that the way home crosses no portal.
+local function anyDrop(area)
+	local gate, best = ws.Islands["Island" .. A:GetAttribute("Island")].Gate.Position, nil
+	for _, d in RS.Drops:GetChildren() do
+		if d:GetAttribute("Area") == area and d:GetAttribute("Expires") - ws:GetServerTimeNow() > 25
+			and (not best or (d:GetAttribute("Position") - gate).Magnitude < (best:GetAttribute("Position") - gate).Magnitude) then best = d end
 	end
-	assert(fruit, "the map's berry bush has no Fruit part")
-	H.eq(fruit.LocalTransparencyModifier, 1, "fruit hidden")
-	H.eq(promptOn(node), nil, "no prompt while empty")
-	-- stream out and in during the cooldown
-	local size, parent = fruit.Size, node.Parent
-	local copy = node:Clone()
-	node:Destroy()
+	return assert(best, "nothing in " .. area)
+end
+H.test("the loop with the real prompts: pick on the plaza, see it overhead, put it on a pedestal", function()
+	local d = anyDrop("lobby")
+	local id, species = d.Name, d:GetAttribute("Species")
+	go(A, d:GetAttribute("Position") + V3.new(0, 3, 4))
+	H.step(1.5)
+	local prompt = assert(dropPrompt(id), "no prompt on the object")
+	assert(prompt.ObjectText == Locale.t("species_" .. species) and prompt.HoldDuration > 0)
+	press(prompt)
+	assert(string.find(A:GetAttribute("Carrying"), species), "not in the arms")
+	assert(A.PlayerGui.GameUI:FindFirstChild("FoundCard", true), "nothing told what it was")
+	H.eq(RS.Drops:FindFirstChild(id), nil)
 	H.step(1)
-	for _, d in copy:GetDescendants() do
-		if d:GetAttribute("Fruit") then
-			fruit = d
-			d.LocalTransparencyModifier = 0
-		end
+	assert(Carry.carrying, "no arrow home")
+	local held = false
+	for _, m in ws.Objects:GetChildren() do
+		held = held or (m:GetAttribute("Species") == species and (m.PrimaryPart.Position - A.Character.HumanoidRootPart.Position).Magnitude < 6)
 	end
-	copy.Parent = parent
-	node = copy
+	assert(held, "nothing over the head")
+	run(A, slot(A, 2).Position + V3.new(0, 3, 4))
 	H.step(1)
-	H.eq(fruit.LocalTransparencyModifier, 1, "cooldown survives streaming")
-	H.step(28)
-	H.eq(fruit.LocalTransparencyModifier, 0, "fruit is back")
-	assert((fruit.Size - size).Magnitude < 0.01, "fruit kept its size")
-	assert(promptOn(node), "prompt is back")
+	prompt = promptOn(slot(A, 2))
+	assert(prompt and prompt.ActionText == Locale.t("fx_place"), "cannot be placed")
+	press(prompt)
+	H.eq(slot(A, 2):GetAttribute("Species"), species)
+	H.eq(A:GetAttribute("Carrying"), "")
+	H.step(3)
+	H.eq(A.PlayerGui.GameUI:FindFirstChild("FoundCard", true), nil, "the card leaves by itself")
+	clean()
+end)
+
+H.test("found objects can be put down with the big button at home", function()
+	local d = anyDrop("lobby")
+	go(A, d:GetAttribute("Position") + V3.new(0, 3, 4))
+	H.step(1.5)
+	press(dropPrompt(d.Name))
+	local button = A.PlayerGui.GameUI:FindFirstChild("PutDown", true)
+	H.eq(button.Visible, false, "not at home yet")
+	run(A, ws.Islands["Island" .. A:GetAttribute("Island")].Gate.Position + V3.new(0, 2, 0))
+	H.step(1)
+	H.eq(button.Visible, true)
+	H.signal(button, "Activated"):Fire()
+	H.step(1)
+	H.eq(A:GetAttribute("Carrying"), "")
+	H.step(1)
+	H.eq(button.Visible, false)
+end)
+
+H.test("someone who carries a found object can be relieved of it: prompt, countdown, and it changes hands", function()
+	for _, p in { A, B } do profileOf(p).stats.playtime = 5000 profileOf(p).shield["until"] = 0 touch(p, "stats", "shield") end
+	H.step(6) -- the server looks at who is still protected every few seconds
+	local d = anyDrop("lobby")
+	local spot = d:GetAttribute("Position") + V3.new(0, 3, 0)
+	go(B, spot)
+	H.step(0.5)
+	local taken = H.call(B, "PickUp", d.Name)
+	assert(taken.ok, taken.err)
+	go(A, spot + V3.new(3, 0, 0))
+	H.step(1)
+	local prompt = promptOn(B.Character.HumanoidRootPart)
+	assert(prompt and prompt.ActionText == Locale.t("fx_snatch"), `no snatch prompt: {A:GetAttribute("Protected")} {B:GetAttribute("Protected")} {B:GetAttribute("Carrying")} {UI.isOpen()}`)
+	H.signal(prompt, "PromptButtonHoldBegan"):Fire(A)
+	H.step(prompt.HoldDuration)
+	press(prompt)
+	H.eq(B:GetAttribute("Carrying"), "")
+	assert(A:GetAttribute("Carrying") ~= "", "it did not change hands")
+	go(A, V3.new(0, 5, -900)) -- a teleport empties the hands
+	H.step(4)
+	H.eq(A:GetAttribute("Carrying"), "")
 end)
 
 H.test("the coin pad collects on touch and only on my island", function()
@@ -379,26 +449,18 @@ H.test("portals: walking in travels, a locked land opens the map, arriving insid
 	shut()
 end)
 
-H.test("eggs appear near me, are picked by walking over them, and walls close what is not open", function()
-	local Eggs, Walls = mod("Controllers/EggController"), mod("Fx/AreaWalls")
+H.test("objects behind a wall are seen but not offered, and walls open with coins", function()
+	local Walls = mod("Fx/AreaWalls")
 	local center = World.Biomes.forest.center
 	go(A, center + V3.new(0, 5, 110))
 	H.step(2)
-	local folder = ws:FindFirstChild("WildEggs")
-	assert(folder and #folder:GetChildren() == 15, "eggs drawn: " .. (if folder then #folder:GetChildren() else 0))
-	local target = H.asClient(A, Eggs.nearest, center)
+	local target = H.asClient(A, Drops.nearest, center)
+	assert(target, "nothing to pick")
 	H.eq(World.areaAt("forest", target), "forest", "the arrow never points behind a wall")
-	local before = 0
-	for _ in profileOf(A).seeds do before += 1 end
-	go(A, target + V3.new(0, 3, 0))
-	H.step(1)
-	local after = 0
-	for _ in profileOf(A).seeds do after += 1 end
-	H.eq(after, before + 1, "walking over an egg picks it")
-	local card = A.PlayerGui.GameUI:FindFirstChild("EggCard", true)
-	assert(card and card.Rarity.Text ~= "", "nothing told what it was")
-	H.step(4)
-	H.eq(A.PlayerGui.GameUI:FindFirstChild("EggCard", true), nil, "the card leaves by itself")
+	local far = anyDrop("forest2")
+	go(A, far:GetAttribute("Position") + V3.new(0, 3, 0))
+	H.step(1.5)
+	H.eq(dropPrompt(far.Name), nil, "offered through the wall")
 	-- the wall
 	local function wallsAt(z)
 		local n = 0
@@ -410,18 +472,17 @@ H.test("eggs appear near me, are picked by walking over them, and walls close wh
 	H.step(1)
 	local wall = H.asClient(A, Walls.near, center + V3.new(40, 5, 70), 22)[1]
 	local prompt = promptOn(wall.at)
-	assert(prompt and prompt.ActionText == "Abrir por 250", prompt and prompt.ActionText or "no prompt on the wall")
-	profileOf(A).coins = 300
+	assert(prompt and prompt.ActionText == "Abrir por 500", prompt and prompt.ActionText or "no prompt on the wall")
+	profileOf(A).coins = 600
 	press(prompt)
 	H.step(2)
 	H.eq(profileOf(A).biomes.forest2, true)
 	H.eq(wallsAt(62), 0, "an open wall is gone") H.eq(wallsAt(-32), 1)
 	profileOf(A).biomes.forest2 = nil
-	profileOf(A).seeds = {}
-	touch(A, "biomes", "seeds")
+	touch(A, "biomes")
 	H.eq(wallsAt(62), 1)
 end)
-H.test("income pops over my Wildlings and adds up to the real income", function()
+H.test("income pops over my objects and adds up to the real income", function()
 	go(A, slot(A, 1).Position + V3.new(0, 3, 4))
 	local shown, sum = {}, 0
 	for _ = 1, 45 do
@@ -501,14 +562,14 @@ H.test("language change rewrites signs and prompts live", function()
 	label:AddTag("LocKey")
 	label.Parent = ws.Map
 	H.eq(label.Text, "Bosque Susurrante")
-	go(A, slot(A, 1).Position + V3.new(0, 3, 4))
+	go(A, slot(A, 5).Position + V3.new(0, 3, 4))
 	H.step(1)
-	local prompt = promptOn(slot(A, 1))
-	H.eq(prompt.ActionText, "Cuidar")
+	local prompt = promptOn(slot(A, 5))
+	H.eq(prompt.ActionText, "Elegir del almacén")
 	assert(H.call(A, "SetSetting", "lang", "en").ok)
 	H.step(1)
 	H.eq(label.Text, "Whispering Woods")
-	H.eq(prompt.ActionText, "Care")
+	H.eq(prompt.ActionText, "Choose from storage")
 	assert(H.call(A, "SetSetting", "lang", "es").ok)
 	H.step(1)
 	H.eq(label.Text, "Bosque Susurrante")
@@ -520,9 +581,6 @@ local function readyToSteal()
 		local profile = profileOf(p)
 		profile.stats.playtime = 5000
 		profile.shield["until"] = 0
-		for _, c in profile.creatures do
-			c.stage = 3
-		end
 		H.asServer(function()
 			H.require(game_:GetService("ServerScriptService").Server.Services.CreatureService).refreshSlot(p, profile, 1)
 		end)
@@ -602,16 +660,22 @@ H.test("a real event: prompts hit its targets on the server", function()
 		H.step(5)
 	end
 	H.asServer(function()
-		assert(H.require(game_:GetService("ServerScriptService").Server.Services.EventService).begin("seedrain"))
+		assert(H.require(game_:GetService("ServerScriptService").Server.Services.EventService).begin("invasion"))
 	end)
 	H.step(24)
 	local id, target = next(Events.targets())
-	assert(id, "no pods")
+	assert(id, "no wisps")
 	local before = profileOf(A).stats.eventPoints
-	go(A, target.position + V3.new(0, 1, 0))
-	H.step(1)
-	assert(profileOf(A).stats.eventPoints > before, "walking into a pod did not catch it")
-	H.step(95)
+	for _ = 1, 10 do -- they hop away
+		id, target = next(Events.targets())
+		if not id or profileOf(A).stats.eventPoints > before then break end
+		go(A, target.position + V3.new(0, 1, 0))
+		H.step(0.6)
+		local prompt = target.part.Parent and promptOn(target.part)
+		if prompt then press(prompt) end
+	end
+	assert(profileOf(A).stats.eventPoints > before, "a wisp cannot be hit")
+	H.step(130)
 	H.eq(#ws.EventTargets:GetChildren(), 0)
 end)
 
@@ -651,7 +715,7 @@ H.test("five minutes of walking around do not leak instances or connections", fu
 	local function lap()
 		for i, at in stops do
 			go(A, at)
-			fx("StageUp", { island = island, slot = 1, stage = 2 })
+			fx("LevelUp", { island = island, slot = 1, level = 5, evolved = true, stage = 2 })
 			fx("Collect", { amount = 200 })
 			H.step(12.5, 0.1)
 		end

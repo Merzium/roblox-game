@@ -34,10 +34,6 @@ local function grant(player: Player, profile: Profile, product: any, receipt: an
 	while #profile.purchases > ProfileSchema.PURCHASE_LOG do
 		table.remove(profile.purchases, 1)
 	end
-	for id, n in product.items or {} do
-		profile.gifted[id] = (profile.gifted[id] or 0) + Profiles.addItem(player, id, n, true)
-		Replicator.touch(player, "gifted")
-	end
 	if product.fireworks then
 		Replicator.fxAll("Fireworks", { from = player.DisplayName })
 	end

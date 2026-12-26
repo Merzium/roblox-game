@@ -1,24 +1,25 @@
 --!strict
--- Draws every Wildling from server data (nest slot attributes, Player attribute `Carrying`) and animates
+-- Draws every object from server data (pedestal attributes, the map drops, Player attribute `Carrying`) and animates
 -- it in code: one CFrame per limb group, moved in bulk. Nothing here changes game state.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
 local World = require(ReplicatedStorage.Shared.Config.World)
+local Economy = require(ReplicatedStorage.Shared.Logic.Economy)
 local CreatureModel = require(ReplicatedStorage.Shared.Visual.CreatureModel)
 local Quality = require(script.Parent.Parent.Fx.Quality)
 
-local SLOTS = 12
 local EVERY_FRAME = { 22, 40, 60 } -- studs, by device tier
 local NEAR = 60 -- 20 Hz up to here
 local LOW_RATE = 150 -- 10 Hz up to here, frozen beyond
-local REMOVE = 260
-local KEEP = 275 -- a little further than REMOVE so models do not flicker at the edge
+local REMOVE = { 150, 200, 260 } -- not drawn from here on, by device tier
+local KEEP = 15 -- a little further than REMOVE so models do not flicker at the edge
 local AWAKE = 45
 local LOOK = 28
 local SCAN_EVERY = 1
 local BUILDS_PER_FRAME = 2
+local LIFT = 0.45 -- seconds from the ground to over the head
 local EVOLVE_SWAP = 1 -- the new body appears this long after the spin starts
 local DURATION = { eat = 1.1, happy = 1.3, evolve = 2, shake = 0.6, spawn = 0.55, grow = 0.7 }
 
@@ -49,13 +50,13 @@ type Mood = {
 	last: number,
 }
 type Nest = {
-	slot: BasePart,
-	connection: RBXScriptConnection,
+	at: CFrame,
+	slot: BasePart?, -- nil for an object lying on the map
+	connection: RBXScriptConnection?,
 	dirty: boolean,
 	uid: string,
 	species: string,
-	stage: number,
-	form: string,
+	level: number,
 	mutation: string,
 	status: string,
 	rig: Rig?,
@@ -65,10 +66,10 @@ type Nest = {
 	swapAt: number?,
 	fresh: boolean, -- the next model pops in
 }
-type Carried = { key: string, rig: Rig, mood: Mood }
+type Carried = { key: string, load: { { rig: Rig, mood: Mood, born: number } } }
 
 local CreatureController = {}
-local nests: { [number]: Nest } = {}
+local nests: { [any]: Nest } = {} -- island * 100 + pedestal, or the name of a drop
 local carried: { [Player]: Carried } = {}
 local random = Random.new()
 local folder: Folder
@@ -98,10 +99,10 @@ end
 ---------------------------------------------------------------- rigs
 local EYES = { Pupil = true, Iris = true, Shine = true }
 
-local function newRig(species: string, stage: number, form: string, mutation: string): Rig?
-	local ok, model = pcall(CreatureModel.build, species, stage, form, mutation)
+local function newRig(species: string, level: number, mutation: string): Rig?
+	local ok, model = pcall(CreatureModel.build, species, level, mutation)
 	if not ok then
-		warn(`[Creatures] {species}: {model}`)
+		warn(`[Objects] {species}: {model}`)
 		return nil
 	end
 	local root = model.PrimaryPart :: BasePart
@@ -298,10 +299,12 @@ local function pose(rig: Rig, mood: Mood, base: CFrame, now: number, sleepy: boo
 end
 
 ---------------------------------------------------------------- nests
-local function dropNest(key: number)
+local function dropNest(key: any)
 	local nest = nests[key]
 	if nest then
-		nest.connection:Disconnect()
+		if nest.connection then
+			nest.connection:Disconnect()
+		end
 		dropRig(nest)
 		nests[key] = nil
 	end
@@ -310,20 +313,23 @@ end
 local function read(nest: Nest, now: number)
 	nest.dirty = false
 	local slot = nest.slot
+	if not slot then
+		return
+	end
 	local uid = (slot:GetAttribute("Uid") :: string?) or ""
 	local species = (slot:GetAttribute("Species") :: string?) or ""
-	local stage = (slot:GetAttribute("Stage") :: number?) or 1
-	local form = (slot:GetAttribute("Form") :: string?) or "base"
+	local level = (slot:GetAttribute("Level") :: number?) or 1
 	local mutation = (slot:GetAttribute("Mutation") :: string?) or "none"
 	local status = (slot:GetAttribute("Status") :: string?) or "home"
 	local same = uid == nest.uid and species == nest.species
-	local changed = not same or stage ~= nest.stage or form ~= nest.form or mutation ~= nest.mutation
+	local stage, before = Economy.stage(level), Economy.stage(nest.level)
+	local changed = not same or stage ~= before or mutation ~= nest.mutation
 	if status == "home" and nest.status == "away" then
 		nest.fresh = true -- walked back home
 	end
 	if changed then
 		local rig = nest.rig
-		if rig and same and stage == 4 and nest.stage == 3 then
+		if rig and same and stage == 4 and before < 4 then
 			act(nest.mood, "evolve", now)
 			nest.swapAt = now + EVOLVE_SWAP
 		elseif rig and same then
@@ -337,7 +343,7 @@ local function read(nest: Nest, now: number)
 			nest.mood = newMood(now)
 		end
 	end
-	nest.uid, nest.species, nest.stage, nest.form, nest.mutation, nest.status = uid, species, stage, form, mutation, status
+	nest.uid, nest.species, nest.level, nest.mutation, nest.status = uid, species, level, mutation, status
 end
 
 -- Finds slots that streamed in, and forgets the ones that streamed out or were rebuilt.
@@ -346,7 +352,7 @@ local function scan(now: number)
 	for i = 1, World.ISLANDS do
 		local island = islands and islands:FindFirstChild("Island" .. i)
 		local slots = island and island:FindFirstChild("Slots")
-		for s = 1, SLOTS do
+		for s = 1, Economy.SLOTS do
 			local key = i * 100 + s
 			local slot = slots and slots:FindFirstChild("Slot" .. s)
 			local nest = nests[key]
@@ -356,13 +362,13 @@ local function scan(now: number)
 			end
 			if slot and slot:IsA("BasePart") and not nest then
 				local new: Nest = {
+					at = slot.CFrame,
 					slot = slot,
-					connection = nil :: any,
+					connection = nil,
 					dirty = true,
 					uid = "",
 					species = "",
-					stage = 0,
-					form = "",
+					level = 1,
 					mutation = "",
 					status = "home",
 					rig = nil,
@@ -387,9 +393,9 @@ local function updateNest(nest: Nest, now: number, eye: Vector3, character: Vect
 	if nest.dirty then
 		read(nest, now)
 	end
-	local distance = (nest.slot.Position - eye).Magnitude
+	local distance = (nest.at.Position - eye).Magnitude
 	local rig = nest.rig
-	if nest.uid == "" or nest.status == "away" or distance > (if rig then KEEP else REMOVE) then
+	if nest.uid == "" or nest.status == "away" or distance > REMOVE[Quality.tier] + (if rig then KEEP else 0) then
 		dropRig(nest)
 		nest.swapAt = nil
 		return budget
@@ -405,7 +411,7 @@ local function updateNest(nest: Nest, now: number, eye: Vector3, character: Vect
 			return budget
 		end
 		budget -= 1
-		local built = newRig(nest.species, nest.stage, nest.form, nest.mutation)
+		local built = newRig(nest.species, nest.level, nest.mutation)
 		if not built then
 			nest.uid = "" -- unknown species: wait for the next change
 			return budget
@@ -435,17 +441,20 @@ local function updateNest(nest: Nest, now: number, eye: Vector3, character: Vect
 		end
 	end
 	nest.drawn = now
-	local near = if character then (nest.slot.Position - character).Magnitude else math.huge
+	local near = if character then (nest.at.Position - character).Magnitude else math.huge
 	local held = nest.status == "held"
-	pose(rig :: Rig, nest.mood, nest.slot.CFrame * CFrame.new(0, if held then 0.6 else 0, 0), now, near > AWAKE and not held and not nest.mood.action, if near < LOOK then character else nil, held, 1)
+	local base = if nest.slot then nest.at * CFrame.new(0, if held then 0.6 else 0, 0) else nest.at * CFrame.Angles(0, now * 0.8 + nest.mood.seed, 0)
+	pose(rig :: Rig, nest.mood, base, now, near > AWAKE and not held and not nest.mood.action, if near < LOOK and nest.slot then character else nil, held, 1)
 	return budget
 end
 
----------------------------------------------------------------- Wildlings above thieves
+---------------------------------------------------------------- in the arms of players
 local function dropCarried(player: Player)
 	local c = carried[player]
 	if c then
-		c.rig.model:Destroy()
+		for _, item in c.load do
+			item.rig.model:Destroy()
+		end
 		carried[player] = nil
 	end
 end
@@ -454,33 +463,61 @@ local function updateCarried(player: Player, now: number, eye: Vector3)
 	local key = (player:GetAttribute("Carrying") :: string?) or ""
 	local character = player.Character
 	local root = character and character:FindFirstChild("HumanoidRootPart")
-	if key == "" or not root or not root:IsA("BasePart") or (root.Position - eye).Magnitude > REMOVE then
+	if key == "" or not root or not root:IsA("BasePart") or (root.Position - eye).Magnitude > REMOVE[Quality.tier] then
 		dropCarried(player)
 		return
 	end
 	local c = carried[player]
-	if c and c.key ~= key then
+	if c and c.key ~= key and string.sub(key, 1, #c.key + 1) ~= c.key .. ";" then
 		dropCarried(player)
 		c = nil :: any
 	end
-	if not c then
-		local f = string.split(key, "|")
-		local rig = newRig(f[1], tonumber(f[2]) or 1, f[3] or "base", f[4] or "none")
-		if not rig then
-			return
+	if not c or c.key ~= key then
+		local new: Carried = c or { key = key, load = {} }
+		new.key = key
+		for i, one in string.split(key, ";") do
+			if new.load[i] then
+				continue -- already up there
+			end
+			local f = string.split(one, "|")
+			local rig = newRig(f[1], tonumber(f[2]) or 1, f[3] or "none")
+			if rig then
+				rig.model.Parent = folder
+				local mood = newMood(now)
+				mood.sleep = 0
+				act(mood, "spawn", now)
+				table.insert(new.load, { rig = rig, mood = mood, born = now })
+			end
 		end
-		rig.model.Parent = folder
-		local new: Carried = { key = key, rig = rig, mood = newMood(now) }
-		new.mood.sleep = 0
-		act(new.mood, "spawn", now)
 		carried[player] = new
 		c = new
 	end
-	-- big ones are shown smaller so they do not cover the thief's camera
-	pose(c.rig, c.mood, root.CFrame * CFrame.new(0, 2.7 + sin(now * 7) * 0.12, 0), now, false, nil, true, math.min(1, 3.6 / c.rig.height))
+	-- stacked over the head; big ones are shown smaller so they do not cover the camera
+	local y = 2.7 + sin(now * 7) * 0.12
+	for i, item in c.load do
+		local fit = math.min(1, (if i == 1 then 3.6 else 2.4) / item.rig.height)
+		-- swings up from the ground in front of the player
+		local u = math.min(1, (now - item.born) / LIFT)
+		local e = 1 - (1 - u) ^ 2
+		local at = CFrame.new(0, -2.5 + (y + 2.5) * e + sin(u * math.pi) * 2, -4 * (1 - e))
+		pose(item.rig, item.mood, root.CFrame * at, now, false, nil, true, fit)
+		y += item.rig.height * fit
+	end
 end
 
 ---------------------------------------------------------------- public
+-- An object lying on the map, standing at `at`.
+function CreatureController.addDrop(id: string, species: string, mutation: string, at: CFrame)
+	nests[id] = {
+		at = at, slot = nil, connection = nil, dirty = false, uid = id, species = species, level = 1, mutation = mutation, status = "home",
+		rig = nil, mood = newMood(os.clock()), drawn = 0, frozen = false, swapAt = nil, fresh = true,
+	}
+end
+
+function CreatureController.removeDrop(id: string)
+	dropNest(id)
+end
+
 function CreatureController.getModel(island: number, slot: number): Model?
 	local nest = nests[island * 100 + slot]
 	return if nest and nest.rig then nest.rig.model else nil
@@ -532,7 +569,7 @@ function CreatureController.start()
 	end
 	started = true
 	folder = Instance.new("Folder")
-	folder.Name = "Wildlings"
+	folder.Name = "Objects"
 	folder.Parent = workspace
 
 	Players.PlayerRemoving:Connect(dropCarried)

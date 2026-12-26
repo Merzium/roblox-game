@@ -120,7 +120,7 @@ return function(map)
 		local a = math.rad(50 + k * 260 / 7 - (if k > 3 then 0 else 0))
 		local x, z = O.X + math.sin(a) * 91, O.Z + math.cos(a) * 91
 		local y = land.y(x, z)
-		if y and y - O.Y <= 5 and math.abs(x) > 44 then Common.node(m, "arena", "glowcapPatch", x, y, z, r) end
+		if y and y - O.Y <= 5 and math.abs(x) > 44 then Common.plant(m, "glowcapPatch", x, y, z, r) end
 	end
 	-- floating debris and islets
 	for k = 0, 4 do

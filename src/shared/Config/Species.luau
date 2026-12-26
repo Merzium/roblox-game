@@ -1,48 +1,50 @@
 --!strict
--- The 24 Wildlings. `source` says how its egg is obtained; Config/Eggs says where the wild ones are.
--- `ability` is a key of Config/Abilities. Looks live in build/creatures (3D lane).
-export type Species = {
-	id: string,
-	rarity: string,
-	element: string, -- leaf | sun | frost | arcane
-	biome: string, -- forest | desert | frost | secret
-	source: string, -- egg | event | craft | rune
-	ability: string,
-	craft: { [string]: number }?, -- materials, only when source == "craft"
-	event: string?, -- event id, only when source == "event"
-}
+-- Every object that can be found, carried, placed and stolen. `zone` = where it appears (Config/Drops has the odds)
+-- and the collection set it belongs to. `event` = only that event brings it. Looks live in build/creatures.
+export type Species = { id: string, rarity: string, zone: string, event: string? }
 
 local list: { Species } = {
+	-- Plaza
+	{ id = "Kettlebub", rarity = "Common", zone = "lobby" },
+	{ id = "Bootsprout", rarity = "Common", zone = "lobby" },
+	{ id = "Toastle", rarity = "Common", zone = "lobby" },
+	{ id = "Coinkle", rarity = "Uncommon", zone = "lobby" },
+	{ id = "Drumbug", rarity = "Uncommon", zone = "lobby" },
+	{ id = "Gumglobe", rarity = "Rare", zone = "lobby" },
+	{ id = "Clockodile", rarity = "Epic", zone = "lobby" },
+	{ id = "Quackrown", rarity = "Legendary", zone = "lobby" },
 	-- Forest
-	{ id = "Mossbun", rarity = "Common", element = "leaf", biome = "forest", source = "egg", ability = "Nurturer" },
-	{ id = "Pebblit", rarity = "Common", element = "arcane", biome = "forest", source = "egg", ability = "Guardian" },
-	{ id = "Twigfox", rarity = "Uncommon", element = "leaf", biome = "forest", source = "egg", ability = "Swift" },
-	{ id = "Puffcap", rarity = "Uncommon", element = "arcane", biome = "forest", source = "egg", ability = "Harvester" },
-	{ id = "Honeyowl", rarity = "Rare", element = "sun", biome = "forest", source = "egg", ability = "Merchant" },
-	{ id = "Bramblehog", rarity = "Rare", element = "leaf", biome = "forest", source = "egg", ability = "Guardian" },
-	{ id = "Stagleaf", rarity = "Epic", element = "leaf", biome = "forest", source = "egg", ability = "Nurturer" },
+	{ id = "Mossbun", rarity = "Common", zone = "forest" },
+	{ id = "Pebblit", rarity = "Common", zone = "forest" },
+	{ id = "Lanternip", rarity = "Common", zone = "forest" },
+	{ id = "Twigfox", rarity = "Uncommon", zone = "forest" },
+	{ id = "Puffcap", rarity = "Uncommon", zone = "forest" },
+	{ id = "Honeyowl", rarity = "Rare", zone = "forest" },
+	{ id = "Bramblehog", rarity = "Rare", zone = "forest" },
+	{ id = "Stagleaf", rarity = "Epic", zone = "forest" },
 	-- Desert
-	{ id = "Dunepup", rarity = "Uncommon", element = "sun", biome = "desert", source = "egg", ability = "Harvester" },
-	{ id = "Cactoad", rarity = "Uncommon", element = "leaf", biome = "desert", source = "egg", ability = "Guardian" },
-	{ id = "Scarabit", rarity = "Rare", element = "sun", biome = "desert", source = "egg", ability = "Merchant" },
-	{ id = "Lampamel", rarity = "Epic", element = "sun", biome = "desert", source = "egg", ability = "Harvester" },
-	{ id = "Solphinx", rarity = "Legendary", element = "sun", biome = "desert", source = "egg", ability = "Merchant" },
+	{ id = "Dunepup", rarity = "Uncommon", zone = "desert" },
+	{ id = "Cactoad", rarity = "Uncommon", zone = "desert" },
+	{ id = "Scarabit", rarity = "Rare", zone = "desert" },
+	{ id = "Lampamel", rarity = "Epic", zone = "desert" },
+	{ id = "Solphinx", rarity = "Legendary", zone = "desert" },
+	{ id = "Magmuffin", rarity = "Mythic", zone = "desert" },
 	-- Frost
-	{ id = "Frostkit", rarity = "Rare", element = "frost", biome = "frost", source = "egg", ability = "Swift" },
-	{ id = "Pengleam", rarity = "Rare", element = "frost", biome = "frost", source = "egg", ability = "Harvester" },
-	{ id = "Yetimp", rarity = "Epic", element = "frost", biome = "frost", source = "egg", ability = "Guardian" },
-	{ id = "Glacielk", rarity = "Epic", element = "frost", biome = "frost", source = "egg", ability = "Nurturer" },
-	{ id = "Auroraling", rarity = "Legendary", element = "frost", biome = "frost", source = "egg", ability = "Swift" },
-	-- Events
-	{ id = "Runewisp", rarity = "Epic", element = "arcane", biome = "secret", source = "event", event = "invasion", ability = "Merchant" },
-	{ id = "Cometail", rarity = "Legendary", element = "arcane", biome = "secret", source = "event", event = "meteor", ability = "Swift" },
-	{ id = "Eggolem", rarity = "Legendary", element = "leaf", biome = "secret", source = "event", event = "boss", ability = "Guardian" },
-	-- Crafted at the ancient altar
-	{ id = "Worldroot", rarity = "Mythic", element = "leaf", biome = "secret", source = "craft", ability = "Nurturer", craft = { amberSap = 40, sunstone = 15, frostCore = 15, starShard = 10 } },
-	{ id = "Emberwyrm", rarity = "Mythic", element = "sun", biome = "secret", source = "craft", ability = "Harvester", craft = { amberSap = 15, sunstone = 40, frostCore = 15, starShard = 10 } },
-	{ id = "Nebulynx", rarity = "Mythic", element = "arcane", biome = "secret", source = "craft", ability = "Merchant", craft = { amberSap = 15, sunstone = 15, frostCore = 40, starShard = 20 } },
-	-- All three runes + a fed World Tree
-	{ id = "Primordia", rarity = "Secret", element = "arcane", biome = "secret", source = "rune", ability = "Nurturer" },
+	{ id = "Frostkit", rarity = "Rare", zone = "frost" },
+	{ id = "Pengleam", rarity = "Rare", zone = "frost" },
+	{ id = "Yetimp", rarity = "Epic", zone = "frost" },
+	{ id = "Glacielk", rarity = "Epic", zone = "frost" },
+	{ id = "Moonjar", rarity = "Epic", zone = "frost" },
+	{ id = "Auroraling", rarity = "Legendary", zone = "frost" },
+	{ id = "Nebulynx", rarity = "Mythic", zone = "frost" },
+	-- Secret sanctuary (after the first rebirth)
+	{ id = "Runewisp", rarity = "Epic", zone = "secret", event = "invasion" },
+	{ id = "Cometail", rarity = "Legendary", zone = "secret", event = "meteor" },
+	{ id = "Eggolem", rarity = "Legendary", zone = "secret", event = "boss" },
+	{ id = "Worldroot", rarity = "Mythic", zone = "secret" },
+	{ id = "Emberwyrm", rarity = "Mythic", zone = "secret" },
+	{ id = "Voidonut", rarity = "Secret", zone = "secret" },
+	{ id = "Primordia", rarity = "Secret", zone = "secret" },
 }
 
 local byId: { [string]: Species } = {}

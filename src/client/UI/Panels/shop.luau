@@ -13,8 +13,7 @@ return {
 	end,
 	tabs = function()
 		return {
-			{ id = "sell", icon = "tag", label = T("ui_tab_sell") },
-			{ id = "cosmetics", icon = "crown", label = T("ui_tab_cosmetics") }, { id = "robux", icon = "basket", label = T("ui_tab_robux") },
+			{ id = "cosmetics", icon = "brush", label = T("ui_tab_cosmetics") }, { id = "robux", icon = "basket", label = T("ui_tab_robux") },
 		}
 	end,
 	build = function(ctx)

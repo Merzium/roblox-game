@@ -13,7 +13,7 @@ type Profile = any
 local RATE = 0.1
 local PRIVATE = { purchases = true, version = true, lastSeen = true, kudosLog = true, pending = true }
 -- A change in the key on the left also changes the derived keys on the right.
-local ALSO: { [string]: { string } } = { upgrades = { "capacity", "income" }, creatures = { "income" }, slots = { "income" } }
+local ALSO: { [string]: { string } } = { upgrades = { "income" }, creatures = { "income" }, slots = { "income" }, codex = { "income" } }
 
 local Replicator = {}
 local derived: { [string]: (Player, Profile) -> any } = {}

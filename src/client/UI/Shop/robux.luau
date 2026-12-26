@@ -1,5 +1,5 @@
 --!strict
--- Robux: passes and baskets with their exact contents. No offers, no timers, nothing random.
+-- Robux: passes and products with their exact contents. No offers, no timers, nothing random.
 -- robloxId 0 = the product does not exist yet, so the button only says "Soon".
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage.Shared
@@ -15,7 +15,7 @@ local Theme = require(UI.Theme)
 local T = Locale.t
 
 local ROBUX = "\u{E002}" -- Robux glyph of the Roblox fonts
-local ICON = { vip = "crown", den = "den", themes = "home", effects = "star", decor = "statue", basket_small = "basket", basket_large = "honeymelon", sap_crate = "amberSap", fireworks = "firework" }
+local ICON = { vip = "crown", den = "den", themes = "home", effects = "star", decor = "statue", fireworks = "firework" }
 local prices: { [string]: number } = {} -- what Roblox charges this player (regional prices)
 
 local function askPrice(key: string, id: number, kind: Enum.InfoType, done: (number) -> ())

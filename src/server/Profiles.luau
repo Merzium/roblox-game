@@ -1,5 +1,5 @@
 --!strict
--- Owns player data: load with a session lock, save, and the only doors for coins, gems, items and seeds.
+-- Owns player data: load with a session lock, save, and the only doors for coins and gems.
 -- Record in the DataStore: { data = Profile, lock = { jobId, time }? }
 local DataStoreService = game:GetService("DataStoreService")
 local HttpService = game:GetService("HttpService")
@@ -8,9 +8,7 @@ local RunService = game:GetService("RunService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Balance = require(Shared.Config.Balance)
-local Items = require(Shared.Config.Items)
 local Products = require(Shared.Config.Products)
-local Species = require(Shared.Config.Species)
 local Economy = require(Shared.Logic.Economy)
 local Locale = require(Shared.Locale)
 local Replicator = require(script.Parent.Replicator)
@@ -27,7 +25,6 @@ local TRIES = 5
 local PLAYTIME_TICK = 5
 
 local Profiles = {
-	SEED_CAP = 50,
 	-- Called with (player, currency, delta, source, balance) after every coin or gem movement.
 	onEconomy = {} :: { (Player, string, number, string, number) -> () },
 }
@@ -268,69 +265,11 @@ function Profiles.spend(player: Player, amount: number, sink: string, currency: 
 	return true
 end
 
-function Profiles.capacity(profile: Profile): number
-	return Economy.upgradeValue("backpack", profile.upgrades.backpack)
-end
-
--- Returns how many fitted. `ignoreCapacity` is for things already paid for.
-function Profiles.addItem(player: Player, id: string, n: number, ignoreCapacity: boolean?): number
-	local profile = Profiles.get(player)
-	if not profile or not Items.byId[id] or not valid(n) then
-		return 0
-	end
-	local room = if ignoreCapacity then n else Profiles.capacity(profile) - Economy.itemCount(profile.items)
-	local added = math.floor(math.clamp(n, 0, math.max(room, 0)))
-	if added > 0 then
-		profile.items[id] = (profile.items[id] or 0) + added
-		Replicator.touch(player, "items")
-	end
-	return added
-end
-
--- Bought items go first when used, and cannot be sold: Robux must not turn into coins and then into random eggs' mutations.
-function Profiles.takeItem(player: Player, id: string, n: number, selling: boolean?): boolean
-	local profile = Profiles.get(player)
-	if not profile or not valid(n) or n % 1 ~= 0 then
-		return false
-	end
-	local gifted = profile.gifted[id] or 0
-	if (profile.items[id] or 0) - (if selling then gifted else 0) < n then
-		return false
-	elseif gifted > 0 and not selling then
-		profile.gifted[id] = if gifted > n then gifted - n else nil
-		Replicator.touch(player, "gifted")
-	end
-	local left = profile.items[id] - n
-	profile.items[id] = if left > 0 then left else nil
-	Replicator.touch(player, "items")
-	return true
-end
-
 function Profiles.newUid(): string
 	return HttpService:GenerateGUID(false)
 end
 
-function Profiles.seedCount(profile: Profile): number
-	local n = 0
-	for _ in profile.seeds do
-		n += 1
-	end
-	return n
-end
-
--- Crafted eggs have flat stats; pass `stats` and wild = true for found ones. nil when the bag is full.
-function Profiles.addSeed(player: Player, species: string, stats: any, wild: boolean?): string?
-	local profile = Profiles.get(player)
-	if not profile or not Species.byId[species] or Profiles.seedCount(profile) >= Profiles.SEED_CAP then
-		return nil
-	end
-	local uid, base = Profiles.newUid(), Balance.STAT_BASE
-	profile.seeds[uid] = { uid = uid, species = species, stats = stats or { vigor = base, heart = base, guile = base }, wild = wild == true }
-	Replicator.touch(player, "seeds")
-	return uid
-end
-
----------------------------------------------------------------- den
+---------------------------------------------------------------- storage
 function Profiles.slotOf(profile: Profile, uid: string): string?
 	for slot, u in profile.slots do
 		if u == uid then

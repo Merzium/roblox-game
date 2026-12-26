@@ -1,5 +1,6 @@
 --!strict
 -- Wild wisps in the forest. They hop to another spot when shooed, and every few seconds on their own.
+-- Each one hides an object and drops it when it has had enough.
 local Players = game:GetService("Players")
 
 local WISPS, WISPS_PER_PLAYER = 4, 2
@@ -23,6 +24,9 @@ return {
 		end
 	end,
 	hit = function(run: any, _: Player, _: any, _: string, target: any): (number, string?)
+		if target.hits <= 1 then
+			run:leave("invasion", target.position)
+		end
 		target.position = run:freeSpot() or target.position
 		return 1, nil
 	end,

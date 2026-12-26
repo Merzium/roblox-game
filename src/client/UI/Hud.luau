@@ -14,9 +14,13 @@ local Nav = require(script.Parent.Nav)
 local Parts = require(script.Parent.Parts)
 local Progress = require(script.Parent.Progress)
 local Request = require(script.Parent.Request)
+local Roster = require(script.Parent.Roster)
 local Screen = require(script.Parent.Screen)
 local Store = require(script.Parent.Parent.Store)
 local Theme = require(script.Parent.Theme)
+local Upgrades = require(Shared.Config.Upgrades)
+local Where = require(script.Parent.Parent.Fx.Where)
+local World = require(Shared.Config.World)
 local T = Locale.t
 
 local Hud = {}
@@ -26,7 +30,7 @@ local visible = true
 
 -- Big candy buttons on the left, square ones with a badge on the right.
 local LEFT = { { id = "shop", icon = "cart", color = "green" }, { id = "codex", icon = "book", color = "blue" }, { id = "upgrades", icon = "tree", color = "orange" } }
-local RIGHT = { { id = "bag", icon = "egg", color = "red" }, { id = "map", icon = "map", color = "purple" }, { id = "quests", icon = "scroll", color = "blue" } }
+local RIGHT = { { id = "bag", icon = "den", color = "red" }, { id = "map", icon = "map", color = "purple" }, { id = "quests", icon = "scroll", color = "blue" } }
 
 -- Rolls a number towards its new value.
 local function counter(label: TextLabel, key: string)
@@ -92,32 +96,42 @@ end
 local function menu(f: Frame)
 	local small = Screen.compact
 	local w, h, gap = if small then 140 else 186, if small then 56 else 68, if small then 12 else 14
+	local setBadge = {}
 	for i, item in LEFT do
 		local y = (i - 2) * (h + gap) - (if small then 32 else 40)
-		Kit.button(f, { Name = "Open_" .. item.id, icon = item.icon, iconSize = if small then 38 else 48, text = T("ui_nav_" .. item.id), textSize = if small then 24 else 32, color = item.color, AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 14, 0.5, y), Size = UDim2.fromOffset(w, h), onClick = function()
+		local b = Kit.button(f, { Name = "Open_" .. item.id, icon = item.icon, iconSize = if small then 38 else 48, text = T("ui_nav_" .. item.id), textSize = if small then 24 else 32, color = item.color, AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 14, 0.5, y), Size = UDim2.fromOffset(w, h), onClick = function()
 			Nav.open(item.id)
 		end })
+		setBadge[item.id] = badge(b.root)
 	end
-	local setBadge = {}
 	local side = if small then 62 else 78
 	for i, item in RIGHT do
 		local column = if small and i == 3 then 1 else 0 -- phones keep the corner of the jump button free
 		local b = Kit.button(f, { Name = "Open_" .. item.id, icon = item.icon, iconSize = if small then 44 else 56, color = item.color, AnchorPoint = Vector2.new(1, 0), Position = UDim2.fromOffset(Screen.w - 16 - column * (side + gap), Screen.top + (if small then 82 else 104) + (if column == 1 then 0 else i - 1) * (side + gap)), Size = UDim2.fromOffset(side, side), onClick = function()
-			Nav.open(item.id, if item.id == "bag" and next(Store.get("seeds") or {}) then { tab = "seeds" } else nil)
+			Nav.open(item.id)
 		end })
 		setBadge[item.id] = badge(b.root)
 	end
+	-- stored objects could be earning: say so while there is a free pedestal
 	local function bag()
-		local items, capacity = Store.get("items"), Store.get("capacity")
-		local eggs = 0
-		for _ in Store.get("seeds") or {} do
-			eggs += 1
-		end
-		setBadge.bag(if eggs > 0 then tostring(eggs) elseif items and capacity and Economy.itemCount(items) >= capacity then "!" else nil)
+		local n = if Store.get("creatures") and Store.get("slots") and Roster.freeSlot() then #Roster.stored() else 0
+		setBadge.bag(if n > 0 then tostring(n) else nil)
 	end
-	maid.add(Store.changed("items", bag))
-	maid.add(Store.changed("capacity", bag))
-	maid.add(Store.changed("seeds", bag))
+	for _, key in { "creatures", "slots", "upgrades" } do
+		maid.add(Store.changed(key, bag))
+	end
+	local function upgrades()
+		local levels, coins, n = Store.get("upgrades"), Store.get("coins") or 0, 0
+		local rebirths = (Store.get("stats") or {}).rebirths or 0
+		for _, u in if levels then Upgrades.list else {} do
+			local cost = Economy.upgradeCost(u.id, levels[u.id] or 0)
+			n += if cost and coins >= cost and rebirths >= (u.rebirth or 0) then 1 else 0
+		end
+		setBadge.upgrades(if n > 0 then tostring(n) else nil)
+	end
+	for _, key in { "coins", "upgrades" } do
+		maid.add(Store.changed(key, upgrades))
+	end
 	local function quests()
 		local n = Progress.claimable()
 		setBadge.quests(if n > 0 then tostring(n) else nil)
@@ -185,9 +199,10 @@ local function pot(f: Frame)
 		local s, now = Store.get("shield"), workspace:GetServerTimeNow()
 		if s then
 			local active, waiting = s["until"] > now, s.ready > now
-			state.Text = if active then Format.time(s["until"] - now) elseif waiting then Format.time(s.ready - now) else T("ui_shield_ready")
-			shield.setColor(if active then "green" else "blue")
-			shield.setEnabled(active or not waiting)
+			local safe = Players.LocalPlayer:GetAttribute("Protected") == true -- beginners cannot be robbed
+			state.Text = if safe then T("ui_protected") elseif active then Format.time(s["until"] - now) elseif waiting then Format.time(s.ready - now) else T("ui_shield_ready")
+			shield.setColor(if active or safe then "green" else "blue")
+			shield.setEnabled(active or safe or not waiting)
 		end
 	end
 	maid.add(Store.changed("shield", draw))
@@ -195,6 +210,36 @@ local function pot(f: Frame)
 		while true do
 			draw()
 			task.wait(0.5)
+		end
+	end))
+end
+
+local function atHome(): boolean
+	local island, character = Where.myIsland(), Players.LocalPlayer.Character
+	return island ~= nil and character ~= nil and World.onPlot(island:GetPivot(), character:GetPivot().Position)
+end
+
+-- With found objects in the arms and home around: one big button puts everything down.
+local function put(f: Frame)
+	local w, h = if Screen.compact then 300 else 380, if Screen.compact then 66 else 78
+	local button: Kit.Button
+	button = Kit.button(f, { Name = "PutDown", Visible = false, text = T("ui_put_down"), textSize = if Screen.compact then 28 else 34, icon = "home", iconSize = h - 24, color = "green", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, if Screen.compact then -12 else -20), Size = UDim2.fromOffset(w, h), onClick = function()
+		Request(button, "StoreCarried")
+	end })
+	local pop = Kit.new("UIScale", {}, button.root)
+	local player = Players.LocalPlayer
+	maid.add(task.spawn(function()
+		while true do
+			local hands = (player:GetAttribute("Carrying") or "") ~= ""
+			local stolen = (player:GetAttribute("StolenFrom") or 0) ~= 0
+			local at = button.root.Visible
+			button.root.Visible = hands and not stolen and atHome();
+			(f :: any).Pot.Visible = not hands -- hands full: only the way home matters
+			if button.root.Visible and not at then
+				pop.Scale = 0.6
+				Kit.tween(pop, 0.3, { Scale = 1 }, Enum.EasingStyle.Back)
+			end
+			task.wait(0.15)
 		end
 	end))
 end
@@ -211,13 +256,7 @@ function Hud.build(root: Frame)
 	menu(f)
 	goal(f)
 	pot(f)
-	-- carrying a Wildling: hands full, so only the way home matters
-	local player = Players.LocalPlayer
-	local function carrying()
-		(f :: any).Pot.Visible = (player:GetAttribute("Carrying") or "") == ""
-	end
-	carrying()
-	maid.add(player:GetAttributeChangedSignal("Carrying"):Connect(carrying))
+	put(f)
 end
 
 function Hud.setVisible(on: boolean)

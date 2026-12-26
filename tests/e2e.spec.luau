@@ -61,19 +61,56 @@ local function walkIn(p, portal) -- walks into a portal and waits for the trip
 	H.step(0.5)
 	K.follow(p)
 end
-local function gatherNearest(p)
-	local Fruit, Where = K.mod(p, "Fx/Fruit"), K.mod(p, "Fx/Where")
-	local best, d = nil, math.huge
-	for _, n in tags:GetTagged("ResourceNode") do
-		local far = (here(n) - K.at(p)).Magnitude
-		local zone = K.client(p, Where.zone, here(n))
-		if far < d and pr(p).biomes[World.areaAt(zone, here(n))] and K.client(p, Fruit.ready, n) then best, d = n, far end
+-- Walks to the nearest object it may take, holds the prompt and has it in the hands.
+local function pickNearest(p, wanted)
+	local Drops = K.mod(p, "Controllers/DropController")
+	for _ = 1, 25 do
+		local best, d, at = nil, math.huge, K.at(p)
+		for _, node in H.game.ReplicatedStorage.Drops:GetChildren() do
+			local spot, area = node:GetAttribute("Position"), node:GetAttribute("Area")
+			local open = area == "lobby" or pr(p).biomes[area] == true
+			local far = (spot - at).Magnitude
+			if open and far < math.min(d, 330) and node:GetAttribute("Expires") - ws:GetServerTimeNow() > far / 12 + 3 and (not wanted or wanted(node)) then best, d = node, far end
+		end
+		if not best then
+			H.step(2)
+			continue
+		end
+		local id, spot = best.Name, best:GetAttribute("Position")
+		K.walk(p, spot, 4)
+		H.step(0.5)
+		for _, row in K.client(p, Drops.near, K.at(p), 22) do
+			if row.drop.id == id and K.prompt(p, row.part, true) then
+				local before = pr(p).stats.picked
+				K.use(p, row.part)
+				if pr(p).stats.picked > before then return spot end
+			end
+		end
 	end
-	K.walk(p, here(best), 7)
-	local before = pr(p).stats.gathered
-	K.use(p, best)
-	assert(pr(p).stats.gathered > before, "nothing gathered from " .. best:GetFullName())
-	return best
+	error("nothing could be picked")
+end
+local function emptyHands(p) -- a jump that no walk could make
+	local at = K.at(p)
+	K.put(p, at + V3.new(0, 300, 0))
+	H.step(0.6)
+	K.put(p, at)
+	H.step(0.6)
+	H.eq(p:GetAttribute("Carrying"), "")
+end
+local function freeSlot(p)
+	for i = 1, 24 do
+		if island(p).Nests:FindFirstChild("Nest" .. i) and slot(p, i):GetAttribute("Uid") == "" then return i end
+	end
+	return nil
+end
+local function bringHome(p)
+	local i = assert(freeSlot(p), "no free pedestal")
+	K.walk(p, here(slot(p, i)), 6)
+	H.step(0.4)
+	assert(p:GetAttribute("Carrying") ~= "", "lost on the way home")
+	K.use(p, slot(p, i))
+	assert(slot(p, i):GetAttribute("Uid") ~= "", "not placed")
+	return i
 end
 local started = H.now
 
@@ -96,121 +133,87 @@ H.test("the place holds the whole game: every script of src and the settings the
 	H.eq(P:GetService("Workspace").StreamingEnabled, true)
 end)
 
-H.test("a new player starts on their island, protected, with a Wildling and a goal", function()
+H.test("a new player starts on their island, protected, with an object and a goal", function()
 	near(K.at(A), here(island(A).SpawnPad), 6, "spawn")
 	Guide = K.mod(A, "Controllers/GuideController")
 	Events = K.mod(A, "Controllers/EventController")
 	H.eq(A:GetAttribute("Protected"), true)
 	H.eq(slot(A, 1):GetAttribute("Species"), "Mossbun")
 	assert(K.has(A, "GoalText") and K.text(A, "GoalText") ~= "", "no goal on screen")
-	assert(K.mod(A, "Controllers/CreatureController").getModel(A:GetAttribute("Island"), 1), "the Wildling is not drawn")
+	assert(K.mod(A, "Controllers/CreatureController").getModel(A:GetAttribute("Island"), 1), "the object is not drawn")
 	K.clean()
 end)
-H.test("tutorial 1: feed", function()
-	K.walk(A, arrow("t_feed", here(slot(A, 1))), 7)
-	K.use(A, slot(A, 1))
-	K.press(A, "Feed_berry")
-	H.eq(pr(A).stats.fed, 5)
+H.test("tutorial 1: the arrow leads to an object on the plaza, and it is picked up", function()
+	local target = arrow("t_pick")
+	H.eq(K.client(A, K.mod(A, "Fx/Where").zone, target), "lobby")
+	near(pickNearest(A), target, 25, "the arrow and the nearest object")
+	assert(A:GetAttribute("Carrying") ~= "", "hands empty")
+	assert(K.has(A, "FoundCard"), "nothing says what it is")
 	K.readAll(A)
-	K.shut(A)
-	claim("t_feed", 2)
+	claim("t_pick", 2)
 end)
-H.test("tutorial 2: collect", function()
+H.test("tutorial 2: carried home and put on a pedestal, it earns", function()
+	H.step(0.7)
+	local income = K.mod(A, "Store").get("income")
+	H.eq(bringHome(A), 2)
+	assert(K.mod(A, "Store").get("income") > income, "it earns nothing")
+	K.readAll(A)
+	claim("t_place", 3)
+end)
+H.test("tutorial 3: collect", function()
 	K.walk(A, arrow("t_collect", here(island(A).CollectPad)), 2)
 	H.step(4)
 	H.eq(pr(A).stats.collected >= 1, true, "the pad did not pay")
-	claim("t_collect", 3)
+	claim("t_collect", 4)
 end)
-H.test("tutorial 3: find an egg in the woods and put it in a nest", function()
-	walkIn(A, tagged("Portal", "To", "forest", arrow("t_plant, portal")))
-	K.walk(A, arrow("t_plant, egg"), 3)
-	H.step(0.5)
-	local uid = first(pr(A).seeds)
-	assert(uid, "no egg picked")
-	K.readAll(A)
-	walkIn(A, tagged("Portal", "To", "lobby", arrow("t_plant, way out")))
-	K.walk(A, arrow("t_plant, nest", here(slot(A, 2))), 7)
-	K.use(A, slot(A, 2))
-	K.readAll(A)
-	K.press(A, "Go_" .. uid)
-	K.shut(A)
-	H.eq(slot(A, 2):GetAttribute("Uid"), uid)
-	claim("t_plant", 4)
-end)
-H.test("tutorial 4: through the portal to the forest and gather", function()
-	local portal = tagged("Portal", "To", "forest")
-	arrow("t_gather, portal", here(portal))
-	walkIn(A, portal)
-	H.eq(K.client(A, K.mod(A, "Fx/Where").zone, K.at(A)), "forest")
-	for _ = 1, 12 do
-		if pr(A).stats.gathered >= 10 then break end
-		local target = arrow("t_gather, bush")
-		near(here(gatherNearest(A)), target, 6, "the arrow and the nearest ripe plant")
-	end
-	claim("t_gather", 5)
-end)
-H.test("tutorial 5: back home and raise an adult", function()
-	walkIn(A, tagged("Portal", "To", "lobby", arrow("t_adult, way out")))
-	K.walk(A, arrow("t_adult, nest", here(slot(A, 1)), 25), 7)
+H.test("tutorial 4: level up at the pedestal", function()
+	K.walk(A, arrow("t_level", here(slot(A, 1))), 6)
+	H.step(0.4)
 	K.use(A, slot(A, 1))
-	for _ = 1, 10 do
-		if pr(A).stats.adults >= 1 or not K.enabled(K.find(A, "Feed_berry")) then break end
-		K.press(A, "Feed_berry")
-	end
-	K.readAll(A)
-	K.shut(A)
-	local waited = 0
-	while pr(A).stats.adults < 1 and waited < 240 do H.step(5, 0.5) waited += 5 end
-	print(`       adult after {waited} s of waiting; amber sap {pr(A).items.amberSap or 0}/3, coins {math.floor(pr(A).coins)}/250`)
-	K.shut(A)
-	claim("t_adult", 6)
+	H.eq(slot(A, 1):GetAttribute("Level"), 2)
+	claim("t_level", 5)
+	print(`       first object placed, collected and levelled up {math.floor(H.now - started)} s after joining`)
 end)
-H.test("tutorial 6: get what the evolution costs and evolve", function()
-	arrow("t_evolve")
+H.test("tutorial 5: five more objects", function()
 	local trips = 0
-	while (pr(A).items.amberSap or 0) < 3 or pr(A).coins < 250 do
+	while not K.has(A, "GoalClaim") do
 		trips += 1
-		assert(trips < 40, "the materials never came")
-		if (pr(A).items.amberSap or 0) < 3 then
-			if K.client(A, K.mod(A, "Fx/Where").zone, K.at(A)) ~= "forest" then K.walk(A, here(tagged("Portal", "To", "forest")), 1) H.step(1) end
-			if K.server("Profiles").capacity(pr(A)) - 4 < (pr(A).items.berry or 0) + (pr(A).items.glowcap or 0) + (pr(A).items.honeymelon or 0) then
-				K.press(A, "Open_shop") K.press(A, "Tab_sell") K.press(A, "SellAll_berry") K.shut(A)
-			end
-			gatherNearest(A)
-		else
-			K.press(A, "Open_shop")
-			K.press(A, "Tab_sell")
-			for _, food in { "berry", "glowcap", "honeymelon" } do
-				if (pr(A).items[food] or 0) > 0 and pr(A).coins < 250 then K.press(A, "SellAll_" .. food) end
-			end
-			K.readAll(A)
+		assert(trips <= 6, "the goal never fills")
+		if not freeSlot(A) then -- full: the weakest makes room
+			K.walk(A, here(slot(A, 1)), 6)
+			H.step(0.4)
+			K.use(A, slot(A, 1), nil, true)
+			K.press(A, "ToStorage")
 			K.shut(A)
-			H.step(20)
-			if pr(A).coins < 250 and pr(A).pot >= 1 then
-				K.press(A, "Open_map") K.press(A, "Tab_worlds") K.press(A, "Go_home") K.shut(A)
-				K.walk(A, here(island(A).CollectPad), 2)
-				H.step(2)
-			end
 		end
+		arrow("t_fill")
+		pickNearest(A)
+		bringHome(A)
 	end
-	K.shut(A)
-	K.press(A, "Open_map")
-	K.press(A, "Tab_worlds")
-	K.press(A, "Go_home")
-	K.shut(A)
-	near(K.at(A), here(island(A).SpawnPad), 8, "home by map")
-	K.walk(A, arrow("t_evolve, nest", here(slot(A, 1)), 25), 7)
-	local which = if slot(A, 1):GetAttribute("Stage") == 3 then 1 else 2
-	K.use(A, slot(A, which))
-	K.press(A, "Evolve")
-	H.step(1)
+	claim("t_fill", 6)
+end)
+H.test("tutorial 6: the first piece of land, at the board", function()
+	K.walk(A, arrow("t_land", here(island(A).CollectPad), 60), 6)
+	local waited = 0
+	while pr(A).coins < 500 and waited < 240 do
+		H.step(10, 0.5) waited += 10
+		K.walk(A, here(island(A).CollectPad), 2)
+		H.step(2)
+	end
+	print(`       {waited} s of waiting for the land with an income of {string.format("%.1f", K.mod(A, "Store").get("income"))}/s`)
+	K.walk(A, here(island(A).UpgradeBoard), 6)
+	H.step(0.4)
+	K.use(A, island(A).UpgradeBoard)
 	K.readAll(A)
+	H.eq(#island(A).Nests:GetChildren(), 6)
+	K.press(A, "BuyLand1")
 	K.shut(A)
-	H.eq(slot(A, which):GetAttribute("Stage"), 4)
-	claim("t_evolve", 7)
+	H.step(0.5)
+	H.eq(#island(A).Nests:GetChildren(), 10, "pedestals")
+	claim("t_land", 7)
 	H.step(1)
 	H.eq(Guide.target, nil, "the arrow leaves with the tutorial")
-	print(`       tutorial finished {math.floor(H.now - started)} s after joining, {trips} extra stops for materials`)
+	print(`       tutorial finished {math.floor(H.now - started)} s after joining`)
 	K.clean()
 end)
 
@@ -219,17 +222,22 @@ H.test("an upgrade is bought at the board and the island changes", function()
 	K.walk(A, here(island(A).UpgradeBoard), 6)
 	K.use(A, island(A).UpgradeBoard)
 	K.readAll(A)
-	H.eq(#island(A).Nests:GetChildren(), 4)
-	local tree = #island(A).WorldTree:GetDescendants()
-	K.press(A, "Buy_slots")
+	local tree, lands = #island(A).WorldTree:GetDescendants(), #island(A).Lands:GetChildren()
+	K.press(A, "BuyLand2")
+	K.press(A, "Tab_capacity")
+	K.press(A, "Buy_hands")
+	K.press(A, "Tab_production")
 	for _ = 1, 10 do K.press(A, "Buy_tree") H.step(0.3) end
 	K.shut(A)
-	H.eq(#island(A).Nests:GetChildren(), 5, "nests on the island")
+	H.step(0.5)
+	H.eq(#island(A).Nests:GetChildren(), 14, "pedestals on the plot")
+	H.eq(#island(A).Lands:GetChildren(), lands + 1, "the new land is there")
 	H.eq(pr(A).upgrades.tree, 10)
 	assert(#island(A).WorldTree:GetDescendants() > tree, "the World Tree did not grow")
+	K.ground = nil -- new land, new ground
 end)
-H.test("the desert opens, its plants and rune work, and the forest rune too", function()
-	K.skip("6000 coins and 4 discoveries for the desert", A, function(p) p.coins, p.stats.discovered = 6000 + p.coins, 4 end, "coins", "stats")
+H.test("the desert opens, its objects and rune work, and the forest rune too", function()
+	K.skip("50000 coins and 6 discoveries for the desert", A, function(p) p.coins, p.stats.discovered = 50000 + p.coins, 6 end, "coins", "stats")
 	K.press(A, "Open_map")
 	K.readAll(A)
 	K.press(A, "Area_desert")
@@ -239,9 +247,13 @@ H.test("the desert opens, its plants and rune work, and the forest rune too", fu
 	K.shut(A)
 	near(K.at(A) * V3.new(1, 0, 1), V3.new(1100, 0, 0), 330, "desert")
 	K.follow(A)
-	gatherNearest(A)
+	pickNearest(A)
+	K.press(A, "Open_map") K.press(A, "Tab_worlds") K.press(A, "Go_home") K.shut(A)
+	assert(sees(A, "err_carry_walk"), "nothing explains that what you carry goes home on foot")
+	emptyHands(A)
+	K.put(A, World.Biomes.desert.center + V3.new(0, 4, 100))
 	-- the sun rune lies behind both walls: open them on foot
-	K.skip("coins for the two desert areas", A, function(p) p.coins += 115000 end, "coins")
+	K.skip("coins for the two desert areas", A, function(p) p.coins += 1800000 end, "coins")
 	for i, id in { "desert2", "desert3" } do
 		K.walk(A, World.Biomes.desert.center + V3.new(0, 0, World.AREA_Z[i] + 9), 6)
 		H.step(0.6)
@@ -268,7 +280,7 @@ H.test("the desert opens, its plants and rune work, and the forest rune too", fu
 end)
 H.test("every panel and tab opens in play, and quests and achievements pay when claimed", function()
 	local UI = K.mod(A, "UI")
-	for _, id in { "nest", "bag", "codex", "quests", "market", "cosmetics", "robux", "upgrades", "map", "players", "boards", "altar", "settings" } do
+	for _, id in { "nest", "bag", "codex", "quests", "shop", "cosmetics", "robux", "upgrades", "map", "players", "boards", "rebirth", "settings" } do
 		K.client(A, UI.open, id, { slot = 1 })
 		H.step(0.4)
 		assert(K.has(A, "Window"), id)
@@ -295,11 +307,11 @@ H.test("every panel and tab opens in play, and quests and achievements pay when 
 			K.shut(A)
 		end
 	end
-	if pr(A).stats.gathered < 50 then K.skip("50 gathered for the first achievement", A, function(p) p.stats.gathered = 50 end, "stats") end
+	if pr(A).stats.picked < 25 then K.skip("25 picked for the first achievement", A, function(p) p.stats.picked = 25 end, "stats") end
 	K.press(A, "Open_quests")
 	K.press(A, "Tab_achievements")
 	local gems = pr(A).gems
-	K.press(A, "Claim_a_gather")
+	K.press(A, "Claim_a_pick")
 	assert(pr(A).gems > gems, "achievement")
 	K.shut(A)
 	K.clean()
@@ -316,7 +328,7 @@ local function travelMap(p, button)
 	K.follow(p)
 	H.step(0.5)
 end
-local function lift(target) -- Bo holds the prompt until the Wildling is up
+local function lift(target) -- Bo holds the prompt until the object is up
 	K.walk(B, here(target), 7)
 	H.step(0.5)
 	K.use(B, target)
@@ -345,31 +357,40 @@ H.test("a second player visits; a new player cannot be robbed; the first theft e
 	H.eq(pr(A).stats.defended >= 1, true)
 	K.clean()
 end)
-H.test("the second theft is delivered: echo seed, coins, and the victim is paid when it walks home", function()
+H.test("the second theft is delivered: an echo, coins, and the victim is paid when it comes back", function()
 	H.step(425, 0.5) -- real cooldown of the same thief on the same victim
-	local seeds, coins, owned = count(pr(B).seeds), pr(B).coins, count(pr(A).creatures)
+	local objects, coins, owned = count(pr(B).creatures), pr(B).coins, count(pr(A).creatures)
+	local at, Species = nil, H.require(H.game.ReplicatedStorage.Shared.Config.Species) -- a kind Bo does not have yet
+	for i = 2, 6 do
+		local row = Species.byId[slot(A, i):GetAttribute("Species")]
+		if row and row.id ~= "Mossbun" and (row.rarity == "Common" or row.rarity == "Uncommon") then at = i end
+	end
+	assert(at, "nothing to steal")
+	local species = slot(A, at):GetAttribute("Species")
 	travelMap(A, "Go_desert") -- an owner standing there would tag by touch
 	travelMap(B, "Visit_1")
-	lift(slot(A, 1))
+	lift(slot(A, at))
 	local _, spent = K.walk(B, here(island(B).Gate), 3)
 	H.step(0.5)
 	print(`       ran home in {math.floor(spent)} s of the 75 s allowed`)
 	H.eq(B:GetAttribute("Carrying"), "")
-	H.eq(count(pr(B).seeds), seeds + 1, "echo seed")
-	local _, echo = next(pr(B).seeds)
-	H.eq(echo.species, "Mossbun") H.eq(echo.wild, true)
+	H.eq(count(pr(B).creatures), objects + 1, "echo")
+	local echo
+	for _, o in pr(B).creatures do echo = if o.echo then o else echo end
+	assert(echo, "no echo")
+	H.eq(echo.species, species) H.eq(echo.level, 1)
 	assert(pr(B).coins > coins, "bounty")
 	H.eq(count(pr(A).creatures), owned, "the owner still has it")
 	K.shut(B)
 	travelMap(A, "Go_home")
-	K.walk(A, here(slot(A, 1)), 7)
-	K.use(A, slot(A, 1))
+	K.walk(A, here(slot(A, at)), 7)
+	K.use(A, slot(A, at))
 	assert(K.has(A, "AwayTime"), "the nest does not say when it returns")
 	K.readAll(A)
 	K.shut(A)
 	coins = pr(A).coins
 	H.step(185, 0.5)
-	H.eq(slot(A, 1):GetAttribute("Status"), "home")
+	H.eq(slot(A, at):GetAttribute("Status"), "home")
 	assert(pr(A).coins > coins, "compensation")
 	K.clean()
 end)
@@ -394,8 +415,9 @@ H.test("a trade between two players, done with the buttons", function()
 	for _, p in { A, B } do
 		K.walk(p, here(slot(p, 1)), 7)
 		uids[p] = slot(p, 1):GetAttribute("Uid")
-		K.use(p, slot(p, 1))
-		K.press(p, "ToDen")
+		H.step(0.4)
+		K.use(p, slot(p, 1), nil, true)
+		K.press(p, "ToStorage")
 		K.shut(p)
 	end
 	K.press(A, "Open_map") K.press(A, "Tab_players") K.press(A, "Trade_2")
@@ -425,7 +447,7 @@ local function event(id, play)
 	K.press(A, "EventGo")
 	K.follow(A)
 	H.step(22)
-	local coins, points, shards = pr(A).coins, pr(A).stats.eventPoints, pr(A).items.starShard or 0
+	local coins, points = pr(A).coins, pr(A).stats.eventPoints
 	for _ = 1, 60 do
 		if not K.mod(A, "Store").get("event") then break end
 		local best, d = nil, math.huge
@@ -442,6 +464,10 @@ local function event(id, play)
 				H.signal(prompt, "Triggered"):Fire(A)
 				H.step(0.35)
 			end
+		elseif play.pick then
+			local Drops = K.server("Services/DropService")
+			pickNearest(A, function(node) local d = Drops.get(node.Name) return d ~= nil and d.event == id end)
+			emptyHands(A)
 		else
 			H.step(1)
 		end
@@ -454,17 +480,16 @@ local function event(id, play)
 		H.step(5, 0.5)
 	end
 	H.eq(K.mod(A, "Store").get("event"), nil, "event over")
-	assert(pr(A).coins > coins and (pr(A).items.starShard or 0) > shards, id .. " did not pay")
+	assert(pr(A).coins > coins, id .. " did not pay")
 	H.step(2)
 	H.eq(next(Events.targets()), nil)
 	K.shut(A)
 	K.clean()
 end
-H.test("event: seed rain", function() event("seedrain", { reach = 3, hits = 1, goal = 6 }) end)
+H.test("event: rain of objects on the plaza", function() event("rain", { pick = true, goal = 2 }) end)
 H.test("event: meteors", function() event("meteor", { reach = 12, hits = 4, goal = 8 }) end)
 H.test("event: wisp invasion", function() event("invasion", { reach = 12, hits = 1, goal = 6 }) end)
-H.test("event: the giant, calmed with food", function()
-	K.skip("food for the giant", A, function(p) p.items = { honeymelon = 40 } end, "items")
+H.test("event: the giant leaves its hoard", function()
 	event("boss", { reach = 30, hits = 10, goal = 10, toTheEnd = true })
 end)
 
@@ -472,7 +497,7 @@ H.test("two hours later on another server: everything is there, plus offline ear
 	travelMap(A, "Go_home")
 	local was = pr(A)
 	local coins, owned, index = was.coins, {}, 0
-	for uid, c in was.creatures do owned[uid] = `{c.species}|{c.form}` end
+	for uid, c in was.creatures do owned[uid] = `{c.species}|{c.level}` end
 	assert(next(was.slots), "somebody must be working")
 	H.removePlayer(A)
 	H.removePlayer(B)
@@ -486,13 +511,13 @@ H.test("two hours later on another server: everything is there, plus offline ear
 	assert(now ~= was, "a fresh copy")
 	assert(now.coins > coins, `offline earnings: {coins} -> {now.coins}`)
 	assert(sees(A, "toast_welcome_back"), "no welcome back message")
-	for uid, c in now.creatures do H.eq(`{c.species}|{c.form}`, owned[uid], "Wildling") index += 1 end
+	for uid, c in now.creatures do H.eq(`{c.species}|{c.level}`, owned[uid], "object") index += 1 end
 	H.eq(index, count(owned))
 	H.eq(now.quests.tutorial, 7)
 	H.eq(now.upgrades.tree, 10)
 	H.eq(now.biomes.desert, true)
 	H.eq(now.runes.forest and now.runes.desert, true)
-	H.eq(#island(A).Nests:GetChildren(), 5, "nests")
+	H.eq(#island(A).Nests:GetChildren(), 14, "pedestals")
 	H.step(1)
 	H.eq(K.mod(A, "Controllers/GuideController").target, nil)
 	K.readAll(A)

@@ -1,4 +1,4 @@
--- Gameplay instances shared by all zones: resource nodes, portals, runes, event spots, arrival markers, scatter.
+-- Pieces shared by all zones: big plants, drop spots, runes, event spots, arrival markers, scatter.
 local B = require("../lib/brick")
 local N = require("../lib/nature")
 local S = require("../lib/structures")
@@ -8,12 +8,12 @@ local part, model, at, C, rgb = B.part, B.model, B.at, B.C, B.rgb
 local World = require("./worldconfig")
 local W = {}
 
-local FRUIT = { deco = true, pat = "S", attr = { Fruit = true } }
-local GLOWFRUIT = { deco = true, neon = true, attr = { Fruit = true } }
+local FRUIT = { deco = true, pat = "S" }
+local GLOWFRUIT = { deco = true, neon = true }
 local DECO = { deco = true, pat = "U" }
 
--- fn(m, cf, r) builds the node on the ground at cf. <= 14 parts, first part becomes the PrimaryPart.
-W.nodes = {
+-- Big plants, scenery only. fn(m, cf, r) builds one on the ground at cf; the first part becomes the PrimaryPart.
+local PLANTS = {
 	berryBush = function(m, cf, r)
 		local g = rgb(76, 164, 66)
 		part(m, "Bush", 5.6, 3, 4.6, cf * CFrame.new(0, 1.8, 0), g, { pat = "U" })
@@ -96,17 +96,11 @@ W.nodes = {
 	end,
 }
 
-local serial = {}
--- Places a ResourceNode; NodeId is unique per zone and stable between builds.
-function W.node(parent, zone, kind, x, y, z, r)
-	serial[zone] = (serial[zone] or 0) + 1
-	local folder = parent:FindFirstChild("Nodes") or model(parent, "Nodes", "Folder")
-	local m = model(folder, kind, "Model", "Atomic")
-	W.nodes[kind](m, at(x, y, z, r.i(-2, 2) * 15), r)
+function W.plant(parent, kind, x, y, z, r)
+	local folder = parent:FindFirstChild("Plants") or model(parent, "Plants", "Folder")
+	local m = model(folder, kind)
+	PLANTS[kind](m, at(x, y, z, r.i(-2, 2) * 15), r)
 	m.PrimaryPart = m:GetChildren()[1]
-	m:SetAttribute("Kind", kind)
-	m:SetAttribute("NodeId", zone .. "_" .. serial[zone])
-	m:AddTag("ResourceNode")
 	return m
 end
 
@@ -115,19 +109,22 @@ function W.eventSpot(parent, zone, x, y, z)
 	return B.ghost(folder, "EventSpot", 1, 1, 1, at(x, y, z), { tag = "EventSpot", attr = { Zone = zone } })
 end
 
--- 14 places for wild eggs in each area of a biome: attachments of one invisible part, off the trail, on walkable ground.
-function W.eggSpots(parent, land, O, seed, taken, ok)
-	local host = B.ghost(parent, "EggSpots", 1, 1, 1, at(O.X, O.Y, O.Z))
+-- n places where objects can appear: attachments of one invisible part, on walkable ground where ok(x, z, y) allows it.
+function W.dropSpots(parent, land, O, half, n, gap, r, name, ok, taken)
+	local host = parent:FindFirstChild("DropSpots") or B.ghost(parent, "DropSpots", 1, 1, 1, at(O.X, O.Y, O.Z))
+	return W.scatter(land, O, half, n, gap, r, ok, function(x, y, z, k)
+		local spot = roblox.Instance.new("Attachment")
+		spot.Name = name .. "_" .. k
+		spot.CFrame = CFrame.new(x - O.X, y - O.Y, z - O.Z)
+		spot:AddTag("DropSpot")
+		spot.Parent = host
+	end, taken)
+end
+-- 14 of them in each of the three areas of a biome, off the trail.
+function W.areaSpots(parent, land, O, seed, taken, ok)
 	local r = B.rng(seed)
 	for area, band in { { World.AREA_Z[1] + 6, 150 }, { World.AREA_Z[2] + 6, World.AREA_Z[1] - 6 }, { -122, World.AREA_Z[2] - 6 } } do
-		local n = W.scatter(land, O, 160, 14, 11, r, function(x, z, y) return y == 0 and z > band[1] and z < band[2] and ok(x, z) end, function(x, y, z, k)
-			local spot = roblox.Instance.new("Attachment")
-			spot.Name = area .. "_" .. k
-			spot.CFrame = CFrame.new(x - O.X, y - O.Y, z - O.Z)
-			spot:AddTag("EggSpot")
-			spot.Parent = host
-		end, taken)
-		assert(n >= 10, `{parent.Name} area {area} has only {n} egg spots`)
+		W.dropSpots(parent, land, O, 160, 14, 11, r, tostring(area), function(x, z, y) return y == 0 and z > band[1] and z < band[2] and ok(x, z) end, taken)
 	end
 end
 
@@ -187,8 +184,8 @@ function W.dist(pts, x, z)
 	end
 	return math.sqrt(best)
 end
--- Spreads nodes on alternating sides of the given trails (local coords), about every 21 studs, on ground level with the trail.
-function W.nodesAlong(parent, zone, land, O, lines, kinds, limit, off, r, taken, ok, spacing)
+-- Spreads big plants on alternating sides of the given trails (local coords), about every 40 studs, on ground level with the trail.
+function W.plantsAlong(parent, land, O, lines, kinds, limit, off, r, taken, ok, spacing)
 	local n = 0
 	for _, coarse in lines do
 		local s, line = 0, {}
@@ -200,7 +197,7 @@ function W.nodesAlong(parent, zone, land, O, lines, kinds, limit, off, r, taken,
 			local a, b = line[k], line[k + 1]
 			local len = math.sqrt((b[1] - a[1]) ^ 2 + (b[2] - a[2]) ^ 2)
 			s += len
-			if s > (spacing or 21) then
+			if s > (spacing or 40) then
 				local nx, nz = -(b[2] - a[2]) / len, (b[1] - a[1]) / len
 				for _, side in if n % 2 == 0 then { 1, -1 } else { -1, 1 } do
 					local x, z = a[1] + nx * side * off, a[2] + nz * side * off
@@ -209,7 +206,7 @@ function W.nodesAlong(parent, zone, land, O, lines, kinds, limit, off, r, taken,
 					for _, t in taken do if (t[1] - O.X - x) ^ 2 + (t[2] - O.Z - z) ^ 2 < (7 + t[3] / 2) ^ 2 then free = false end end
 					if free and n < limit then
 						n += 1
-						W.node(parent, zone, kinds[n % #kinds + 1], O.X + x, y, O.Z + z, r)
+						W.plant(parent, kinds[n % #kinds + 1], O.X + x, y, O.Z + z, r)
 						table.insert(taken, { O.X + x, O.Z + z, 11 })
 						s = 0
 						break

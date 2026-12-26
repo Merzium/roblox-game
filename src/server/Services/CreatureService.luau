@@ -1,15 +1,12 @@
 --!strict
--- Wildlings over time: growth, income, the coin pot, nest attributes and what happens while the owner is away.
--- The buttons (plant, feed, evolve...) are in NestService.
+-- Objects in a plot over time: income, the coin pot, pedestal attributes and what happens while the owner is away.
+-- The buttons (place, store, level up...) are in PlotService.
 local Players = game:GetService("Players")
 local Workspace = game:GetService("Workspace")
 
 local Shared = game:GetService("ReplicatedStorage").Shared
 local Balance = require(Shared.Config.Balance)
-local Items = require(Shared.Config.Items)
-local Species = require(Shared.Config.Species)
 local Economy = require(Shared.Logic.Economy)
-local Growth = require(Shared.Logic.Growth)
 local Format = require(Shared.Format)
 
 local Server = script.Parent.Parent
@@ -20,76 +17,92 @@ local QuestsService = require(script.Parent.QuestsService)
 local SocialService = require(script.Parent.SocialService)
 
 type Profile = Profiles.Profile
-type Creature = Growth.Creature
+type Object = Economy.Object
 
-local CreatureService = {}
+local CreatureService = {
+	event = 1, -- income multiplier of the running world event
+}
 
 local DISCOVERY_GEMS = { 2, 5, 10, 20, 40, 80, 150 } -- by rarity order
-local SLOW_TICK = 5 -- seconds between auto-feeder / auto-collector / growth snapshots
-local FEEDER_BITES = 3
+local COLLECTOR_TICK = 5 -- seconds between automatic collections
 local WELCOME_MIN = 60 -- shorter absences are treated as a rejoin
+local RARE = 3 -- rarity order counted by the "rares" stat
 
 local holds: { [string]: string } = {} -- uid -> slot Status while a thief has it
 local loaded: { [Player]: boolean } = {}
-local slowAt: { [Player]: number } = {}
+local collectorAt: { [Player]: number } = {}
 
 function CreatureService.now(): number
 	return Workspace:GetServerTimeNow()
 end
 
 ---------------------------------------------------------------- reading
--- What anyone but the server may know: a baby's mutation is still a surprise.
-function CreatureService.publicCopy(c: Creature): Creature
-	if c.stage >= 2 or c.mutation == "none" then
-		return c
-	end
-	local copy = table.clone(c)
-	copy.mutation = "none"
-	return copy
+function CreatureService.slotOpen(profile: Profile, slot: number): boolean
+	return Economy.slotOpen(slot, profile.upgrades.land, profile.stats.rebirths)
 end
 
--- Wildlings working on the island right now (in a nest and not walking home).
-function CreatureService.working(profile: Profile): { Creature }
-	local out = {}
-	for _, uid in profile.slots do
-		if not profile.away[uid] then
-			table.insert(out, CreatureService.publicCopy(profile.creatures[uid]))
+function CreatureService.freeSlot(profile: Profile): number?
+	for slot = 1, Economy.SLOTS do
+		if CreatureService.slotOpen(profile, slot) and not profile.slots[tostring(slot)] then
+			return slot
 		end
 	end
-	return out
+	return nil
 end
 
-function CreatureService.bonuses(profile: Profile): Economy.Bonuses
-	return Economy.bonuses(CreatureService.working(profile))
+local function boosts(player: Player?, profile: Profile): Economy.Boosts
+	return {
+		tree = profile.upgrades.tree, prism = profile.upgrades.prism, rebirths = profile.stats.rebirths, sets = Economy.sets(profile.codex),
+		friend = player ~= nil and SocialService.hasFriend(player), event = CreatureService.event,
+	}
 end
 
 function CreatureService.income(player: Player, profile: Profile): number
-	return Economy.islandIncome(CreatureService.working(profile), profile.upgrades.tree, SocialService.hasFriend(player))
+	local working = {}
+	for _, uid in profile.slots do
+		if not profile.away[uid] then
+			table.insert(working, profile.creatures[uid])
+		end
+	end
+	return Economy.plotIncome(working, boosts(player, profile))
 end
 
--- The Wildling in a nest, or nil. `free` is false while a thief has it or it is walking home.
-function CreatureService.inSlot(profile: Profile, slot: number): (Creature?, boolean)
+-- What one object adds to its plot per second.
+function CreatureService.incomeOf(profile: Profile, o: Object): number
+	return Economy.plotIncome({ o }, boosts(nil, profile))
+end
+
+-- The object on a pedestal, or nil. `free` is false while a thief has it or it is on its way back.
+function CreatureService.inSlot(profile: Profile, slot: number): (Object?, boolean)
 	local uid = profile.slots[tostring(slot)]
-	local c = if uid then profile.creatures[uid] else nil
-	return c, c ~= nil and not holds[uid] and not profile.away[uid]
+	local o = if uid then profile.creatures[uid] else nil
+	return o, o ~= nil and not holds[uid] and not profile.away[uid]
 end
 
----------------------------------------------------------------- slots
+-- True while a thief is lifting or carrying something of this profile.
+function CreatureService.isHeld(profile: Profile): boolean
+	for _, uid in profile.slots do
+		if holds[uid] then
+			return true
+		end
+	end
+	return false
+end
+
+---------------------------------------------------------------- pedestals
 function CreatureService.refreshSlot(player: Player, profile: Profile, slot: number)
 	local anchor = IslandService.slot(player, slot)
 	if not anchor then
 		return
 	end
 	local uid = profile.slots[tostring(slot)]
-	local c = if uid then CreatureService.publicCopy(profile.creatures[uid]) else nil
-	local need = if c then Growth.needed(c.species, c.stage) else nil
+	local o = if uid then profile.creatures[uid] else nil
 	local values: { [string]: any } = {
 		Uid = uid or "",
-		Species = if c then c.species else "",
-		Stage = if c then c.stage else 0,
-		Form = if c then c.form else "",
-		Mutation = if c then c.mutation else "",
-		Progress = if c and need then math.floor(c.growth / need * 100) / 100 elseif c then 1 else 0,
+		Species = if o then o.species else "",
+		Level = if o then o.level else 0,
+		Mutation = if o then o.mutation else "",
+		Echo = o ~= nil and o.echo,
 		Status = if uid then holds[uid] or (if profile.away[uid] then "away" else "home") else "home",
 	}
 	for name, value in values do
@@ -97,7 +110,7 @@ function CreatureService.refreshSlot(player: Player, profile: Profile, slot: num
 	end
 end
 
--- StealService marks a Wildling as "held" (being lifted) or "away" (being carried); nil gives it back.
+-- StealService marks an object as "held" (being lifted) or "away" (being carried); nil gives it back.
 function CreatureService.setHold(uid: string, status: string?)
 	holds[uid] = status :: any
 	for _, player in Players:GetPlayers() do
@@ -112,100 +125,46 @@ end
 function CreatureService.changed(player: Player, profile: Profile, slot: number?)
 	Replicator.touch(player, "creatures")
 	if slot then
+		Replicator.touch(player, "slots")
 		CreatureService.refreshSlot(player, profile, slot)
 	end
 end
 
----------------------------------------------------------------- growing
-function CreatureService.discover(player: Player, profile: Profile, c: Creature, key: string)
-	if profile.codex[key] then
-		return
-	end
-	profile.codex[key] = true
-	Replicator.touch(player, "codex")
-	Profiles.earn(player, DISCOVERY_GEMS[Growth.rarityOf(c.species).order], "discovery", "gems")
-	if key == c.species .. ":" .. c.form then -- mutations are a bonus page: biome gates count species and forms
-		QuestsService.bump(player, "discovered", 1)
-		Replicator.fx(player, "Discover", { species = c.species, form = c.form })
+---------------------------------------------------------------- owning
+local function discover(player: Player, profile: Profile, o: Object)
+	for _, variant in { "none", o.mutation } do
+		local key = `{o.species}:{variant}`
+		if not profile.codex[key] then
+			profile.codex[key] = true
+			Replicator.touch(player, "codex")
+			local gems = DISCOVERY_GEMS[Economy.rarityOf(o.species).order]
+			Profiles.earn(player, gems, "discovery", "gems")
+			if variant == "none" then
+				QuestsService.bump(player, "discovered", 1)
+				Replicator.fx(player, "Discover", { species = o.species, mutation = o.mutation, gems = gems })
+			end
+		end
 	end
 end
 
-local function stageUp(player: Player, profile: Profile, slot: number, c: Creature, from: number)
-	local island = IslandService.index(player)
-	QuestsService.bump(player, "stageUps", c.stage - from)
-	Replicator.fxAll("StageUp", { island = island, slot = slot, stage = c.stage })
-	if from == 1 and c.mutation ~= "none" then
-		Replicator.fxAll("Mutation", { island = island, slot = slot, mutation = c.mutation })
-		Replicator.notify(player, "rare", "toast_mutation", { species = c.species, mutation = "mutation_" .. c.mutation })
-		CreatureService.discover(player, profile, c, "mutation:" .. c.mutation)
+-- A new object enters the plot: on `slot` (whatever was there goes to storage) or straight to storage.
+function CreatureService.give(player: Player, profile: Profile, item: { species: string, mutation: string, level: number, echo: boolean? }, slot: number?): Object
+	local uid = Profiles.newUid()
+	local o: Object = { uid = uid, species = item.species, level = item.level, mutation = item.mutation, locked = false, echo = item.echo == true }
+	profile.creatures[uid] = o
+	if slot then
+		profile.slots[tostring(slot)] = uid
+		QuestsService.bump(player, "placed", 1)
+		Replicator.fxAll("Placed", { island = IslandService.index(player), slot = slot })
 	end
-	if c.stage >= 3 then
-		QuestsService.bump(player, "adults", 1)
-		CreatureService.discover(player, profile, c, c.species .. ":" .. c.form)
-	end
-end
-
-local function grow(player: Player, profile: Profile, slot: number, c: Creature, points: number)
-	local from = c.stage
-	if from < 3 and Growth.add(c, points) > 0 then
-		stageUp(player, profile, slot, c, from)
-		CreatureService.changed(player, profile)
-	end
-end
-
--- Eats up to `count`, stopping at a full stomach (adulthood) so food is never wasted by a long press.
-function CreatureService.eat(player: Player, profile: Profile, slot: number, c: Creature, id: string, count: number): (number, number)
-	local from, eaten = c.stage, 0
-	local n = math.min(count, profile.items[id] or 0)
-	while eaten < n and (Growth.feed(c, id)) do
-		eaten += 1
-		if from < 3 and c.stage >= 3 then
-			break
+	CreatureService.changed(player, profile, slot)
+	if not o.echo then
+		if Economy.rarityOf(o.species).order >= RARE then
+			QuestsService.bump(player, "rares", 1)
 		end
+		discover(player, profile, o)
 	end
-	if eaten > 0 then
-		Profiles.takeItem(player, id, eaten)
-		QuestsService.bump(player, "fed", eaten)
-		if c.stage > from then
-			stageUp(player, profile, slot, c, from)
-		end
-		CreatureService.changed(player, profile, slot)
-	end
-	return eaten, c.stage - from
-end
-
--- The food the player has most of; with `element`, only among foods of that element.
-function CreatureService.plentifulFood(profile: Profile, element: string?): string?
-	local best: string?
-	for _, item in Items.list do
-		local n = profile.items[item.id] or 0
-		if item.kind == "food" and n > 0 and (not element or item.element == element) and (not best or n > profile.items[best]) then
-			best = item.id
-		end
-	end
-	return best
-end
-
-local function autoFeed(player: Player, profile: Profile, nests: number)
-	type Hungry = { slot: number, c: Creature, done: number }
-	local hungry: { Hungry } = {}
-	for key in profile.slots do
-		local slot = tonumber(key) :: number
-		local c, free = CreatureService.inSlot(profile, slot)
-		if c and free and c.stage < 3 then
-			table.insert(hungry, { slot = slot, c = c, done = c.stage + c.growth / (Growth.needed(c.species, c.stage) :: number) })
-		end
-	end
-	table.sort(hungry, function(a: Hungry, b: Hungry)
-		return if a.done == b.done then a.slot < b.slot else a.done < b.done
-	end)
-	for i = 1, math.min(nests, #hungry) do
-		local h = hungry[i]
-		local food = CreatureService.plentifulFood(profile, Species.byId[h.c.species].element) or CreatureService.plentifulFood(profile)
-		if food then
-			CreatureService.eat(player, profile, h.slot, h.c, food, FEEDER_BITES)
-		end
-	end
+	return o
 end
 
 ---------------------------------------------------------------- income
@@ -214,43 +173,33 @@ function CreatureService.emptyPot(player: Player, profile: Profile): number
 	if amount > 0 then
 		profile.pot -= amount
 		Replicator.touch(player, "pot")
+		amount = math.floor(amount * Economy.upgradeValue("purse", profile.upgrades.purse))
 		Profiles.earn(player, amount, "income")
 	end
 	return amount
-end
-
--- What one Wildling adds to its island per second.
-function CreatureService.incomeOf(profile: Profile, c: Creature): number
-	return Economy.islandIncome({ CreatureService.publicCopy(c) }, profile.upgrades.tree, false)
 end
 
 local function comeHome(player: Player, profile: Profile)
 	local now = CreatureService.now()
 	for uid, at in table.clone(profile.away) do
 		if now >= at then
-			local c = profile.creatures[uid]
+			local o = profile.creatures[uid]
 			profile.away[uid] = nil
 			Replicator.touch(player, "away")
 			Replicator.touch(player, "slots")
-			local pay = math.ceil(CreatureService.incomeOf(profile, c) * Balance.STEAL_AWAY_SECONDS * Balance.STEAL_HOMECOMING)
+			local pay = math.ceil(CreatureService.incomeOf(profile, o) * Balance.STEAL_AWAY_SECONDS * Balance.STEAL_HOMECOMING)
 			Profiles.earn(player, pay, "homecoming")
-			Replicator.notify(player, "good", "toast_homecoming", { species = c.species, coins = Format.number(pay) })
-			CreatureService.refreshSlot(player, profile, tonumber(Profiles.slotOf(profile, uid)) :: number)
+			Replicator.notify(player, "good", "toast_homecoming", { species = "species_" .. o.species, coins = Format.number(pay) })
+			local slot = Profiles.slotOf(profile, uid)
+			if slot then
+				CreatureService.refreshSlot(player, profile, tonumber(slot) :: number)
+			end
 		end
 	end
 end
 
 local function tick(player: Player, profile: Profile, dt: number)
 	comeHome(player, profile)
-	local bonus = CreatureService.bonuses(profile).growth
-	for key, uid in profile.slots do
-		local c = profile.creatures[uid]
-		if not profile.away[uid] and c.stage < 3 then
-			local slot = tonumber(key) :: number
-			grow(player, profile, slot, c, Growth.passivePerSecond(c, bonus) * dt)
-			CreatureService.refreshSlot(player, profile, slot)
-		end
-	end
 	local income = CreatureService.income(player, profile)
 	local model = IslandService.model(player)
 	if model then
@@ -262,13 +211,9 @@ local function tick(player: Player, profile: Profile, dt: number)
 		profile.pot = pot
 		Replicator.touch(player, "pot")
 	end
-	slowAt[player] = (slowAt[player] or 0) + dt
-	if slowAt[player] >= SLOW_TICK then
-		slowAt[player] = 0
-		Replicator.touch(player, "creatures") -- passive growth: the slot attributes already show it live
-		if profile.upgrades.feeder > 0 then
-			autoFeed(player, profile, Economy.upgradeValue("feeder", profile.upgrades.feeder))
-		end
+	collectorAt[player] = (collectorAt[player] or 0) + dt
+	if collectorAt[player] >= COLLECTOR_TICK then
+		collectorAt[player] = 0
 		if profile.upgrades.collector > 0 then
 			CreatureService.emptyPot(player, profile)
 		end
@@ -281,17 +226,16 @@ local function welcomeBack(player: Player, profile: Profile)
 	if gone < WELCOME_MIN then
 		return
 	end
-	local bonus = CreatureService.bonuses(profile).growth
 	local coins = Economy.offlineCoins(CreatureService.income(player, profile), gone)
-	for key, uid in profile.slots do
-		local c = profile.creatures[uid]
-		if not profile.away[uid] then
-			grow(player, profile, tonumber(key) :: number, c, Growth.passivePerSecond(c, bonus) * gone * Balance.OFFLINE_RATE)
-		end
-	end
 	if coins > 0 then
 		Profiles.earn(player, coins, "offline")
 		Replicator.notify(player, "good", "toast_welcome_back", { coins = Format.number(coins), time = Format.time(gone) })
+	end
+end
+
+function CreatureService.refreshAll(player: Player, profile: Profile)
+	for slot = 1, Economy.SLOTS do
+		CreatureService.refreshSlot(player, profile, slot)
 	end
 end
 
@@ -299,25 +243,23 @@ function CreatureService.onLoad(player: Player, profile: Profile)
 	IslandService.onLoad(player, profile)
 	comeHome(player, profile)
 	welcomeBack(player, profile)
-	for slot = 1, 12 do
-		CreatureService.refreshSlot(player, profile, slot)
-	end
+	CreatureService.refreshAll(player, profile)
 	loaded[player] = true
 end
 
 function CreatureService.onLeave(player: Player)
-	loaded[player], slowAt[player] = nil, nil
+	loaded[player], collectorAt[player] = nil, nil
+end
+
+function CreatureService.setEvent(multiplier: number)
+	CreatureService.event = multiplier
+	for player in loaded do
+		Replicator.touch(player, "income")
+	end
 end
 
 function CreatureService.init()
 	Replicator.derive("income", CreatureService.income)
-	Replicator.derive("creatures", function(_, profile)
-		local out = {}
-		for uid, c in profile.creatures do
-			out[uid] = CreatureService.publicCopy(c)
-		end
-		return out
-	end)
 end
 
 function CreatureService.start()

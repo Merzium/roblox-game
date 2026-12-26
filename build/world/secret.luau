@@ -63,7 +63,7 @@ return function(map)
 	part(star, "Core", 3, 3, 2.4, ac * CFrame.new(0, 14, 0) * CFrame.Angles(0, 0, math.rad(45)), rgb(255, 244, 180), { neon = true, deco = true })
 	B.anim(star, "Spin", 0.5, 1)
 	B.light(star:FindFirstChild("Core"), rgb(255, 200, 250), 34, 2)
-	al.PrimaryPart = B.ghost(al, "Stand_altar", 12, 6, 6, ac * CFrame.new(0, 6, -5), { tag = "Stand", attr = { Panel = "altar" } })
+	al.PrimaryPart = B.ghost(al, "Stand_rebirth", 12, 6, 6, ac * CFrame.new(0, 6, -5), { tag = "Stand", attr = { Panel = "rebirth" } })
 	S.sign(al, ac * CFrame.new(0, 4.9, -2.7), 6.4, 1.8, "sign_altar", { frame = STONE2, color = rgb(48, 62, 104) })
 	local beam = model(m, "SkyBeam", "Model", "Persistent")
 	beam.PrimaryPart = part(beam, "Beam", 5, 200, 5, at(O.X, O.Y + 122, O.Z - 14, 45), GLOW2, { neon = true, deco = true, t = 0.5, anim = { "Pulse", 0.5, 0.15 } })
@@ -115,18 +115,19 @@ return function(map)
 	for k = 0, 8 do
 		local a = math.rad(k * 40 + 20)
 		local x, z = O.X + math.sin(a) * 54, O.Z + math.cos(a) * 54
-		if land.y(x, z) == O.Y and z > O.Z - 24 and math.abs(x - O.X) > 9 then Common.node(m, "secret", "starCrystal", x, O.Y, z, r) table.insert(taken, { x, z, 10 }) end
+		if land.y(x, z) == O.Y and z > O.Z - 24 and math.abs(x - O.X) > 9 then Common.plant(m, "starCrystal", x, O.Y, z, r) table.insert(taken, { x, z, 10 }) end
 	end
 	for k, q in ISLES do
 		if k > 1 then
 			local x, z = pos(q)
-			for n = 0, 4 do
-				local a = math.rad(q[1] + 36 + n * 72)
+			for n = 0, 1 do
+				local a = math.rad(q[1] + 36 + n * 144)
 				local px, pz = O.X + x + math.sin(a) * 15, O.Z + z + math.cos(a) * 15
-				if land.y(px, pz) and land.flat(px, pz, 3) then Common.node(m, "secret", "starCrystal", px, land.y(px, pz), pz, r) table.insert(taken, { px, pz, 10 }) end
+				if land.y(px, pz) and land.flat(px, pz, 3) then Common.plant(m, "starCrystal", px, land.y(px, pz), pz, r) table.insert(taken, { px, pz, 10 }) end
 			end
 		end
 	end
+	Common.dropSpots(m, land, O, 175, 18, 12, r, "secret", function(x, z) return x < 130 or z > -80 end, taken)
 	local d = model(m, "Dressing")
 	for k = 1, #ISLES do -- keep bridge heads clear
 		local x, z = pos(ISLES[k])

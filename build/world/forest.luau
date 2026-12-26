@@ -144,7 +144,7 @@ return function(map)
 
 	-- gather nodes along both loops
 	local taken = { { O.X, O.Z, 40 }, { O.X, O.Z + 150, 44 }, { O.X - 30, O.Z + 134, 26 }, { O.X, O.Z - 120, 60 }, { O.X + RUNE_AT[1], O.Z + RUNE_AT[2], 26 }, { O.X + 26, O.Z - 20, 20 }, { O.X - 24, O.Z - 14, 18 }, { O.X - 30, O.Z - 34, 24 } }
-	Common.nodesAlong(m, "forest", land, O, { WEST, EAST, SPINE }, { "berryBush", "glowcapPatch", "berryBush", "honeyTree", "berryBush", "glowcapPatch" }, 27, 12.5, r, taken, function(x, z)
+	Common.plantsAlong(m, land, O, { WEST, EAST, SPINE }, { "berryBush", "glowcapPatch", "berryBush", "honeyTree", "berryBush", "glowcapPatch" }, 10, 12.5, r, taken, function(x, z)
 		return Common.dist(RIVER, x, z) > 19 and math.abs(z) < 134
 	end)
 
@@ -169,6 +169,6 @@ return function(map)
 
 	-- events stay in the first area, which is open to everyone
 	Common.scatter(land, O, 150, 26, 9, B.rng(111), function(x, z, y) return y == 0 and z > 70 and z < 140 and Common.dist(RIVER, x, z) > 15 end, function(x, y, z) Common.eventSpot(m, "forest", x, y + 3, z) end, table.clone(taken))
-	Common.eggSpots(m, land, O, 112, taken, function(x, z) return trail(x, z) > 4 and Common.dist(RIVER, x, z) > 18 end)
+	Common.areaSpots(m, land, O, 112, taken, function(x, z) return trail(x, z) > 4 and Common.dist(RIVER, x, z) > 18 end)
 	return land
 end

@@ -1,15 +1,15 @@
 --!strict
--- Moving between lands, opening them, the hidden runes and the ancient altar.
+-- Moving between lands, opening them, and the hidden runes.
 local CollectionService = game:GetService("CollectionService")
 
 local Shared = game:GetService("ReplicatedStorage").Shared
 local Balance = require(Shared.Config.Balance)
-local Species = require(Shared.Config.Species)
 local World = require(Shared.Config.World)
 
 local Server = script.Parent.Parent
 local Profiles = require(Server.Profiles)
 local Replicator = require(Server.Replicator)
+local CarryService = require(script.Parent.CarryService)
 local IslandService = require(script.Parent.IslandService)
 local QuestsService = require(script.Parent.QuestsService)
 local StealService = require(script.Parent.StealService)
@@ -21,8 +21,7 @@ local BiomeService = { actions = actions }
 local TRAVEL_COOLDOWN = 3
 local PORTAL_GAP = 14 -- arrive this far in front of the way back, or it would swallow the player again
 local RUNE_RANGE = 14
-local ALTAR_RANGE = 20
-local PRIMORDIA_TAKEN = "secret" -- extra entry in profile.runes once the one-time Primordia seed was given
+local PORTAL_RANGE = 24 -- with objects in the arms only the portals on the map take you anywhere
 
 local travelAt: { [Player]: number } = {}
 
@@ -52,12 +51,23 @@ local function arrival(biome: string): CFrame
 	return CFrame.lookAt(at, center)
 end
 
+local function byPortal(player: Player): boolean
+	for _, portal in CollectionService:GetTagged("Portal") do
+		if IslandService.near(player, (portal :: BasePart).Position, PORTAL_RANGE) then
+			return true
+		end
+	end
+	return false
+end
+
 local function go(player: Player, to: CFrame?): (boolean, any)
 	local now = os.clock()
 	if not to then
 		return false, "err_not_found"
 	elseif StealService.isCarrying(player) then
 		return false, "err_carrying"
+	elseif CarryService.isCarrying(player) and not byPortal(player) then
+		return false, "err_carry_walk"
 	elseif now < (travelAt[player] or 0) then
 		return false, "err_cooldown"
 	end
@@ -69,14 +79,15 @@ local function go(player: Player, to: CFrame?): (boolean, any)
 	if not IslandService.moveCharacter(player, to) then
 		return false, "err_dead"
 	end
+	CarryService.moved(player)
 	return true, {}
 end
 
 function actions.Travel(player: Player, profile: Profile, id: string): (boolean, any)
-	if id == "home" then
-		return go(player, IslandService.spawnCFrame(player))
-	elseif id == "lobby" then
+	if id == "lobby" or (id == "home" and CarryService.isCarrying(player)) then -- the last stretch is always on foot
 		return go(player, CFrame.new(World.LOBBY_SPAWN))
+	elseif id == "home" then
+		return go(player, IslandService.spawnCFrame(player))
 	elseif not World.Biomes[id] then
 		return false, "err_not_found"
 	elseif not profile.biomes[id] then
@@ -86,6 +97,9 @@ function actions.Travel(player: Player, profile: Profile, id: string): (boolean,
 end
 
 function actions.Visit(player: Player, _: Profile, host: Player): (boolean, any)
+	if CarryService.isCarrying(player) then
+		return false, "err_carry_walk"
+	end
 	return go(player, IslandService.gateCFrame(host))
 end
 
@@ -109,8 +123,8 @@ function actions.UnlockBiome(player: Player, profile: Profile, id: string): (boo
 		end
 		open(player, profile, id)
 		return true, {}
-	elseif biome.runes then
-		return false, "err_need_runes"
+	elseif biome.rebirths then
+		return false, "err_need_rebirth"
 	elseif profile.stats.discovered < biome.discoveries then
 		return false, "err_need_discoveries"
 	elseif not Profiles.spend(player, biome.cost, "biome_" .. id) then
@@ -120,18 +134,10 @@ function actions.UnlockBiome(player: Player, profile: Profile, id: string): (boo
 	return true, {}
 end
 
-local function runeCount(profile: Profile): number
-	local n = 0
-	for id in profile.runes do
-		n += if id == PRIMORDIA_TAKEN then 0 else 1
-	end
-	return n
-end
-
 function actions.TouchRune(player: Player, profile: Profile, id: string): (boolean, any)
 	local rune = tagged("Rune", "RuneId", id)[1]
 	local def = World.Biomes[id]
-	if not rune or not def or def.runes then
+	if not rune or not def or def.rebirths then
 		return false, "err_not_found"
 	elseif profile.runes[id] then
 		return false, "err_owned"
@@ -144,54 +150,21 @@ function actions.TouchRune(player: Player, profile: Profile, id: string): (boole
 	Replicator.touch(player, "runes")
 	QuestsService.bump(player, "runes", 1)
 	Replicator.fx(player, "Rune", { id = id })
-	local count = runeCount(profile)
-	for biome, row in World.Biomes do
-		if row.runes and count >= row.runes and not profile.biomes[biome] then
-			open(player, profile, biome)
-			Replicator.notify(player, "rare", "toast_secret_open")
-		end
-	end
-	return true, { count = count }
+	Profiles.earn(player, Balance.RUNE_GEMS, "rune", "gems")
+	Replicator.notify(player, "rare", "toast_rune", { gems = Balance.RUNE_GEMS })
+	return true, {}
 end
 
-function actions.Craft(player: Player, profile: Profile, id: string): (boolean, any)
-	local species = Species.byId[id]
-	if not species or not (species.source == "craft" or species.source == "rune") then
-		return false, "err_not_found"
-	end
-	local close = false
-	for _, altar in tagged("Stand", "Panel", "altar") do
-		close = close or IslandService.near(player, altar.Position, ALTAR_RANGE)
-	end
-	if not close then
-		return false, "err_too_far"
-	elseif not profile.biomes[species.biome] then
-		return false, "err_locked"
-	elseif Profiles.seedCount(profile) >= Profiles.SEED_CAP then
-		return false, "err_seeds_full"
-	end
-	if species.source == "rune" then
-		if profile.runes[PRIMORDIA_TAKEN] then
-			return false, "err_owned"
-		elseif profile.upgrades.tree < Balance.PRIMORDIA_TREE or profile.stats.discovered < Balance.PRIMORDIA_FORMS then
-			return false, "err_primordia"
-		end
-		profile.runes[PRIMORDIA_TAKEN] = true
-		Replicator.touch(player, "runes")
-	else
-		local materials = species.craft :: { [string]: number }
-		for item, n in materials do
-			if (profile.items[item] or 0) < n then
-				return false, "err_no_items"
+-- A rebirth opens the sanctuary.
+function BiomeService.init()
+	Replicator.observe("stats", function(player, profile)
+		for id, biome in World.Biomes do
+			if biome.rebirths and profile.stats.rebirths >= biome.rebirths and not profile.biomes[id] then
+				open(player, profile, id)
+				Replicator.notify(player, "rare", "toast_secret_open")
 			end
 		end
-		for item, n in materials do
-			Profiles.takeItem(player, item, n)
-		end
-	end
-	Profiles.addSeed(player, id)
-	Replicator.notify(player, "rare", "toast_crafted", { species = "species_" .. id })
-	return true, { species = id }
+	end)
 end
 
 function BiomeService.onLeave(player: Player)

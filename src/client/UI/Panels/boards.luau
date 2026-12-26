@@ -12,7 +12,7 @@ local Request = require(UI.Request)
 local Theme = require(UI.Theme)
 local T = Locale.t
 
-local BOARD = { coins = { icon = "coin", note = "ui_board_coins" }, codex = { icon = "book", note = "ui_board_codex" }, defended = { icon = "shield", note = "ui_board_defended" } }
+local BOARD = { coins = { icon = "coin", note = "ui_board_coins" }, plot = { icon = "home", note = "ui_board_plot" }, best = { icon = "crown", note = "ui_board_best" }, defended = { icon = "shield", note = "ui_board_defended" } }
 local MEDAL = { Color3.fromRGB(255, 196, 46), Color3.fromRGB(176, 190, 214), Color3.fromRGB(214, 140, 84) }
 
 return {
@@ -21,7 +21,7 @@ return {
 		return T("ui_title_boards")
 	end,
 	tabs = function()
-		return { { id = "coins", icon = "coin", label = T("ui_tab_coins") }, { id = "codex", icon = "book", label = T("ui_title_codex") }, { id = "defended", icon = "shield", label = T("ui_tab_defended") } }
+		return { { id = "coins", icon = "coin", label = T("ui_tab_coins") }, { id = "plot", icon = "home", label = T("ui_tab_plot") }, { id = "best", icon = "crown", label = T("ui_tab_best") }, { id = "defended", icon = "shield", label = T("ui_tab_defended") } }
 	end,
 	build = function(ctx)
 		local board = BOARD[ctx.tab]
@@ -30,6 +30,9 @@ return {
 		local empty = Kit.empty(ctx.body, board.icon, T("ui_loading"))
 		ctx.maid.add(task.spawn(function()
 			local data = Request(nil, "GetBoards")
+			if not empty.Parent then
+				return -- closed meanwhile
+			end
 			local rows = if type(data) == "table" then data[ctx.tab] or {} else {}
 			if #rows == 0 then
 				(empty:FindFirstChildOfClass("TextLabel") :: TextLabel).Text = T("ui_board_empty")

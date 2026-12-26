@@ -4,7 +4,7 @@ local fs, process, roblox = require("@lune/fs"), require("@lune/process"), requi
 local folder = roblox.Instance.new("Folder")
 folder.Name = "Creatures"
 local failed = false
-for _, file in { "forest", "desert", "frost", "secret" } do
+for _, file in { "objects", "forest", "desert", "frost", "secret" } do
 	for _, build in (require :: any)("@self/" .. file) do
 		local k = build():finish()
 		-- 5 parts of the budget (60) are reserved for the mutation sparks added by CreatureModel

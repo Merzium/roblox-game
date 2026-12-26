@@ -40,7 +40,7 @@ local function sent(p, name, first)
 end
 local function creature(profile, species, uid)
 	uid = uid or P.newUid()
-	profile.creatures[uid] = H.require(Shared.Logic.Growth).new(uid, species or "Twigfox", { vigor = 7, heart = 3, guile = 5 }, "none")
+	profile.creatures[uid] = { uid = uid, species = species or "Twigfox", level = 1, mutation = "none", locked = false, echo = false }
 	return uid
 end
 
@@ -48,14 +48,14 @@ end
 H.test("new player gets the starter kit and a full snapshot", function()
 	boot()
 	local p, d = join(1)
-	H.eq(d.coins, 60) H.eq(d.items.berry, 8)
+	H.eq(d.coins, 50) H.eq(d.gems, 0)
 	H.eq(d.creatures[d.slots["1"]].species, "Mossbun")
 	H.eq(d.biomes.forest, true) H.eq(d.biomes.desert, nil)
-	for _, key in { "coins", "gems", "income", "pot", "items", "capacity", "seeds", "creatures", "slots", "away", "upgrades", "biomes", "runes", "codex", "stats", "quests", "achievements", "cosmetics", "passes", "settings", "shield", "kudos" } do
+	for _, key in { "coins", "gems", "income", "pot", "creatures", "slots", "away", "upgrades", "biomes", "runes", "codex", "stats", "quests", "achievements", "cosmetics", "passes", "settings", "shield", "kudos" } do
 		assert(#sent(p, "State", key) > 0, "missing State " .. key)
 	end
 	for _, key in { "purchases", "version", "lastSeen", "kudosLog" } do H.eq(#sent(p, "State", key), 0, key) end
-	H.eq(sent(p, "State", "capacity")[1].args[2], 60) H.eq(sent(p, "State", "kudos")[1].args[2], 5)
+	H.eq(sent(p, "State", "kudos")[1].args[2], 5)
 end)
 H.test("save on leave, reload in another server", function()
 	boot()
@@ -67,7 +67,7 @@ H.test("save on leave, reload in another server", function()
 	H.eq(saved(1).lock, nil) H.eq(saved(1).data.passes, nil)
 	boot({ keepStores = true, jobId = "job-2" })
 	local _, d2 = join(1)
-	H.eq(d2.coins, 1060) H.eq(d2.creatures.abc.species, "Honeyowl") H.eq(d2.stats.lifetimeCoins, 1000)
+	H.eq(d2.coins, 1050) H.eq(d2.creatures.abc.species, "Honeyowl") H.eq(d2.stats.lifetimeCoins, 1000)
 	assert(d2.stats.playtime >= 1, "playtime")
 end)
 H.test("autosave and BindToClose save everyone in parallel", function()
@@ -75,7 +75,7 @@ H.test("autosave and BindToClose save everyone in parallel", function()
 	local a, b = join(1), join(2)
 	P.earn(a, 5, "test")
 	H.step(121)
-	H.eq(saved(1).data.coins, 65)
+	H.eq(saved(1).data.coins, 55)
 	H.step(1000) assert(H.epoch + H.now - saved(1).lock.time <= 125, "autosave keeps the lock fresh")
 	P.earn(b, 7, "test")
 	H.dataDelay = 3
@@ -83,7 +83,7 @@ H.test("autosave and BindToClose save everyone in parallel", function()
 	H.shutdown()
 	H.dataDelay = 0
 	assert(H.now - start < 5, "parallel")
-	H.eq(saved(2).data.coins, 67) H.eq(saved(1).lock, nil) H.eq(saved(2).lock, nil)
+	H.eq(saved(2).data.coins, 57) H.eq(saved(1).lock, nil) H.eq(saved(2).lock, nil)
 end)
 H.test("session lock: a second server never touches a live profile", function()
 	boot()
@@ -102,7 +102,7 @@ H.test("session lock: a second server never touches a live profile", function()
 	local r = H.addPlayer(1) H.step(1) H.eq(P.get(r), nil) H.removePlayer(r)
 	H.step(40) -- the first server crashed: after 5 minutes its lock goes stale
 	local _, d = join(1)
-	H.eq(d.coins, 100) H.eq(saved(1).lock.jobId, "job-2")
+	H.eq(d.coins, 90) H.eq(saved(1).lock.jobId, "job-2")
 end)
 H.test("a hop waits for the old server to finish", function()
 	boot()
@@ -114,7 +114,7 @@ H.test("a hop waits for the old server to finish", function()
 	H.eq(P.get(q), nil)
 	saved(1).lock = nil
 	H.step(6)
-	H.eq(P.get(q).coins, 61)
+	H.eq(P.get(q).coins, 51)
 end)
 H.test("losing the lock never overwrites newer data", function()
 	boot()
@@ -136,7 +136,7 @@ H.test("rejoining the same server waits for the final save", function()
 	local q = H.addPlayer(1)
 	H.step(6)
 	H.dataDelay = 0
-	H.eq(P.get(q).coins, 100) assert(saved(1).lock, "lock belongs to the new session")
+	H.eq(P.get(q).coins, 90) assert(saved(1).lock, "lock belongs to the new session")
 end)
 H.test("DataStore down on join: kicked, nothing written", function()
 	boot()
@@ -163,7 +163,7 @@ H.test("transient failures are retried on load and on leave", function()
 	fails = 3
 	H.removePlayer(p)
 	H.step(20)
-	H.eq(saved(1).data.coins, 70) H.eq(saved(1).lock, nil)
+	H.eq(saved(1).data.coins, 60) H.eq(saved(1).lock, nil)
 end)
 H.test("leaving while the profile loads gives the lock back", function()
 	boot()
@@ -175,7 +175,7 @@ H.test("leaving while the profile loads gives the lock back", function()
 	H.dataDelay = 0
 	H.eq(saved(1).lock, nil) H.eq(P.get(p), nil)
 	local _, d = join(1)
-	H.eq(d.coins, 60)
+	H.eq(d.coins, 50)
 end)
 H.test("data of a newer game version is left alone", function()
 	boot()
@@ -191,43 +191,39 @@ H.test("Studio without API access plays in memory", function()
 	boot()
 	H.dataFail = function() return true end
 	local p, d = join(1)
-	H.eq(d.coins, 60) H.eq(P.save(p), true)
+	H.eq(d.coins, 50) H.eq(P.save(p), true)
 	H.studio = false
 end)
 H.test("corrupt data is cleaned field by field", function()
 	boot()
 	local Schema = H.require(Server.ProfileSchema)
-	local good = { species = "Mossbun", stage = 2, growth = 5, diet = { leaf = 3 }, stats = { vigor = 9 }, mutation = "golden" }
 	local d = Schema.sanitize({
-		coins = 0 / 0, gems = -5, pot = math.huge, items = { berry = 3.7, fake = 9, amberSap = -1, glowcap = "x" },
-		creatures = { a = good, b = { species = "Nope" }, c = 5, d = { species = "Twigfox", stage = 4, form = "zzz", diet = "x", mutation = "zz" } },
-		seeds = { s = { species = "Mossbun", stats = { vigor = 1e9 } }, t = { species = {} } },
-		slots = { ["1"] = "a", ["2"] = "a", ["3"] = "ghost", ["99"] = "d" }, away = { ghost = 5, a = 1e18 },
-		upgrades = { tree = 1e9, zz = 4 }, biomes = { zz = true }, codex = { ["Mossbun:base"] = true, ["x:y"] = true, ["mutation:golden"] = true },
-		stats = { fed = 0 / 0, zz = 4, playtime = 10 }, quests = { tutorial = 99, daily = "x", weekly = { week = 1, list = { { id = "zz" }, { id = "w_event", base = 1 } } } },
+		coins = 0 / 0, gems = -5, pot = math.huge, items = { berry = 3 }, seeds = { s = { species = "Mossbun" } },
+		creatures = { a = { species = "Mossbun", level = 7.9, mutation = "golden", echo = true, stage = 3 }, b = { species = "Nope" }, c = 5, d = { species = "Twigfox", level = 1e9, mutation = "zz", locked = 1 }, e = { species = {} } },
+		slots = { ["1"] = "a", ["2"] = "a", ["3"] = "ghost", ["9"] = "d", ["23"] = "d", ["99"] = "d" }, away = { ghost = 5, a = 1e18 },
+		upgrades = { tree = 1e9, zz = 4 }, biomes = { zz = true, secret = 1 }, codex = { ["Mossbun:none"] = true, ["x:y"] = true, ["Mossbun:golden"] = true, ["mutation:golden"] = true },
+		stats = { picked = 0 / 0, zz = 4, playtime = 10 }, quests = { tutorial = 99, daily = "x", weekly = { week = 1, list = { { id = "zz" }, { id = "w_event", base = 1 } } } },
 		cosmetics = { owned = { trail_leaf = true, zz = true }, trail = "aura_petal", decor = { ["1"] = "decor_lantern", ["2"] = "zz" } },
-		settings = { music = "11", lang = "es" }, achievements = { a_gather = 50 }, purchases = "x", shield = 4,
+		settings = { music = "11", lang = "es" }, achievements = { a_pick = 50 }, purchases = "x", shield = 4,
 	})
-	H.eq(d.coins, 0) H.eq(d.gems, 0) H.eq(d.pot, 0) H.eq(dump(d.items), "{berry=3}")
-	H.eq(count(d.creatures), 2) H.eq(d.creatures.a.stats.vigor, 9) H.eq(d.creatures.a.stats.heart, 5) H.eq(d.creatures.a.mutation, "golden") H.eq(d.creatures.d.form, "prime")
-	H.eq(d.seeds.s.stats.vigor, 10) H.eq(count(d.seeds), 1) H.eq(dump(d.slots), "{1=a}")
-	H.eq(d.away.ghost, nil) assert(d.away.a <= H.epoch + H.now + 180, "away clamp")
-	H.eq(d.upgrades.tree, 50) H.eq(d.upgrades.zz, nil) H.eq(count(d.codex), 2) H.eq(d.stats.fed, 0) H.eq(d.stats.zz, nil)
+	H.eq(d.coins, 0) H.eq(d.gems, 0) H.eq(d.pot, 0) H.eq(d.items, nil) H.eq(d.seeds, nil)
+	H.eq(count(d.creatures), 2) H.eq(dump(d.creatures.a), "{echo=true,level=7,locked=false,mutation=golden,species=Mossbun,uid=a}")
+	H.eq(d.creatures.d.level, 25) H.eq(d.creatures.d.mutation, "none") H.eq(d.creatures.d.locked, false) H.eq(dump(d.slots), "{1=a}", "closed pedestals hold nothing")
+	H.eq(d.away.ghost, nil) assert(d.away.a <= H.epoch + H.now + 180, "away clamp") H.eq(d.biomes.secret, nil)
+	H.eq(d.upgrades.tree, 50) H.eq(d.upgrades.zz, nil) H.eq(count(d.codex), 2) H.eq(d.stats.picked, 0) H.eq(d.stats.zz, nil)
 	H.eq(d.quests.tutorial, 7) H.eq(#d.quests.weekly.list, 1) H.eq(dump(d.cosmetics), "{decor={1=decor_lantern},owned={trail_leaf=true}}")
-	H.eq(d.settings.music, "7") H.eq(d.settings.lang, "es") H.eq(d.achievements.a_gather, 3)
+	H.eq(d.settings.music, "7") H.eq(d.settings.lang, "es") H.eq(d.achievements.a_pick, 3)
 	H.eq(dump(Schema.sanitize(d)), dump(d), "idempotent")
 	for _, junk in { nil :: any, 5, "x", {} } do Schema.sanitize(junk) end
 end)
-H.test("money and items reject nonsense", function()
+H.test("money rejects nonsense", function()
 	boot()
 	local p, d = join(1)
 	for _, n in { 0 / 0, math.huge, -math.huge, -5, 0 } do
-		H.eq(P.earn(p, n, "t"), false) H.eq(P.addItem(p, "berry", n), 0) H.eq(P.takeItem(p, "berry", n), false)
+		H.eq(P.earn(p, n, "t"), false)
 		if n ~= 0 then H.eq(P.spend(p, n, "t"), false) end
 	end
-	H.eq(P.spend(p, 61, "t"), false) H.eq(d.coins, 60) H.eq(P.spend(p, 60, "t"), true) H.eq(d.coins, 0)
-	H.eq(P.addItem(p, "berry", 100), 52) H.eq(P.addItem(p, "berry", 1), 0) H.eq(P.addItem(p, "berry", 40, true), 40)
-	H.eq(P.addItem(p, "nope", 1), 0) H.eq(P.takeItem(p, "berry", 101), false) H.eq(P.takeItem(p, "berry", 100), true) H.eq(d.items.berry, nil)
+	H.eq(P.spend(p, 51, "t"), false) H.eq(d.coins, 50) H.eq(P.spend(p, 50, "t"), true) H.eq(d.coins, 0)
 end)
 
 ---------------------------------------------------------------- dispatcher
@@ -239,7 +235,7 @@ local function fuzz(all)
 	local gone = join(3)
 	H.removePlayer(gone)
 	H.step(130) -- join effects settle
-	local skip = { playtime = true, lastSeen = true, pot = true, coins = all, lifetimeCoins = true, growth = true, stage = true, stageUps = true, adults = true, discovered = true, codex = true, gems = true, shield = all }
+	local skip = { playtime = true, lastSeen = true, pot = true, coins = all, lifetimeCoins = true, shield = all }
 	local before, beforeQ = dump(d, skip), dump(dq, skip)
 	local part = H.env.Instance.new("Part")
 	local missing = H.require(Server.Dispatcher).missing()
@@ -275,46 +271,39 @@ H.test("fuzz: the same against every service", function() fuzz(true) end)
 H.test("argument count, types and rate are enforced", function()
 	boot()
 	local p = join(1)
-	err(H.call(p, "SellItem", "berry"), "err_bad_request") err(H.call(p, "SellItem", "berry", 1, 1), "err_bad_request")
-	err(H.call(p, "SellItem", "berry", 1.5), "err_bad_request") err(H.call(p, "SellItem", "berry", 1000), "err_bad_request")
+	err(H.call(p, "PlaceDecor", 1), "err_bad_request") err(H.call(p, "PlaceDecor", 1, "", 1), "err_bad_request")
+	err(H.call(p, "PlaceDecor", 1.5, ""), "err_bad_request") err(H.call(p, "PlaceDecor", 25, ""), "err_bad_request")
 	H.step(5)
 	local limited = 0
-	for _ = 1, 50 do if H.call(p, "SellItem", "berry", 1).err == "err_rate" then limited += 1 end end
-	H.eq(limited, 40)
+	for _ = 1, 50 do if H.call(p, "PlaceDecor", 1, "").err == "err_rate" then limited += 1 end end
+	H.eq(limited, 42)
 	H.step(1)
-	err(H.call(p, "SellItem", "berry", 1), "err_no_items")
+	ok(H.call(p, "PlaceDecor", 1, ""))
 end)
 H.test("a crashing or yielding handler is contained and serialized", function()
 	boot()
 	local D = H.require(Server.Dispatcher)
 	local trace = {}
 	D.register("Collect", function() error("boom") end)
-	D.register("Feed", function(_, _, slot) table.insert(trace, "in" .. slot) H.task.wait(1) table.insert(trace, "out" .. slot) return true end)
+	D.register("Store", function(_, _, slot) table.insert(trace, "in" .. slot) H.task.wait(1) table.insert(trace, "out" .. slot) return true end)
 	local p = join(1)
 	err(H.call(p, "Collect"), "err_internal")
-	for i = 1, 3 do H.task.spawn(function() H.call(p, "Feed", i, "berry", 1) end) end
+	for i = 1, 3 do H.task.spawn(function() H.call(p, "Store", i) end) end
 	H.step(5)
 	H.eq(#trace, 6)
 	for i = 1, 5, 2 do H.eq(string.sub(trace[i], 1, 2), "in") H.eq(string.sub(trace[i], 3), string.sub(trace[i + 1], 4)) end
 end)
 
 ---------------------------------------------------------------- shop
-H.test("eggs, sales and upgrades pay and cost exactly the config price", function()
+H.test("upgrades cost exactly the config price, stop at the top and wait for a rebirth", function()
 	boot()
 	local p, d = join(1)
-	P.earn(p, 100000, "t") d.coins = 98000
-	local stats = { vigor = 5, heart = 5, guile = 5 }
-	P.addSeed(p, "Honeyowl", stats, true) P.addSeed(p, "Worldroot", stats, true)
-	for uid, s in table.clone(d.seeds) do
-		if s.species == "Honeyowl" then ok(H.call(p, "SellEgg", uid)) err(H.call(p, "SellEgg", uid), "err_not_found") else err(H.call(p, "SellEgg", uid), "err_not_found") end
-	end
-	H.eq(d.coins, 98060) H.eq(count(d.seeds), 1, "a Mythic egg is never sold by mistake")
-	d.coins = 98000 H.step(2)
-	ok(H.call(p, "SellItem", "berry", 3)) H.eq(d.coins, 98006) H.eq(d.items.berry, 5)
-	err(H.call(p, "SellItem", "berry", 6), "err_no_items")
-	ok(H.call(p, "BuyUpgrade", "collector")) H.eq(d.coins, 92006) err(H.call(p, "BuyUpgrade", "collector"), "err_max")
-	ok(H.call(p, "BuyUpgrade", "backpack")) H.eq(d.coins, 91926) H.eq(R.value(p, "capacity"), 100)
-	err(H.call(p, "BuyUpgrade", "nope"), "err_not_found")
+	d.coins = 100000
+	ok(H.call(p, "BuyUpgrade", "collector")) H.eq(d.coins, 85000) err(H.call(p, "BuyUpgrade", "collector"), "err_max")
+	ok(H.call(p, "BuyUpgrade", "land")) H.eq(d.coins, 84500) H.eq(d.stats.expanded, 1) ok(H.call(p, "BuyUpgrade", "land")) H.eq(d.coins, 84500 - 15000) H.step(1)
+	err(H.call(p, "BuyUpgrade", "land"), "err_no_coins") err(H.call(p, "BuyUpgrade", "nope"), "err_not_found") err(H.call(p, "BuyUpgrade", "prism"), "err_need_rebirth")
+	d.stats.rebirths = 1 d.coins = 1e8 ok(H.call(p, "BuyUpgrade", "prism")) H.eq(d.upgrades.prism, 1)
+	H.step(1) ok(H.call(p, "BuyUpgrade", "den")) H.eq(P.denCapacity(d), 18)
 end)
 H.test("cosmetics: gems, passes, equip and decor", function()
 	boot()
@@ -326,7 +315,8 @@ H.test("cosmetics: gems, passes, equip and decor", function()
 	ok(H.call(p, "EquipCosmetic", "trail_leaf", false)) H.step(1) H.eq(p:GetAttribute("Trail"), "")
 	err(H.call(p, "BuyCosmetic", "trail_royal"), "err_pass") err(H.call(p, "PlaceDecor", 1, "decor_lantern"), "err_not_owned")
 	ok(H.call(p, "BuyCosmetic", "decor_lantern")) ok(H.call(p, "PlaceDecor", 6, "decor_lantern")) H.eq(d.cosmetics.decor["6"], "decor_lantern")
-	err(H.call(p, "PlaceDecor", 7, "decor_lantern"), "err_bad_request") ok(H.call(p, "PlaceDecor", 6, "")) H.eq(d.cosmetics.decor["6"], nil)
+	err(H.call(p, "PlaceDecor", 7, "decor_lantern"), "err_bad_request") ok(H.call(p, "PlaceDecor", 6, "")) H.eq(d.cosmetics.decor["6"], nil) H.step(2)
+	err(H.call(p, "BuyCosmetic", "trail_phoenix"), "err_need_rebirth") d.stats.rebirths = 1 ok(H.call(p, "EquipCosmetic", "trail_phoenix", true))
 end)
 
 ---------------------------------------------------------------- quests
@@ -334,9 +324,9 @@ H.test("tutorial, daily and achievement rewards are paid exactly once", function
 	boot()
 	local p, d = join(1)
 	local Q = H.require(Server.Services.QuestsService)
-	err(H.call(p, "ClaimQuest", "t_feed"), "err_not_done") Q.bump(p, "fed", 5)
-	ok(H.call(p, "ClaimQuest", "t_feed")) H.eq(d.coins, 80) H.eq(d.quests.tutorial, 2)
-	err(H.call(p, "ClaimQuest", "t_feed"), "err_not_found") H.eq(d.coins, 80) H.step(2)
+	err(H.call(p, "ClaimQuest", "t_pick"), "err_not_done") Q.bump(p, "picked", 1)
+	ok(H.call(p, "ClaimQuest", "t_pick")) H.eq(d.coins, 60) H.eq(d.quests.tutorial, 2)
+	err(H.call(p, "ClaimQuest", "t_pick"), "err_not_found") H.eq(d.coins, 60) H.step(2)
 	local row = d.quests.daily.list[1]
 	local def for _, q in H.require(Shared.Config.Quests).daily do if q.id == row.id then def = q end end
 	Q.bump(p, def.stat, def.goal)
@@ -344,9 +334,9 @@ H.test("tutorial, daily and achievement rewards are paid exactly once", function
 	local r = {}
 	for i = 1, 3 do H.task.spawn(function() r[i] = H.call(p, "ClaimQuest", row.id) end) end
 	H.eq(d.coins, coins + def.coins) H.eq(r[1].ok, true) err(r[2], "err_claimed") err(r[3], "err_claimed")
-	Q.bump(p, "gathered", 600) H.step(2)
+	Q.bump(p, "picked", 600) H.step(2)
 	local gems = d.gems
-	ok(H.call(p, "ClaimAchievement", "a_gather")) ok(H.call(p, "ClaimAchievement", "a_gather")) err(H.call(p, "ClaimAchievement", "a_gather"), "err_not_done")
+	ok(H.call(p, "ClaimAchievement", "a_pick")) ok(H.call(p, "ClaimAchievement", "a_pick")) err(H.call(p, "ClaimAchievement", "a_pick"), "err_not_done")
 	H.eq(d.gems, gems + 20)
 end)
 H.test("quest picks: deterministic, no PvP for protected players, at most one otherwise", function()
@@ -449,25 +439,26 @@ H.test("trade: any change resets both ready flags and the countdown", function()
 	local s = sent(b, "Trade") s = s[#s].args[1] H.eq(s.myReady, false) H.eq(s.theirReady, false) H.eq(s.locksAt, nil)
 	ok(H.call(a, "TradeReady", true)) ok(H.call(b, "TradeReady", true)) H.step(3) ok(H.call(b, "TradeReady", false)) H.step(10) assert(da.creatures[ua], "un-ready stops it")
 end)
-H.test("trade: only free den Wildlings, never someone else's, never twice", function()
+H.test("trade: only free stored objects, never someone else's, never twice", function()
 	local a, da, b, db, ua, ub = traders()
 	openTrade(a, b)
 	err(H.call(a, "TradeOffer", da.slots["1"], true), "err_trade_item") err(H.call(a, "TradeOffer", ub, true), "err_trade_item") err(H.call(a, "TradeOffer", "ghost", true), "err_trade_item")
 	da.creatures[ua].locked = true err(H.call(a, "TradeOffer", ua, true), "err_trade_item") da.creatures[ua].locked = false
 	da.away[ua] = H.epoch * 2 err(H.call(a, "TradeOffer", ua, true), "err_trade_item") da.away[ua] = nil
+	H.step(1) da.creatures[ua].echo = true err(H.call(a, "TradeOffer", ua, true), "err_trade_item") da.creatures[ua].echo = false
 	H.step(3)
 	ok(H.call(a, "TradeOffer", ua, true)) err(H.call(a, "TradeOffer", ua, true), "err_bad_request")
 	for _ = 1, 5 do H.step(1) ok(H.call(a, "TradeOffer", creature(da), true)) end
 	err(H.call(a, "TradeOffer", creature(da), true), "err_trade_max")
 	conserved(da, db, 10)
 end)
-H.test("trade: offered Wildling that changes during the countdown aborts everything", function()
+H.test("trade: offered object that changes during the countdown aborts everything", function()
 	for _, change in { "slot", "gone", "locked", "full" } do
 		local a, da, b, db, ua, ub = traders()
 		openTrade(a, b) ok(H.call(a, "TradeOffer", ua, true)) ok(H.call(a, "TradeOffer", creature(da), true)) ok(H.call(b, "TradeOffer", ub, true)) ok(H.call(a, "TradeReady", true)) ok(H.call(b, "TradeReady", true)) H.step(2)
 		local n = 5
 		if change == "slot" then da.slots["2"] = ua elseif change == "gone" then da.creatures[ua] = nil n = 4 elseif change == "locked" then da.creatures[ua].locked = true
-		else for _ = 1, 23 do creature(db) end n = 28 end
+		else for _ = 1, 11 do creature(db) end n = 16 end
 		H.step(6)
 		assert(db.creatures[ub] and not db.creatures[ua], change) conserved(da, db, n)
 		H.eq(sent(b, "Trade")[#sent(b, "Trade")].args[1], nil)
@@ -492,7 +483,7 @@ local function readyTrade()
 	H.step(4.9)
 	return a, b, ua, ub, da.slots["1"], db.slots["1"]
 end
--- New server on the same DataStores, without any shutdown. Every Wildling must exist exactly once.
+-- New server on the same DataStores, without any shutdown. Every object must exist exactly once.
 local function recovered(ua, ub, sa, sb, msg)
 	local swapped
 	for round = 1, 2 do -- the second crash comes right after the recovery, before anything else is saved
@@ -511,7 +502,7 @@ local function recovered(ua, ub, sa, sb, msg)
 	end
 	return swapped
 end
-H.test("trade journal: a crash at any moment conserves every Wildling", function()
+H.test("trade journal: a crash at any moment conserves every object", function()
 	local seen = {}
 	for step = 0, 40 do
 		local _, _, ua, ub, sa, sb = readyTrade()
@@ -523,7 +514,7 @@ H.test("trade journal: a crash at any moment conserves every Wildling", function
 	end
 	assert(seen["true"] and seen["false"], "both outcomes were reached")
 end)
-H.test("trade journal: every DataStore call failing, once or for good, conserves every Wildling", function()
+H.test("trade journal: every DataStore call failing, once or for good, conserves every object", function()
 	for call = 1, 7 do
 		for _, mode in { "once", "forGood", "writtenButTimedOut", "writtenThenDown" } do
 			local _, _, ua, ub, sa, sb = readyTrade()
@@ -577,16 +568,16 @@ H.test("trade journal: an unclear commit is asked again before anyone moves on",
 	H.step(10) assert(P.get(a).creatures[ub], "swapped while playing") P.save(a)
 	H.eq(recovered(ua, ub, sa, sb, "unclear"), true)
 end)
-H.test("trade journal: offered Wildlings are frozen while committing, the rest is not", function()
+H.test("trade journal: offered objects are frozen while committing, the rest is not", function()
 	local a, b, ua, ub = readyTrade()
 	local D, touched = H.require(Server.Dispatcher), {}
-	D.register("Release", function(_, _, uid) table.insert(touched, uid) return true end)
+	D.register("Sell", function(_, _, uid) table.insert(touched, uid) return true end)
 	H.dataDelay = 1
 	H.step(0.5)
-	err(H.call(a, "Release", ua), "err_trade_frozen") ok(H.call(a, "Release", "other")) H.eq(#touched, 1)
+	err(H.call(a, "Sell", ua), "err_trade_frozen") ok(H.call(a, "Sell", "other")) H.eq(#touched, 1)
 	err(H.call(b, "TradeCancel"), "err_busy") err(H.call(b, "TradeOffer", "x", false), "err_busy") err(H.call(b, "TradeReady", false), "err_busy")
 	H.step(8) H.dataDelay = 0
-	assert(P.get(a).creatures[ub] and P.get(b).creatures[ua], "swapped") ok(H.call(b, "Release", ua))
+	assert(P.get(a).creatures[ub] and P.get(b).creatures[ua], "swapped") ok(H.call(b, "Sell", ua))
 	H.eq(count(H.stores.Trades_v1), 0, "record cleaned up") H.eq(#saved(1).data.pending, 0)
 end)
 H.test("trade journal: an unreadable trade blocks the load instead of guessing", function()
@@ -616,34 +607,32 @@ local PRODUCT = H.roblox.Enum.ProductPurchaseDecision
 local function receipts()
 	boot()
 	local C = H.require(Shared.Config.Products)
-	C.productByKey.basket_small.robloxId, C.productByKey.fireworks.robloxId, C.passByKey.vip.robloxId = 111, 222, 333
+	C.productByKey.fireworks.robloxId, C.passByKey.vip.robloxId = 222, 333
 	local p, d = join(1)
 	return p, d, function(id, purchase, user)
-		return H.asServer(H.game:GetService("MarketplaceService").ProcessReceipt, { PlayerId = user or 1, ProductId = id, PurchaseId = purchase, CurrencySpent = 25 })
+		return H.asServer(H.game:GetService("MarketplaceService").ProcessReceipt, { PlayerId = user or 1, ProductId = id, PurchaseId = purchase, CurrencySpent = 15 })
 	end
 end
-H.test("receipts: granted once, over capacity, and remembered across servers", function()
-	local p, d, buy = receipts()
-	H.eq(P.addItem(p, "berry", 52), 52)
-	H.eq(buy(111, "r1"), PRODUCT.PurchaseGranted) H.eq(d.items.berry, 100) H.eq(d.items.glowcap, 15) H.eq(saved(1).data.items.berry, 100)
-	H.eq(buy(111, "r1"), PRODUCT.PurchaseGranted) H.eq(d.items.berry, 100)
-	H.eq(buy(0, "r2"), PRODUCT.NotProcessedYet) H.eq(buy(999, "r3"), PRODUCT.NotProcessedYet) H.eq(buy(111, "r4", 77), PRODUCT.NotProcessedYet)
-	H.eq(buy(222, "r5"), PRODUCT.PurchaseGranted) H.eq(#sent(p, "Fx", "Fireworks"), 1)
+H.test("receipts: granted once and remembered across servers", function()
+	local p, _, buy = receipts()
+	H.eq(buy(222, "r1"), PRODUCT.PurchaseGranted) H.eq(#sent(p, "Fx", "Fireworks"), 1) H.eq(saved(1).data.purchases[1], "r1")
+	H.eq(buy(222, "r1"), PRODUCT.PurchaseGranted) H.eq(#sent(p, "Fx", "Fireworks"), 1)
+	H.eq(buy(0, "r2"), PRODUCT.NotProcessedYet) H.eq(buy(999, "r3"), PRODUCT.NotProcessedYet) H.eq(buy(222, "r4", 77), PRODUCT.NotProcessedYet)
 	H.removePlayer(p) H.step(2)
-	local _, d2 = join(1)
-	H.eq(buy(111, "r1"), PRODUCT.PurchaseGranted) H.eq(d2.items.berry, 100)
+	local again = join(1)
+	H.eq(buy(222, "r1"), PRODUCT.PurchaseGranted) H.eq(#sent(again, "Fx", "Fireworks"), 0)
 end)
 H.test("receipts: a failed save is not acknowledged and the retry does not double the grant", function()
-	local _, d, buy = receipts()
+	local p, d, buy = receipts()
 	H.dataFail = function() return true end
-	H.eq(buy(111, "r1"), PRODUCT.NotProcessedYet) H.eq(saved(1).data, nil)
+	H.eq(buy(222, "r1"), PRODUCT.NotProcessedYet) H.eq(saved(1).data, nil)
 	H.dataFail = nil
-	H.eq(buy(111, "r1"), PRODUCT.PurchaseGranted) H.eq(d.items.berry, 48) H.eq(saved(1).data.items.berry, 48)
+	H.eq(buy(222, "r1"), PRODUCT.PurchaseGranted) H.eq(#sent(p, "Fx", "Fireworks"), 1)
 	H.dataDelay = 3
-	local q, answer = H.addPlayer(2), nil
-	H.task.spawn(function() answer = buy(111, "early", 2) end)
+	local answer H.addPlayer(2)
+	H.task.spawn(function() answer = buy(222, "early", 2) end)
 	H.step(10) H.dataDelay = 0
-	H.eq(answer, PRODUCT.PurchaseGranted, "receipt that arrives while loading") H.eq(P.get(q).items.berry, 48)
+	H.eq(answer, PRODUCT.PurchaseGranted, "receipt that arrives while loading")
 	for i = 1, 150 do buy(222, "f" .. i) end
 	H.eq(#d.purchases, 100) H.eq(d.purchases[100], "f150")
 end)
@@ -652,7 +641,7 @@ H.test("passes come from Roblox, not from the prompt", function()
 	local prompt = H.signal(H.game:GetService("MarketplaceService"), "PromptGamePassPurchaseFinished")
 	prompt:Fire(p, 333, true) H.step(80) H.eq(d.passes.vip, nil)
 	prompt:Fire(p, 333, true) H.step(1) H.ownedPasses[1] = { [333] = true } H.step(10)
-	H.eq(d.passes.vip, true) H.eq(p:GetAttribute("Vip"), true) H.eq(P.denCapacity(d), 32)
+	H.eq(d.passes.vip, true) H.eq(p:GetAttribute("Vip"), true) H.eq(P.denCapacity(d), 20)
 	H.removePlayer(p) H.step(1) H.eq(saved(1).data.passes, nil)
 	local q, d2 = join(1) H.eq(d2.passes.vip, true) H.eq(q:GetAttribute("Vip"), true)
 	ok(H.call(q, "EquipCosmetic", "trail_royal", true)) H.ownedPasses = {}
@@ -664,14 +653,14 @@ H.test("boards are written, sorted and cached", function()
 	local a, b = join(1), join(2)
 	P.earn(a, 10, "t") P.earn(b, 500.5, "t") H.step(200)
 	local data = ok(H.call(a, "GetBoards"))
-	H.eq(data.coins[1].name, "P2") H.eq(data.coins[1].value, 500) H.eq(data.coins[2].value, 10) H.eq(#data.defended, 0)
+	H.eq(data.coins[1].name, "P2") H.eq(data.coins[1].value, 500) H.eq(data.coins[2].value, 10) H.eq(#data.defended, 0) H.eq(data.plot[1].value, 600) H.eq(data.best[1].value, 600)
 	H.dataFail = function() return true end H.step(200) H.eq(ok(H.call(a, "GetBoards")).coins[1].value, 500)
 end)
 H.test("analytics: funnel once, economy aggregated", function()
 	boot()
 	local p = join(1)
 	local Q = H.require(Server.Services.QuestsService)
-	for _ = 1, 3 do Q.bump(p, "fed") P.earn(p, 5, "sell") end
+	for _ = 1, 3 do Q.bump(p, "picked") P.earn(p, 5, "sell") end
 	H.step(61) H.removePlayer(p) H.step(1)
 	local n, eco = 0, 0
 	for _, row in H.analytics do

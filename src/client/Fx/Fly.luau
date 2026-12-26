@@ -1,16 +1,14 @@
 --!strict
--- Rewards that travel: gathered items arc into the player, coins fly from the world to the HUD counter.
+-- Things that travel: coins fly from the world to the HUD counter, snowballs to the boss.
 local Players = game:GetService("Players")
-local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local Items = require(ReplicatedStorage.Shared.Config.Items)
 local Anim = require(script.Parent.Anim)
 local Emit = require(script.Parent.Emit)
 local Quality = require(script.Parent.Quality)
 local Where = require(script.Parent.Where)
 
 local Fly = {}
-local MAX_ITEMS, COINS = 6, { 5, 9, 13 }
-local GOLD, GOLD_EDGE = Color3.fromRGB(255, 208, 62), Color3.fromRGB(196, 112, 20)
+local COINS = { 5, 9, 13 }
+local GOLD, GOLD_EDGE, SNOW = Color3.fromRGB(255, 208, 62), Color3.fromRGB(196, 112, 20), Color3.fromRGB(236, 248, 255)
 local freeParts: { Part }, freeCoins: { Frame } = {}, {}
 local gui: ScreenGui?
 local rng = Random.new()
@@ -25,54 +23,14 @@ local function takePart(): Part
 	return p :: Part
 end
 
--- items = { [id] = n }. The amounts were already granted by the server; this only shows them.
-function Fly.items(from: Vector3, items: { [string]: number }, landed: (() -> ())?)
-	local list = {}
-	for id, n in items do
-		for _ = 1, math.min(n, 3) do
-			table.insert(list, id)
-		end
-	end
-	for i = 1, math.min(#list, MAX_ITEMS) do
-		local item = Items.byId[list[i]]
-		if not item then
-			continue
-		end
-		task.delay((i - 1) * 0.06, function()
-			local p = takePart()
-			local food = item.kind == "food"
-			p.Shape = if food then Enum.PartType.Ball else Enum.PartType.Block
-			p.Material = if food then Enum.Material.SmoothPlastic else Enum.Material.Neon
-			p.Color, p.Parent = item.color, Emit.root()
-			local start = from + rng:NextUnitVector() * 1.5
-			local top = start + Vector3.new(rng:NextNumber(-4, 4), rng:NextNumber(5, 8), rng:NextNumber(-4, 4))
-			local spin = rng:NextNumber(-9, 9)
-			Anim.run(0.55, function(u)
-				local root = Where.root()
-				local goal = if root then root.Position else from
-				local e = u * u * (3 - 2 * u)
-				local at = start:Lerp(top, e):Lerp(top:Lerp(goal, e), e)
-				p.Size = Vector3.one * (1.15 * math.min(1, u * 6) * (1 - math.max(0, u - 0.75) * 3))
-				p.CFrame = CFrame.new(at) * CFrame.Angles(u * spin, u * spin * 0.7, 0)
-			end, function()
-				p.Parent = nil
-				table.insert(freeParts, p)
-				if i == 1 and landed then
-					landed()
-				end
-			end)
-		end)
-	end
-end
-
--- One piece of food lobbed at the boss.
-function Fly.throw(to: Vector3, color: Color3)
+-- A snowball for the boss.
+function Fly.throw(to: Vector3)
 	local from = Where.position()
 	if not from then
 		return
 	end
 	local p = takePart()
-	p.Shape, p.Material, p.Color, p.Parent = Enum.PartType.Ball, Enum.Material.SmoothPlastic, color, Emit.root()
+	p.Shape, p.Material, p.Color, p.Parent = Enum.PartType.Ball, Enum.Material.SmoothPlastic, SNOW, Emit.root()
 	p.Size = Vector3.one * 1.6
 	Anim.run(0.4, function(u)
 		p.CFrame = CFrame.new(from:Lerp(to, u) + Vector3.new(0, math.sin(u * math.pi) * 7, 0)) * CFrame.Angles(u * 9, u * 5, 0)

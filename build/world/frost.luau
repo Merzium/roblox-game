@@ -160,8 +160,8 @@ return function(map)
 	part(sm, "Scarf", 1.6, 3.6, 0.6, sc * CFrame.new(2, 5, -3.6), C.red, DECO)
 
 	local taken = { { O.X, O.Z, 34 }, { O.X, O.Z + 150, 46 }, { O.X, O.Z - 130, 74 }, { O.X, O.Z - 160, 60 }, { O.X + RUNE_AT[1], O.Z + RUNE_AT[2], 24 }, { lx, lz, 70 }, { O.X + 27, O.Z + 84, 18 } }
-	Common.nodesAlong(m, "frost", land, O, { WEST, EAST, SPINE }, { "frostplumTree", "iceGeode", "frostplumTree" }, 26, 13, r, taken, function(x, z) return Common.dist(RIVER, x, z) > 18 and math.abs(z) < 134 end, 17)
-	for _, q in { { -11, -146 }, { 11, -152 }, { -11, -163 } } do Common.node(m, "frost", "iceGeode", O.X + q[1], 0.36, O.Z + q[2], r) end
+	Common.plantsAlong(m, land, O, { WEST, EAST, SPINE }, { "frostplumTree", "iceGeode", "frostplumTree" }, 10, 13, r, taken, function(x, z) return Common.dist(RIVER, x, z) > 18 and math.abs(z) < 134 end)
+	for _, q in { { -11, -146 }, { 11, -152 }, { -11, -163 } } do Common.plant(m, "iceGeode", O.X + q[1], 0.36, O.Z + q[2], r) end
 	Common.rune(m, "frost", at(O.X + RUNE_AT[1], 0, O.Z + RUNE_AT[2], 60), C.cyan)
 	N.crystals(m, O.X + RUNE_AT[1] - 8, 0, O.Z + RUNE_AT[2] + 5, r, { h = 11, colors = ICES, base = ROCK[1], n = 4 })
 
@@ -180,6 +180,6 @@ return function(map)
 	Common.scatter(land, O, 200, 10, 11, r, dry, function(x, y, z) N.rock(d, x, y, z, r, { tones = ROCK, moss = SNOW3, s = r.f(5, 10) }) end, taken)
 	Common.scatter(land, O, 200, 11, 8, r, dry, function(x, y, z) part(d, "Drift", r.f(5, 9), r.f(0.8, 1.6), r.f(4, 7), at(x, y + 0.4, z, r.yaw()), SNOW3, { pat = "S", deco = true }) end, taken)
 	Common.scatter(land, O, 200, 8, 8, r, dry, function(x, y, z) N.bush(d, x, y, z, r, { color = SNOW2, color2 = SNOW3, s = 4 }) end, taken)
-	Common.eggSpots(m, land, O, 312, taken, function(x, z) return trail(x, z) > 4 and Common.dist(RIVER, x, z) > 16 end)
+	Common.areaSpots(m, land, O, 312, taken, function(x, z) return trail(x, z) > 4 and Common.dist(RIVER, x, z) > 16 end)
 	return land
 end

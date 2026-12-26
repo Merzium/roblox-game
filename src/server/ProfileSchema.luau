@@ -9,26 +9,20 @@ local Config = Shared.Config
 local Achievements = require(Config.Achievements)
 local Balance = require(Config.Balance)
 local Cosmetics = require(Config.Cosmetics)
-local Forms = require(Config.Forms)
-local Growth = require(Shared.Logic.Growth)
-local Items = require(Config.Items)
+local Economy = require(Shared.Logic.Economy)
 local Mutations = require(Config.Mutations)
 local Quests = require(Config.Quests)
 local Species = require(Config.Species)
 local Upgrades = require(Config.Upgrades)
 local World = require(Config.World)
 
-export type Seed = { uid: string, species: string, stats: Growth.Stats, wild: boolean }
 export type QuestRow = { id: string, base: number, claimed: boolean }
 export type Profile = {
 	version: number,
 	coins: number,
 	gems: number,
 	pot: number,
-	items: { [string]: number },
-	gifted: { [string]: number }, -- how many of `items` were bought with Robux: usable, never sellable
-	seeds: { [string]: Seed },
-	creatures: { [string]: Growth.Creature },
+	creatures: { [string]: Economy.Object },
 	slots: { [string]: string },
 	away: { [string]: number },
 	upgrades: { [string]: number },
@@ -51,11 +45,10 @@ export type Profile = {
 local Schema = {
 	VERSION = 1,
 	MAX_COINS = 1e15, -- keeps whole coins exact in a double
-	MAX_ITEMS = 1e6,
 	PURCHASE_LOG = 100,
 	STATS = {
-		"fed", "collected", "planted", "gathered", "adults", "evolved", "stageUps", "discovered", "stealAttempts", "stolen",
-		"defended", "kudosGiven", "kudosReceived", "eventPoints", "runes", "lifetimeCoins", "playtime", "trades",
+		"picked", "placed", "collected", "leveled", "expanded", "rares", "discovered", "stealAttempts", "stolen", "snatched",
+		"defended", "kudosGiven", "kudosReceived", "eventPoints", "runes", "rebirths", "lifetimeCoins", "playtime", "trades",
 	},
 	-- key -> { default, allowed values }
 	SETTINGS = {
@@ -92,23 +85,16 @@ end
 local function isUid(k: any, row: any): boolean
 	return type(k) == "string" and #k >= 1 and #k <= 40 and type(row) == "table" and Species.byId[row.species] ~= nil
 end
-local function stats3(v: any): Growth.Stats
-	local s, base = tbl(v), Balance.STAT_BASE
-	return { vigor = int(s.vigor, base, 1, 10), heart = int(s.heart, base, 1, 10), guile = int(s.guile, base, 1, 10) }
-end
 
-function Schema.creature(uid: string, raw: any): Growth.Creature
-	local c = Growth.new(uid, raw.species, stats3(raw.stats), if Mutations.byId[raw.mutation] then raw.mutation else "none")
-	c.stage = int(raw.stage, 1, 1, 4)
-	c.growth = if c.stage < 3 then num(raw.growth, 0, 0, Growth.needed(c.species, c.stage) :: number) else 0
-	for _, e in Forms.elements do
-		c.diet[e] = num(tbl(raw.diet)[e], 0, 0, 1e9)
-	end
-	if c.stage == 4 then
-		c.form = if Forms.byId[raw.form] and raw.form ~= "base" then raw.form else "prime"
-	end
-	c.locked = raw.locked == true
-	return c
+function Schema.creature(uid: string, raw: any): Economy.Object
+	return {
+		uid = uid,
+		species = raw.species,
+		level = int(raw.level, 1, 1, Balance.LEVEL_MAX),
+		mutation = if Mutations.byId[raw.mutation] then raw.mutation else "none",
+		locked = raw.locked == true,
+		echo = raw.echo == true,
+	}
 end
 
 local function questRows(raw: any, defs: { any }): { QuestRow }
@@ -146,10 +132,7 @@ end
 
 local function codexKey(k: string): boolean
 	local a, b = string.match(k, "^(%w+):(%w+)$")
-	if a == "mutation" then
-		return Mutations.byId[b :: string] ~= nil
-	end
-	return a ~= nil and Species.byId[a] ~= nil and Forms.byId[b :: string] ~= nil
+	return a ~= nil and Species.byId[a] ~= nil and Mutations.byId[b :: string] ~= nil
 end
 
 function Schema.sanitize(input: any): Profile
@@ -159,9 +142,6 @@ function Schema.sanitize(input: any): Profile
 		coins = num(raw.coins, 0, 0, Schema.MAX_COINS),
 		gems = int(raw.gems, 0, 0, Schema.MAX_COINS),
 		pot = num(raw.pot, 0, 0, Schema.MAX_COINS),
-		items = {},
-		gifted = {},
-		seeds = {},
 		creatures = {},
 		slots = {},
 		away = {},
@@ -192,32 +172,9 @@ function Schema.sanitize(input: any): Profile
 		pending = {},
 		lastSeen = num(raw.lastSeen, 0, 0, os.time()),
 	}
-	for id, n in tbl(raw.items) do
-		local count = if Items.byId[id] then int(n, 0, 0, Schema.MAX_ITEMS) else 0
-		if count > 0 then
-			p.items[id] = count
-		end
-		local gifted = int(tbl(raw.gifted)[id], 0, 0, count)
-		if gifted > 0 then
-			p.gifted[id] = gifted
-		end
-	end
-	for uid, s in tbl(raw.seeds) do
-		if isUid(uid, s) then
-			p.seeds[uid] = { uid = uid, species = s.species, stats = stats3(s.stats), wild = s.wild == true }
-		end
-	end
 	for uid, c in tbl(raw.creatures) do
 		if isUid(uid, c) then
 			p.creatures[uid] = Schema.creature(uid, c)
-		end
-	end
-	local placed: { [string]: boolean } = {}
-	for i = 1, Upgrades.byId.slots.value + Upgrades.byId.slots.max do
-		local uid = tbl(raw.slots)[tostring(i)]
-		if type(uid) == "string" and p.creatures[uid] and not placed[uid] then
-			placed[uid] = true
-			p.slots[tostring(i)] = uid
 		end
 	end
 	for uid, at in tbl(raw.away) do
@@ -229,12 +186,20 @@ function Schema.sanitize(input: any): Profile
 		p.upgrades[u.id] = int(tbl(raw.upgrades)[u.id], 0, 0, u.max)
 	end
 	for id, b in World.Biomes do
-		if b.cost == 0 and not b.runes then
+		if b.cost == 0 and not b.rebirths then
 			p.biomes[id] = true
 		end
 	end
 	for _, id in Schema.STATS do
 		p.stats[id] = num(tbl(raw.stats)[id], 0, 0, Schema.MAX_COINS)
+	end
+	local placed: { [string]: boolean } = {}
+	for i = 1, Economy.SLOTS do
+		local uid = tbl(raw.slots)[tostring(i)]
+		if type(uid) == "string" and p.creatures[uid] and not placed[uid] and Economy.slotOpen(i, p.upgrades.land, p.stats.rebirths) then
+			placed[uid] = true
+			p.slots[tostring(i)] = uid
+		end
 	end
 	for _, a in Achievements do
 		p.achievements[a.id] = int(tbl(raw.achievements)[a.id], 0, 0, #a.tiers)
@@ -259,12 +224,12 @@ end
 
 function Schema.new(): Profile
 	local uid = HttpService:GenerateGUID(false)
-	local base = Balance.STAT_BASE
 	return Schema.sanitize({
 		coins = Balance.START_COINS,
-		items = Balance.START_ITEMS,
-		creatures = { [uid] = { species = Balance.STARTER_SPECIES, stage = 1, stats = { vigor = base, heart = base, guile = base } } },
+		creatures = { [uid] = { species = Balance.STARTER_SPECIES } },
 		slots = { ["1"] = uid },
+		codex = { [Balance.STARTER_SPECIES .. ":none"] = true },
+		stats = { discovered = 1 },
 	})
 end
 

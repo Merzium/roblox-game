@@ -127,6 +127,14 @@ local Library: { [string]: { any } } = {
 		{ tex = "star", rate = 7, life = { 0.7, 1.2 }, speed = { 0.4, 1.4 }, spread = 180, size = { 0, 0.9, 1, 0 }, color = { GOLD, "main" }, light = 0.8, bright = 3, spin = { -120, 120 } },
 		{ tex = "smoke", rate = 5, life = { 0.5, 0.9 }, speed = { 0.4, 1 }, spread = 180, size = { 0, 1, 1, 2.2 }, alpha = { 0, 0.6, 1, 1 }, color = { "main" }, light = 0.4, extra = true },
 	},
+	trail_phoenix = {
+		{ tex = "burst", rate = 9, life = { 0.5, 0.9 }, speed = { 0.4, 1.6 }, spread = 180, lift = 3, size = { 0, 0.8, 1, 0.1 }, squash = { 0, 1.2, 1, 0.2 }, color = { "hot", "main" }, light = 1, bright = 3, spin = { -160, 160 } },
+		{ tex = "glow", rate = 5, life = { 0.6, 1 }, speed = { 0.2, 1 }, spread = 180, lift = 2, size = { 0, 1.6, 1, 0 }, alpha = { 0, 0.5, 1, 1 }, color = { "main" }, light = 1, extra = true },
+	},
+	aura_nova = {
+		{ tex = "star", rate = 4, life = { 1, 1.6 }, speed = { 1, 2.4 }, spread = 180, drag = 1, size = { 0, 0, 0.3, 0.9, 1, 0 }, color = { "white", "main" }, light = 1, bright = 4, spin = { -120, 120 } },
+		{ tex = "ring", rate = 0.8, life = { 1.2 }, size = { 0, 1, 1, 8 }, alpha = { 0, 1, 0.3, 0.4, 1, 1 }, color = { "main" }, bright = 3, orient = RING, extra = true },
+	},
 	seed = { { tex = "star", rate = 4, life = { 0.7, 1.2 }, speed = { 0.4, 1.4 }, spread = 180, size = { 0, 0.8, 1, 0 }, color = { GOLD, AMBER }, light = 1, bright = 3 } },
 }
 

@@ -27,9 +27,6 @@ local function guard(what: string, fn: any, ...: any): (boolean, any)
 end
 
 Dispatcher.setup()
-Replicator.derive("capacity", function(_, profile)
-	return Profiles.capacity(profile)
-end)
 Replicator.derive("income", function() -- replaced by the island service
 	return 0
 end)

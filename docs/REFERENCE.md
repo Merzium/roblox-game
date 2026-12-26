@@ -5,8 +5,8 @@ None of these games was played or recorded for this study, so treat pacing claim
 
 | Game | Loop, as the sources describe it | Lesson we take | What we do differently |
 |---|---|---|---|
-| Grow a Garden | Buy seed, plant, sell harvest. Mutations raise value. Crops grow offline. Friends give a boost. No trading, only gifts. [1][2] | Visible growth is the reward; coming back to progress feels good; low urgency | Growth is steered by diet; offline is a capped bonus and nothing can be missed |
-| Steal a Brainrot | Units pay coins/s, base lock of about 30-60 s, thieves walk units home, rebirth resets cash and units. [3] | Theft creates stories; a short, visible shield is easy to understand | The owner never loses the unit; no reset rebirth, the World Tree replaces it |
+| Grow a Garden | Buy seed, plant, sell harvest. Mutations raise value. Crops grow offline. Friends give a boost. No trading, only gifts. [1][2] | Visible growth is the reward; coming back to progress feels good; low urgency | Growth is bought level by level; offline is a capped bonus and nothing can be missed |
+| Steal a Brainrot | Units pay coins/s, base lock of about 30-60 s, thieves walk units home, rebirth resets cash and units. [3] | Theft creates stories; a short, visible shield is easy to understand | The owner never loses the unit; rebirth resets coins and levels but keeps every object |
 | Steal An Egg | Grab an egg, outrun a guardian, hatch it in your pen; speed gates biomes. [4] | The carry home is the tension; one stat gating zones reads clearly | Tension is between players and only on their islands; biomes open with coins + discoveries |
 | Chop a Tree and Grow an Egg | Chop in the deepest zone your strength allows, feed the fruit to an egg, hatch, earn while offline. [5] | Gather -> feed -> creature is a clean, satisfying chain | Food type matters, not only amount |
 | Bee Swarm Simulator | Fields open with hive size; quests guide the mid game; bees differ by colour, ability and field. [6] | Collection size as a key; passive abilities that make a team | Discoveries open biomes; five passive abilities stack to a cap |

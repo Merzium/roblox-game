@@ -1,6 +1,6 @@
 --!strict
 -- The walls between the areas of a biome. They exist only for the player who has not opened them; the server refuses
--- eggs, plants and runes behind them anyway. A sign with the price follows the player along the wall.
+-- objects and runes behind them anyway. A sign with the price follows the player along the wall.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage.Shared
 local Format = require(Shared.Format)

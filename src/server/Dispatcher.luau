@@ -31,7 +31,7 @@ local CHECK: { [string]: (any) -> boolean } = {
 	key = text(1, 24),
 	word = text(0, 16),
 	count = integer(1, 999),
-	slot = integer(1, 12),
+	slot = integer(1, 24),
 	bool = function(v)
 		return type(v) == "boolean"
 	end,

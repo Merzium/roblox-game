@@ -16,9 +16,9 @@ local Remote = require(Client.Remote)
 local Tagged = require(Client.Fx.Tagged)
 local Where = require(Client.Fx.Where)
 local Config = ReplicatedStorage.Shared.Config
-local Forms = require(Config.Forms)
 local Mutations = require(Config.Mutations)
 local World = require(Config.World)
+local Economy = require(ReplicatedStorage.Shared.Logic.Economy)
 
 local FxController = {}
 local handlers: { [string]: (any) -> () } = {}
@@ -27,12 +27,9 @@ local HIT = 1 -- seconds from an evolution's start to its flash; CreatureControl
 local VIEW = 260
 local rgb = Color3.fromRGB
 local GOLD, GREEN, RED, PINK, WHITE = rgb(255, 214, 82), rgb(126, 232, 96), rgb(255, 72, 84), rgb(255, 146, 200), Color3.new(1, 1, 1)
-local STAGE_COLOR = { rgb(190, 240, 120), rgb(150, 232, 110), rgb(255, 224, 110), GOLD }
 local BIOME = { forest = GREEN, desert = rgb(255, 178, 74), frost = rgb(118, 208, 255), arena = rgb(186, 104, 255), secret = rgb(92, 255, 232) }
-local PRISM = { rgb(255, 110, 130), rgb(255, 206, 84), rgb(110, 230, 130), rgb(96, 190, 255), rgb(200, 120, 255) }
 local FIREWORKS = { RED, GOLD, GREEN, rgb(96, 190, 255), rgb(200, 120, 255), PINK }
 local rng = Random.new()
-local evolvedAt = -10
 
 local function slotCFrame(p: any): CFrame?
 	local slot = Where.piece(Where.island(p.island), `Slots/Slot{p.slot}`)
@@ -51,11 +48,25 @@ local function me(): CFrame
 	return if root then CFrame.new(root.Position) else CFrame.identity
 end
 
-function handlers.StageUp(p)
+-- Colour of what stands on a pedestal: its variant, or its rarity.
+local function colorOf(species: any, mutation: any): Color3
+	local variant = Mutations.byId[mutation]
+	if variant and variant.id ~= "none" then
+		return variant.color
+	end
+	return if species and species ~= "" then Economy.rarityOf(species).color else GOLD
+end
+local function slotColor(p: any): Color3
+	local slot = Where.piece(Where.island(p.island), `Slots/Slot{p.slot}`)
+	return if slot then colorOf(slot:GetAttribute("Species"), slot:GetAttribute("Mutation")) else GOLD
+end
+
+function handlers.Placed(p)
 	local at = slotCFrame(p)
 	if at and visible(at) then
-		Emit.play("stage", at * CFrame.new(0, 1.2, 0), { color = STAGE_COLOR[p.stage] or GOLD, scale = 0.6 + 0.25 * (p.stage or 1) })
-		Audio.play("grow", { at = at.Position, pitch = 1.1 - 0.08 * (p.stage or 1) })
+		Emit.play("stage", at * CFrame.new(0, 1.2, 0), { color = slotColor(p) })
+		Audio.play("grow", { at = at.Position })
+		Camera.shake(0.5, 0.25, at.Position)
 	end
 end
 
@@ -81,16 +92,9 @@ local function silhouette(island: number, slot: number, color: Color3)
 	end)
 end
 
-function handlers.Evolve(p)
-	local at, form = slotCFrame(p), Forms.byId[p.form]
-	if not at or not visible(at) then
-		return
-	end
-	local color = if form then form.color else GOLD
+-- The last look of an object: a second of gathering energy, then the new body.
+local function transform(p: any, at: CFrame, color: Color3)
 	local own = mine(p)
-	if own then
-		evolvedAt = os.clock()
-	end
 	Creatures.play(p.island, p.slot, "evolve")
 	silhouette(p.island, p.slot, color)
 	Emit.play("evolveCharge", at * CFrame.new(0, 0.3, 0), { color = color })
@@ -106,24 +110,56 @@ function handlers.Evolve(p)
 		end
 		Camera.shake(1.9, 0.6, at.Position)
 		Emit.play("evolveBurst", at * CFrame.new(0, 2.5, 0), { color = color })
-		if p.form == "prismatic" then -- the secret form answers in every colour
-			for i, c in PRISM do
-				task.delay(0.12 * i, function()
-					Emit.play("discover", at * CFrame.Angles(0, i * 1.26, 0) * CFrame.new(0, 3 + i * 0.6, -4), { color = c })
-				end)
-			end
-		end
 	end)
 end
 
-function handlers.Mutation(p)
-	local at, mutation = slotCFrame(p), Mutations.byId[p.mutation]
-	if at and mutation and visible(at) then
-		task.delay(0.7, function() -- after the stage-up it comes with
-			Emit.play("mutation", at * CFrame.new(0, 2, 0), { color = mutation.color })
-			Audio.play("mutation", { at = if mine(p) then nil else at.Position })
-		end)
+function handlers.LevelUp(p)
+	local at = slotCFrame(p)
+	if not at or not visible(at) then
+		return
+	elseif p.evolved and p.stage == 4 then
+		transform(p, at, slotColor(p))
+	elseif p.evolved then
+		Emit.play("mutation", at * CFrame.new(0, 2, 0), { color = slotColor(p) })
+		Audio.play("mutation", { at = if mine(p) then nil else at.Position })
+	elseif mine(p) then
+		Creatures.play(p.island, p.slot, "happy")
+		Emit.play("gather", at * CFrame.new(0, 2, 0), { color = GREEN })
+		Audio.play("grow", { pitch = 1.25, volume = 0.7 })
 	end
+end
+
+function handlers.Expand(p)
+	local land = Where.piece(Where.myIsland(), "Lands/Land" .. tostring(p.land))
+	local at = if land then land:GetPivot() else me()
+	Audio.play("unlock")
+	Emit.play("evolveBurst", CFrame.new(at.Position) * CFrame.new(0, 3, 0), { color = GREEN, scale = 1.6 })
+	Camera.shake(2, 0.9, at.Position)
+end
+
+function handlers.Rebirth(p)
+	local own = mine(p)
+	local center = World.islandCFrame(p.island)
+	if own then
+		Audio.play("discover", { pitch = 0.8 })
+		Camera.widen(8)
+		task.delay(0.8, function()
+			Camera.widen(0)
+			Camera.punch(-10, 0.4)
+		end)
+		Emit.play("unlock", me(), { color = GOLD, follow = Where.root() })
+	end
+	if visible(center) then
+		Emit.play("evolveBurst", center * CFrame.new(0, 8, 0), { color = GOLD, scale = 2.5 })
+		Audio.play("evolve", { at = if own then nil else center.Position })
+	end
+end
+
+function handlers.Snatch(p)
+	local taker = p.by == Players.LocalPlayer.DisplayName
+	Audio.play("steal", { pitch = if taker then 1.1 else 0.7 })
+	Emit.play("steal", me() * CFrame.new(0, 2, 0), { color = if taker then GOLD else RED, follow = Where.root() })
+	Camera.shake(1, 0.3)
 end
 
 function handlers.Collect(p)
@@ -217,12 +253,8 @@ function handlers.QuestDone()
 end
 
 function handlers.Discover(p)
-	-- an evolution usually causes it: let the burst land first
-	local form = Forms.byId[p.form]
-	task.delay(math.max(0, evolvedAt + HIT + 0.5 - os.clock()), function()
-		Audio.play("discover")
-		Emit.play("discover", me() * CFrame.new(0, 3, 0), { color = if form and form.id ~= "base" then form.color else GOLD, follow = Where.root() })
-	end)
+	Audio.play("discover")
+	Emit.play("discover", me() * CFrame.new(0, 3, 0), { color = colorOf(p.species, p.mutation), follow = Where.root() })
 end
 
 function handlers.EventHit(p)
@@ -237,15 +269,6 @@ function handlers.Kudos()
 	if at and visible(CFrame.new(at)) then
 		Emit.play("kudos", CFrame.new(at + Vector3.new(0, 3, 0)), { color = PINK })
 	end
-end
-
--- What a node looks and sounds like when it is picked. Called by InteractionController.
-function FxController.gathered(position: Vector3, items: { [string]: number }, color: Color3)
-	Emit.play("gather", CFrame.new(position), { color = color })
-	Audio.play("gather", { at = position })
-	Fly.items(position, items, function()
-		Audio.play("coin", { pitch = 0.7, volume = 0.5 })
-	end)
 end
 
 function FxController.start()

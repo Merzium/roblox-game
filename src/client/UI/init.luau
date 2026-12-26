@@ -1,8 +1,8 @@
 --!strict
 -- The whole interface. Main.client calls UI.start(); other controllers use:
---   UI.open(panel, args?)   nest {slot}, bag, codex, quests, shop, market, cosmetics, robux, upgrades,
---                           map, players, boards, trade, altar, settings
---   UI.close()  UI.isOpen()  UI.toast(kind, text)  UI.egg(species)  UI.clicked (signal: a button was pressed)
+--   UI.open(panel, args?)   nest {slot} (one pedestal), bag, codex, quests, shop, cosmetics, robux, upgrades,
+--                           map, players, boards, trade, rebirth, settings
+--   UI.close()  UI.isOpen()  UI.toast(kind, text)  UI.found(species, mutation)  UI.clicked (signal: a button was pressed)
 local GuiService = game:GetService("GuiService")
 local LocalizationService = game:GetService("LocalizationService")
 local Players = game:GetService("Players")
@@ -28,8 +28,7 @@ local UI = { clicked = Kit.clicked.Event }
 local root: Frame
 -- Names other systems may use -> panel module and tab.
 local ALIAS: { [string]: { string } } = {
-	market = { "shop", "sell" }, cosmetics = { "shop", "cosmetics" }, robux = { "shop", "robux" },
-	inventory = { "bag" }, players = { "map", "players" },
+	cosmetics = { "shop", "cosmetics" }, robux = { "shop", "robux" }, players = { "map", "players" },
 }
 local open: { id: string, tab: string, args: { [string]: any }, window: any, maid: Kit.Maid }? = nil
 
@@ -111,8 +110,8 @@ function UI.toast(kind: string, text: string)
 	Toasts.show(kind, Locale.t(text)) -- plain text passes through, a Locale key is translated
 end
 
-function UI.egg(species: string)
-	Dialogs.egg(species)
+function UI.found(species: string, mutation: string)
+	Dialogs.found(species, mutation)
 end
 
 -- "auto" follows the Roblox language of the account.
@@ -172,7 +171,7 @@ function UI.start()
 	end)
 	Remote.on("Fx", function(name: string, payload: { [string]: any })
 		if name == "Discover" then
-			Dialogs.reward({ title = "ui_discovered", species = payload.species, form = payload.form })
+			Toasts.show("rare", Locale.t("ui_discovered", { species = "species_" .. payload.species, gems = payload.gems }))
 		end
 	end)
 	-- the server opens and closes trades

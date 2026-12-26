@@ -13,7 +13,7 @@ local ORDER: { any } = {
 	Client:WaitForChild("Fx"):WaitForChild("Lang"),
 	Client:WaitForChild("UI"),
 }
-for _, name in { "Audio", "Creature", "Event", "Egg", "Fx", "Ambient", "Interaction", "Carry", "Guide" } do
+for _, name in { "Audio", "Creature", "Drop", "Event", "Fx", "Ambient", "Interaction", "Carry", "Guide" } do
 	table.insert(ORDER, Client:WaitForChild("Controllers"):WaitForChild(name .. "Controller"))
 end
 

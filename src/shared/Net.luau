@@ -2,33 +2,33 @@
 -- The whole client <-> server surface. Every request is a RemoteFunction validated by the server
 -- Dispatcher against `args` (type names below) and throttled to `rate` calls per second.
 -- Reply is always { ok: boolean, err: string?, data: any? }; err is a Locale key.
---   uid: string <= 40 chars | id: string <= 32 | count: integer 1..999 | slot: integer 1..12
+--   uid: string <= 40 chars | id: string <= 32 | count: integer 1..999 | slot: integer 1..24
 --   player: Player in this server | bool | word: string <= 16 | key: string <= 24
 export type Action = { args: { string }, rate: number }
 
 local actions: { [string]: Action } = {
-	-- island + Wildlings
-	Plant = { args = { "uid", "slot" }, rate = 4 }, -- seed uid -> nest
-	Place = { args = { "uid", "slot" }, rate = 4 }, -- den Wildling -> nest
-	Store = { args = { "slot" }, rate = 4 }, -- nest -> den
-	Feed = { args = { "slot", "id", "count" }, rate = 8 },
-	Evolve = { args = { "slot" }, rate = 2 },
-	Release = { args = { "uid" }, rate = 4 }, -- den Wildling -> coins
+	-- the shared map
+	PickUp = { args = { "id" }, rate = 6 }, -- name of an object in ReplicatedStorage.Drops
+	PlaceCarried = { args = { "slot" }, rate = 6 }, -- best carried object -> pedestal (a taken one is swapped)
+	StoreCarried = { args = {}, rate = 2 }, -- everything carried -> free pedestals, then storage
+	SnatchBegin = { args = { "player" }, rate = 3 }, -- take a found object from whoever carries it...
+	Snatch = { args = { "player" }, rate = 3 }, -- ...after staying close for Balance.SNATCH_SECONDS
+	-- plot
+	Place = { args = { "uid", "slot" }, rate = 4 }, -- storage -> pedestal
+	Store = { args = { "slot" }, rate = 4 }, -- pedestal -> storage
+	LevelUp = { args = { "uid", "count" }, rate = 8 }, -- up to `count` levels, as many as the coins allow
+	Sell = { args = { "uid" }, rate = 6 }, -- stored object -> coins
 	SetLocked = { args = { "uid", "bool" }, rate = 4 },
 	Collect = { args = {}, rate = 3 },
 	BuyUpgrade = { args = { "id" }, rate = 5 },
+	Rebirth = { args = {}, rate = 1 },
 	RaiseShield = { args = {}, rate = 1 },
 	-- world
-	Gather = { args = { "id" }, rate = 6 }, -- node id (attribute NodeId)
 	Travel = { args = { "id" }, rate = 1 }, -- lobby | home | biome id
-	PickEgg = { args = { "id" }, rate = 6 }, -- key of the "eggs" state
 	UnlockBiome = { args = { "id" }, rate = 1 }, -- biome or area id
 	TouchRune = { args = { "id" }, rate = 2 },
-	Craft = { args = { "id" }, rate = 1 }, -- species id at the altar
 	EventAction = { args = { "id" }, rate = 6 }, -- target id of the running event
 	-- shop
-	SellEgg = { args = { "uid" }, rate = 5 },
-	SellItem = { args = { "id", "count" }, rate = 5 },
 	BuyCosmetic = { args = { "id" }, rate = 2 },
 	EquipCosmetic = { args = { "id", "bool" }, rate = 4 },
 	PlaceDecor = { args = { "slot", "id" }, rate = 4 }, -- decor spot 1..6, "" clears
@@ -45,7 +45,7 @@ local actions: { [string]: Action } = {
 	GiveKudos = { args = { "player" }, rate = 1 },
 	TradeRequest = { args = { "player" }, rate = 1 },
 	TradeRespond = { args = { "player", "bool" }, rate = 2 },
-	TradeOffer = { args = { "uid", "bool" }, rate = 6 }, -- add / remove a den Wildling
+	TradeOffer = { args = { "uid", "bool" }, rate = 6 }, -- add / remove a stored object
 	TradeReady = { args = { "bool" }, rate = 3 },
 	TradeCancel = { args = {}, rate = 2 },
 	SetSetting = { args = { "key", "word" }, rate = 5 },

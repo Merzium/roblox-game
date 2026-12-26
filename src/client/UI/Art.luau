@@ -34,7 +34,7 @@ function Art.island(parent: Instance, scene: Scene, px: number)
 	Icons.new(land, scene.icon, px * 0.5, { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.fromScale(0.5, 0.62), ZIndex = 8 })
 end
 
-local DECOR_ICON = { decor_lantern = "lantern", decor_fountain = "fountain", decor_mushring = "mushring", decor_crystal = "starShard", decor_statue = "statue", decor_windmill = "windmill" }
+local DECOR_ICON = { decor_lantern = "lantern", decor_fountain = "fountain", decor_mushring = "mushring", decor_crystal = "crystal", decor_statue = "statue", decor_windmill = "windmill" }
 
 -- Preview of a cosmetic (Config/Cosmetics) in its own colour.
 function Art.cosmetic(parent: Instance, c: any, px: number)
@@ -58,7 +58,7 @@ function Art.cosmetic(parent: Instance, c: any, px: number)
 			local d = if i % 2 == 0 then 0.09 else 0.14
 			Kit.box(g, { BackgroundColor3 = if i % 3 == 0 then Theme.white else c.color, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5 + math.cos(a) * 0.4, 0.5 + math.sin(a) * 0.38), Size = UDim2.fromScale(d, d), radius = 40 })
 		end
-		Icons.new(g, "paw", px * 0.44, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), tint = c.color:Lerp(Theme.ink, 0.35) })
+		Icons.new(g, "pedestal", px * 0.5, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5) })
 	end
 end
 

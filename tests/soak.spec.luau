@@ -8,9 +8,9 @@ local rng = Random and Random.new(SEED) or H.env.Random.new(SEED)
 print("  seed " .. SEED)
 K.boot()
 local ws, S = H.env.workspace, H.game.ReplicatedStorage.Shared
-local Upgrades, Species, Items = H.require(S.Config.Upgrades), H.require(S.Config.Species), H.require(S.Config.Items)
+local Upgrades, Species, Balance = H.require(S.Config.Upgrades), H.require(S.Config.Species), H.require(S.Config.Balance)
+local Economy = H.require(S.Logic.Economy)
 local Profiles, Schema, Replicator = K.server("Profiles"), K.server("ProfileSchema"), K.server("Replicator")
-local nodes = H.game:GetService("CollectionService"):GetTagged("ResourceNode")
 local players, saved, ledger, sources, tried, done, refused = {}, {}, {}, {}, {}, {}, {}
 
 -- every coin and gem must come from earn and leave through spend
@@ -32,16 +32,17 @@ local function join(i)
 	local p = K.join(i, "Soak" .. i, { bare = true })
 	local d = assert(K.profile(p), "no profile")
 	if not saved[i] and i > 4 then -- four beginners and four veterans
-		d.stats.playtime, d.coins, d.stats.lifetimeCoins, d.biomes.desert, d.biomes.frost, d.biomes.forest2, d.biomes.forest3 = 5000, 2e5, 2e5, true, true, true, true
-		d.upgrades.slots, d.upgrades.backpack = 5, 4
+		d.stats.playtime, d.coins, d.stats.lifetimeCoins, d.biomes.desert, d.biomes.frost, d.biomes.forest2, d.biomes.forest3 = 5000, 2e6, 2e6, true, true, true, true
+		d.upgrades.land, d.upgrades.hands = 2, 2
 	end
 	if saved[i] then
 		assert(d.coins >= saved[i].coins - 1, "coins lost by leaving")
-		for uid in saved[i].creatures do assert(d.creatures[uid], "Wildling lost by leaving") end
+		for uid in saved[i].creatures do assert(d.creatures[uid], "object lost by leaving") end
 	end
 	ledger[i .. "coins"], ledger[i .. "gems"] = d.coins, d.gems
 	players[i] = p
 end
+local running = {} -- thieves on their way home
 local function pick(list) return list[rng:NextInteger(1, #list)] end
 local function keys(t) local out = {} for k in t do table.insert(out, k) end table.sort(out) return out end
 local function other(p) local list = {} for _, o in players do if o ~= p then table.insert(list, o) end end return pick(list) end
@@ -57,52 +58,69 @@ local function call(p, action, ...)
 	end
 	return reply
 end
-local running = {} -- thieves on their way home
 
+local function openSlots(d)
+	local out = {}
+	for i = 1, Economy.SLOTS do if Economy.slotOpen(i, d.upgrades.land, d.stats.rebirths) then table.insert(out, i) end end
+	return out
+end
+-- walks in steps a character can make: a jump would empty the hands
+local function carryTo(p, to)
+	while (K.at(p) - to).Magnitude > 2 do
+		local d = to - K.at(p)
+		H.moveTo(p, K.at(p) + d.Unit * math.min(d.Magnitude, 50))
+		H.step(0.5, 0.25)
+	end
+end
 local acts = {
-	gather = function(p, d)
-		local open = {}
-		for _, n in nodes do if d.biomes[n:GetAttribute("Biome") or "forest"] ~= nil or n:IsDescendantOf(ws.Map.Forest) then table.insert(open, n) end end
-		for _ = 1, 4 do
-			local n = pick(open)
-			H.moveTo(p, (if n:IsA("Model") then n:GetPivot() else n.CFrame).Position + V3.new(2, 3, 0))
-			call(p, "Gather", n:GetAttribute("NodeId"))
+	pick = function(p, d) -- fill the hands and take it home
+		if running[p] then return end
+		local n = 0
+		for _, node in H.game.ReplicatedStorage.Drops:GetChildren() do
+			local area = node:GetAttribute("Area")
+			if (area == "lobby" or d.biomes[area]) and rng:NextNumber() < 0.15 then
+				H.moveTo(p, node:GetAttribute("Position") + V3.new(2, 3, 0))
+				if call(p, "PickUp", node.Name).ok then break end
+				n += 1
+				if n > 2 then return end
+			end
 		end
-	end,
-	feed = function(p, d)
-		local slot, food = pick(keys(d.slots)), {}
-		for id in d.items do if Items.byId[id].kind == "food" then table.insert(food, id) end end
-		table.sort(food)
-		if slot and food[1] then go(p, island(p).Slots["Slot" .. slot]) call(p, "Feed", tonumber(slot), pick(food), pick({ 1, 5, 25 })) end
+		if p:GetAttribute("Carrying") == "" or (K.at(p) - island(p).Gate.Position).Magnitude > 500 then return end
+		local thief = other(p)
+		if rng:NextNumber() < 0.3 and not running[thief] then -- someone waits for them on the way
+			H.moveTo(thief, K.at(p) + V3.new(3, 0, 0))
+			if call(thief, "SnatchBegin", p).ok then
+				H.step(Balance.SNATCH_SECONDS, 0.25)
+				call(thief, "Snatch", p)
+			end
+		end
+		if p:GetAttribute("Carrying") == "" then return end
+		local at = pick(openSlots(d))
+		carryTo(p, island(p).Slots["Slot" .. at].Position + V3.new(0, 3, 3))
+		if rng:NextNumber() < 0.6 then call(p, "PlaceCarried", at) else call(p, "StoreCarried") end
 	end,
 	collect = function(p) go(p, island(p).CollectPad) call(p, "Collect") end,
-	plant = function(p, d)
-		for id, egg in Replicator.value(p, "eggs") do
-			if d.biomes[egg.area] and rng:NextNumber() < 0.5 then H.moveTo(p, egg.position) call(p, "PickEgg", id) break end
-		end
-		if Profiles.seedCount(d) > 5 then call(p, "SellEgg", (next(d.seeds))) end
-		go(p, island(p).Slots.Slot1)
-		local uid = next(d.seeds)
-		for s = 1, 4 + d.upgrades.slots do
-			if uid and not d.slots[tostring(s)] then call(p, "Plant", uid, s) break end
-		end
+	level = function(p, d)
+		local uid = pick(keys(d.creatures))
+		if uid then call(p, "LevelUp", uid, pick({ 1, 5, 25 })) end
 	end,
-	evolve = function(p, d)
-		for s, uid in table.clone(d.slots) do if d.creatures[uid].stage == 3 then go(p, island(p).Slots["Slot" .. s]) call(p, "Evolve", tonumber(s)) break end end
-	end,
-	den = function(p, d)
+	store = function(p, d)
 		local s, uid = pick(keys(d.slots)), nil
-		if s and rng:NextNumber() < 0.5 then call(p, "Store", tonumber(s)) return end
+		if s and rng:NextNumber() < 0.4 then call(p, "Store", tonumber(s)) return end
 		for id in d.creatures do if not Profiles.slotOf(d, id) then uid = id break end end
 		if not uid then return end
-		if Profiles.denCount(d) > 6 then call(p, "Release", uid) return end
-		for i = 1, 4 + d.upgrades.slots do if not d.slots[tostring(i)] then call(p, "Place", uid, i) break end end
+		if Profiles.denCount(d) > 6 then call(p, "Sell", uid) else call(p, "Place", uid, pick(openSlots(d))) end
+	end,
+	rebirth = function(p, d)
+		if d.stats.rebirths < 2 and p.UserId == 8 then -- one veteran earns enough for it
+			Profiles.earn(p, Economy.rebirthCost(d.stats.rebirths), "test")
+			call(p, "Rebirth")
+		end
 	end,
 	upgrade = function(p) call(p, "BuyUpgrade", pick(Upgrades.list).id) end,
-	sell = function(p, d) local id = pick(keys(d.items)) if id then call(p, "SellItem", id, math.max(1, d.items[id] // 2)) end end,
 	quests = function(p, d)
 		for _, group in { "daily", "weekly" } do call(p, "ClaimQuest", pick(d.quests[group].list).id) end
-		call(p, "ClaimAchievement", pick({ "a_gather", "a_grow", "a_evolve", "a_steal", "a_event" }))
+		call(p, "ClaimAchievement", pick({ "a_pick", "a_level", "a_codex", "a_steal", "a_event" }))
 	end,
 	travel = function(p, d) call(p, "Travel", pick({ "home", "lobby", "forest", pick(keys(d.biomes)) or "arena" })) end,
 	shield = function(p) call(p, "RaiseShield") end,
@@ -142,7 +160,7 @@ local acts = {
 		if rng:NextNumber() < 0.3 then call(o, "TradeCancel") end
 	end,
 }
-local weights = { gather = 9, feed = 9, collect = 6, plant = 5, evolve = 4, den = 3, upgrade = 4, sell = 2, quests = 2, travel = 3, shield = 1, social = 1, boards = 1, event = 14, steal = 5, trade = 3 }
+local weights = { pick = 14, level = 9, collect = 6, store = 5, rebirth = 1, upgrade = 4, quests = 2, travel = 3, shield = 1, social = 1, boards = 1, event = 14, steal = 5, trade = 3 }
 local bag = {}
 for name, n in weights do for _ = 1, n do table.insert(bag, name) end end
 table.sort(bag)
@@ -175,14 +193,12 @@ local function check()
 			assert(n == n and n >= 0 and n < 1e12, currency .. " " .. tostring(n))
 			assert(math.abs(n - ledger[i .. currency]) < 0.01, `{currency} of {i}: {n} but the ledger says {ledger[i .. currency]}`)
 		end
-		for id, n in d.items do assert(n > 0 and n % 1 == 0, id .. " " .. n) end
 		for uid, c in d.creatures do
-			assert(not owners[uid], "the same Wildling twice") owners[uid] = true
-			assert(Species.byId[c.species] and c.stage >= 1 and c.stage <= 4)
+			assert(not owners[uid], "the same object twice") owners[uid] = true
+			assert(Species.byId[c.species] and c.level >= 1 and c.level <= Balance.LEVEL_MAX)
 		end
-		for _, uid in d.slots do assert(d.creatures[uid], "a nest without its Wildling") end
-		for s = 1, 12 do H.eq(island(p).Slots["Slot" .. s]:GetAttribute("Uid"), d.slots[tostring(s)] or "", "nest attribute") end
-		assert(Profiles.seedCount(d) <= Profiles.SEED_CAP)
+		for _, uid in d.slots do assert(d.creatures[uid], "a pedestal without its object") end
+		for s = 1, Economy.SLOTS do H.eq(island(p).Slots["Slot" .. s]:GetAttribute("Uid"), d.slots[tostring(s)] or "", "pedestal attribute") end
 	end
 	K.clean()
 end
@@ -191,7 +207,7 @@ local stores = function() local n = 0 for name, s in H.stores do for _ in s do n
 for i = 1, 8 do join(i) end
 local history = {}
 local realStart = os.clock()
-H.test("60 minutes with 8 players: no error, every coin accounted for, no Wildling lost or copied", function()
+H.test("60 minutes with 8 players: no error, every coin accounted for, no object lost or copied", function()
 	for minute = 1, 60 do
 		for _ = 1, 120 do
 			for i = 1, 8 do
@@ -229,7 +245,7 @@ end)
 H.test("nothing grows between minute 20 and 60", function()
 	local a, b = history[1], history[#history]
 	H.eq(#history, 3)
-	-- islands gain nests, trees and decor as their owners buy them
+	-- plots gain land, pedestals, trees and decor as their owners buy them
 	assert(b.instances - a.instances < 1500, "instances")
 	assert(b.connections - a.connections < 20, "connections")
 	assert(b.kb < a.kb * 1.5, "memory")
@@ -238,7 +254,7 @@ H.test("every action was really used", function()
 	local text = {}
 	for _, action in keys(tried) do table.insert(text, `{action} {done[action] or 0}/{tried[action]}`) end
 	print("       done/tried: " .. table.concat(text, ", "))
-	for _, action in { "Gather", "Feed", "Collect", "PickEgg", "Plant", "Evolve", "Store", "BuyUpgrade", "SellItem", "Travel", "RaiseShield", "EventAction", "StealFinish", "TradeRespond", "TradeReady" } do assert((done[action] or 0) > 0, action .. " never worked") end
+	for _, action in { "PickUp", "PlaceCarried", "StoreCarried", "Snatch", "Collect", "LevelUp", "Place", "Store", "Sell", "Rebirth", "BuyUpgrade", "Travel", "RaiseShield", "EventAction", "StealFinish", "TradeRespond", "TradeReady" } do assert((done[action] or 0) > 0, action .. " never worked") end
 	local stolen, traded = 0, 0
 	for _, p in players do stolen += K.profile(p).stats.stolen traded += K.profile(p).stats.trades or 0 end
 	print(`       delivered thefts {stolen}, trades {traded // 2}`)
@@ -253,7 +269,7 @@ H.test("the economy stays sane", function()
 	for i, p in players do
 		local d = K.profile(p)
 		print(`       {if i > 4 then "veteran" else "beginner"} {i}: {math.floor(d.coins)} coins, {math.floor(d.stats.lifetimeCoins)} earned in total, {d.gems} gems, World Tree {d.upgrades.tree}`)
-		assert(d.stats.lifetimeCoins < 1e8, "coins explode")
+		assert(d.stats.lifetimeCoins < 1e10, "coins explode")
 	end
 end)
 print(`  {math.round(os.clock() - realStart)} s of real time`)

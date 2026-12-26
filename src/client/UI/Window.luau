@@ -8,7 +8,7 @@ local Kit = require(script.Parent.Kit)
 local Screen = require(script.Parent.Screen)
 local Store = require(script.Parent.Parent.Store)
 local Theme = require(script.Parent.Theme)
-local TINTED = { user = true, paw = true } -- white icons, invisible on the active tab
+local TINTED = { user = true, star = true } -- white icons, invisible on the active tab
 
 export type Tab = { id: string, icon: string, label: string }
 local Window = {}
@@ -80,10 +80,11 @@ function Window.new(root: Frame, o: { [string]: any })
 	if tabs then
 		local column = Kit.group(plate, { Name = "Rail", Position = UDim2.fromOffset(10, headerH + 6), Size = UDim2.new(0, rail - 6, 1, -headerH - 24) })
 		Kit.list(column, 8)
+		local tabH = math.min(if compact then 74 else 88, (h - headerH - 24) / #tabs - 8)
 		for i, tab in tabs do
-			local b = Kit.new("TextButton", { Name = "Tab_" .. tab.id, Text = "", AutoButtonColor = false, LayoutOrder = i, BackgroundColor3 = Theme.navyUp, Size = UDim2.new(1, 0, 0, if compact then 74 else 88) }, column)
+			local b = Kit.new("TextButton", { Name = "Tab_" .. tab.id, Text = "", AutoButtonColor = false, LayoutOrder = i, BackgroundColor3 = Theme.navyUp, Size = UDim2.new(1, 0, 0, tabH) }, column)
 			Kit.corner(b, 16)
-			local icon = Icons.new(b, tab.icon, if compact then 36 else 44, { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, -3, 0, if compact then 8 else 10) })
+			local icon = Icons.new(b, tab.icon, math.min(if compact then 36 else 44, tabH - 34), { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, -3, 0, if compact then 6 else 10) })
 			local label = Kit.text(b, tab.label, 17, { center = true, AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 3, 1, -8), Size = UDim2.new(1, -10, 0, 17) })
 			self.tabs[tab.id] = { button = b, label = label, icon = icon, name = tab.icon }
 			b.Activated:Connect(function()

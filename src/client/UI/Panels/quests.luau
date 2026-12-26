@@ -13,7 +13,7 @@ local Store = require(UI.Parent.Store)
 local Theme = require(UI.Theme)
 local T = Locale.t
 
-local ACHIEVEMENT_ICON = { a_gather = "basket", a_grow = "egg", a_evolve = "evolve", a_codex = "book", a_steal = "glove", a_defend = "shield", a_event = "star", a_kudos = "heart", a_runes = "altar" }
+local ACHIEVEMENT_ICON = { a_pick = "basket", a_level = "coin", a_rare = "crystal", a_codex = "book", a_steal = "glove", a_defend = "shield", a_event = "firework", a_kudos = "heart", a_rebirth = "evolve" }
 
 local function reward(parent: Instance, icon: string, amount: number, y: number)
 	local g = Kit.group(parent, { Position = UDim2.new(1, -262, 0, y), Size = UDim2.fromOffset(92, 26) })

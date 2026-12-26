@@ -41,32 +41,37 @@ end, { raw = true }) end -- a sheet to check the drawings, not a screen
 
 -- Panels that differ between a full and a new save: rendered with both.
 local PANELS = {
-	{ "nest", { slot = 4 } }, { "nest", { slot = 1 }, "evolve" }, { "nest", { slot = 2 }, "evolved" }, { "nest", { slot = 5 }, "away" }, { "nest", { slot = 7 }, "pick" }, { "nest", { slot = 9 }, "locked" },
-	{ "bag", { tab = "items" }, "items" }, { "bag", { tab = "seeds" }, "seeds" }, { "bag", { tab = "den" }, "den" },
-	{ "codex" }, { "codex", { tab = "mutations" }, "mutations" },
+	{ "nest", { slot = 4 } }, { "nest", { slot = 1 }, "variant" }, { "nest", { slot = 2 }, "max" }, { "nest", { slot = 5 }, "away" }, { "nest", { slot = 7 }, "pick" }, { "nest", { slot = 12 }, "locked" },
+	{ "bag" }, { "codex" }, { "codex", { tab = "variants" }, "variants" }, { "codex", { tab = "sets" }, "sets" },
 	{ "quests" }, { "quests", { tab = "weekly" }, "weekly" }, { "quests", { tab = "achievements" }, "achievements" },
-	{ "market" }, { "cosmetics" }, { "robux" }, { "upgrades" }, { "map" }, { "map", { tab = "worlds" }, "worlds" }, { "players" },
-	{ "boards" }, { "altar" }, { "settings" },
+	{ "cosmetics" }, { "robux" }, { "map" }, { "map", { tab = "worlds" }, "worlds" }, { "players" },
+	{ "upgrades" }, { "upgrades", { tab = "capacity" }, "capacity" }, { "upgrades", { tab = "production" }, "production" }, { "upgrades", { tab = "defence" }, "defence" }, { "upgrades", { tab = "style" }, "style" },
+	{ "boards" }, { "rebirth" }, { "settings" },
 }
 local function name(p) return p[1] .. if p[3] then "_" .. p[3] else "" end
 
-local BOARDS = { ok = true, data = { coins = {}, codex = {}, defended = {} } }
+local BOARDS = { ok = true, data = { coins = {}, plot = {}, best = {}, defended = {} } }
 for i, who in { "MaxPlays", "Noa", "xX_Dragon_Tamer_Xx", "Luna", "PixelPaula", "Kiko", "SaraBuilds", "Otto", "Mina", "TheRealRob" } do
 	table.insert(BOARDS.data.coins, { name = who, value = math.floor(9.4e7 / i ^ 2.2) })
 end
 
 scene("hud", function() end)
 scene("hud_new", function() end, { empty = true })
-scene("hud_egg", function()
-	F.client(function() F.UI.egg("Honeyowl") end)
+scene("hud_found", function()
+	F.player:SetAttribute("Carrying", "Honeyowl|1|golden;Pebblit|1|none")
+	F.client(function() F.UI.found("Gumglobe", "golden") end)
+	H.step(0.6)
+end)
+scene("hud_home", function()
+	H.moveTo(F.player, workspace.Islands.Island1:GetPivot().Position)
+	F.player:SetAttribute("Carrying", "Honeyowl|1|golden")
 	H.step(0.6)
 end)
 scene("hud_claim", function()
-	F.current.stats.fed = 900
+	F.current.stats.leveled = 900
 	F.set("stats", F.current.stats)
 	F.set("quests", { tutorial = 99, tutorialBase = 0, daily = F.current.quests.daily, weekly = F.current.quests.weekly })
 	F.set("shield", { ["until"] = H.epoch + H.now + 95, ready = H.epoch + H.now + 400 })
-	F.set("items", { berry = 140 })
 	F.fire("Notify", "good", "toast_event_reward", { coins = 1250 })
 	F.fire("Notify", "bad", "err_no_coins")
 	H.step(0.4)
@@ -78,7 +83,7 @@ for _, p in PANELS do
 		H.step(1)
 	end)
 end
-for _, p in { { "nest", { slot = 1 } }, { "bag", { tab = "seeds" }, "seeds" }, { "codex" }, { "quests" }, { "quests", { tab = "achievements" }, "achievements" }, { "cosmetics" }, { "upgrades" }, { "map" }, { "boards" } } do
+for _, p in { { "nest", { slot = 1 } }, { "bag" }, { "codex" }, { "quests" }, { "quests", { tab = "achievements" }, "achievements" }, { "cosmetics" }, { "upgrades" }, { "map" }, { "boards" }, { "rebirth" } } do
 	scene("new_" .. name(p), function() F.open(p[1], p[2]) H.step(1) end, { empty = true })
 end
 
@@ -90,7 +95,7 @@ local function part(parent, partName, position)
 end
 local function thief()
 	part(workspace.Islands.Island1, "Gate", R.Vector3.new(-40, 0, -60))
-	F.others[1]:SetAttribute("Carrying", "Honeyowl|3|base|golden")
+	F.others[1]:SetAttribute("Carrying", "Honeyowl|11|golden")
 	F.fire("Fx", "StealStart", { island = 1, slot = 1, thief = "MaxPlays" })
 end
 local function event(phase)
@@ -103,8 +108,9 @@ scene("alarm_boss", function()
 end)
 scene("carry_event", function()
 	part(workspace.Islands.Island1, "Gate", R.Vector3.new(-40, 0, -60))
+	F.player:SetAttribute("StolenFrom", 1002)
 	F.player:SetAttribute("CarryUntil", H.epoch + H.now + 31)
-	F.player:SetAttribute("Carrying", "Honeyowl|3|base|golden")
+	F.player:SetAttribute("Carrying", "Honeyowl|11|golden")
 	event("warning")
 	H.step(0.3)
 end)
@@ -130,11 +136,12 @@ scene("trade_lock", function()
 	H.step(0.6)
 end)
 scene("confirm", function()
-	F.open("bag", { tab = "den" })
+	F.open("bag")
 	F.press("Pick_d2")
-	F.press("Release")
+	F.press("Sell")
 end)
-scene("reward", function()
-	F.fire("Fx", "Discover", { species = "Honeyowl", form = "solar" })
-	H.step(0.6)
+scene("hunt", function()
+	F.fire("Event", { id = "hunt", endsAt = H.epoch + H.now + 74, zone = "lobby", phase = "active", targets = {}, hp = 9, maxHp = 28, points = 3 })
+	F.fire("Fx", "Discover", { species = "Honeyowl", mutation = "none", gems = 10 })
+	H.step(0.3)
 end)

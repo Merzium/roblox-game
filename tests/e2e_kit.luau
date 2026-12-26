@@ -192,9 +192,9 @@ local function column(b, x, z) -- vertical interval of a solid part at (x, z), o
 end
 local function solids()
 	if K.ground then return K.ground end
-	local grid = {}
+	local grid, objects = {}, H.env.workspace:FindFirstChild("Objects")
 	for _, i in H.env.workspace:GetDescendants() do
-		if H.isA(i, "BasePart") and i.CanCollide and i.Anchored and i.Parent.Name ~= "Wildlings" then
+		if H.isA(i, "BasePart") and i.CanCollide and i.Anchored and not (objects and i:IsDescendantOf(objects)) then
 			local c, s = { i.CFrame:GetComponents() }, i.Size
 			local shape = if raw[i].class == "WedgePart" then "Wedge" elseif raw[i].class == "CornerWedgePart" then "Corner" else (i.Shape and i.Shape.Name or "Block")
 			local b = { kind = shape, x = c[1], y = c[2], z = c[3], h = { s.X / 2, s.Y / 2, s.Z / 2 }, m = { { c[4], c[7], c[10] }, { c[5], c[8], c[11] }, { c[6], c[9], c[12] } }, inst = i }
@@ -390,12 +390,12 @@ end
 
 ---------------------------------------------------------------- prompts
 local function where(i) return if i:IsA("BasePart") then i.Position elseif i:IsA("Attachment") then i.WorldPosition else i:GetPivot().Position end
--- The prompt `p` sees on that instance: in range, and the nearest one (Roblox shows one per key).
-function K.prompt(p, inst, quiet)
+-- The prompt `p` sees on that instance: in range, and the nearest one (Roblox shows one per key; a pedestal has E and F).
+function K.prompt(p, inst, quiet, second)
 	local mine, best, bestAt = nil, nil, math.huge
 	for prompt, owner in K.prompts do
 		local parent = raw[prompt].parent
-		if owner == p and parent and prompt.Enabled ~= false then
+		if owner == p and parent and prompt.Enabled ~= false and (prompt.KeyboardKeyCode == R.Enum.KeyCode.F) == (second == true) then
 			local d = (where(parent) - K.at(p)).Magnitude
 			if d <= prompt.MaxActivationDistance and d < bestAt then best, bestAt = prompt, d end
 			if (parent == inst or parent:IsDescendantOf(inst)) and d <= prompt.MaxActivationDistance then mine = prompt end
@@ -406,8 +406,8 @@ function K.prompt(p, inst, quiet)
 	if best ~= mine then error(`{p.Name}: {best.ActionText} {best.ObjectText} covers the prompt of {inst:GetFullName()}`, 2) end
 	return mine
 end
-function K.use(p, inst, holdFor)
-	local prompt = K.prompt(p, inst)
+function K.use(p, inst, holdFor, second)
+	local prompt = K.prompt(p, inst, false, second)
 	local hold = prompt.HoldDuration
 	if hold > 0 then
 		H.signal(prompt, "PromptButtonHoldBegan"):Fire(p)
@@ -421,22 +421,22 @@ function K.use(p, inst, holdFor)
 end
 
 ---------------------------------------------------------------- numbers
-function K.fill(p, stage) -- a full island: every upgrade at its top, 12 Wildlings
+K.FULL = 22 -- pedestals without rebirths
+function K.fill(p, level) -- a full plot: every upgrade at its top and an object on each of the 22 pedestals
 	local shared = H.game.ReplicatedStorage.Shared
-	local Growth, Species, Upgrades = H.require(shared.Logic.Growth), H.require(shared.Config.Species), H.require(shared.Config.Upgrades)
+	local Species, Upgrades = H.require(shared.Config.Species), H.require(shared.Config.Upgrades)
 	local d = K.profile(p)
 	for _, u in Upgrades.list do d.upgrades[u.id] = u.max end
 	d.stats.playtime, d.creatures, d.slots, d.quests.tutorial = 5000, {}, {}, 7
-	for s = 1, 12 do
+	for s = 1, K.FULL do
 		local uid = `c{p.UserId}_{s}`
-		local c = Growth.new(uid, Species.list[(p.UserId * 5 + s) % #Species.list + 1].id, { vigor = 5, heart = 5, guile = 5 }, "none")
-		c.stage, c.form = stage, if stage == 4 then "prime" else "base"
-		d.creatures[uid], d.slots[tostring(s)] = c, uid
+		d.creatures[uid] = { uid = uid, species = Species.list[(p.UserId * 5 + s) % #Species.list + 1].id, level = level, mutation = "none", locked = false, echo = false }
+		d.slots[tostring(s)] = uid
 	end
 	H.asServer(function()
 		for _, k in { "upgrades", "stats", "creatures", "slots", "quests" } do K.server("Replicator").touch(p, k) end
 		K.server("Services/IslandService").refresh(p, d)
-		for s = 1, 12 do K.server("Services/CreatureService").refreshSlot(p, d, s) end
+		for s = 1, K.FULL do K.server("Services/CreatureService").refreshSlot(p, d, s) end
 	end)
 end
 function K.census()

@@ -1,20 +1,18 @@
 --!strict
 -- Stealing, tagging and shields. One theft = lift (hold still) -> carry (run to your own gate) -> closed.
--- The Wildling never leaves the owner's profile, so every way out of a theft is just forgetting about it.
+-- The object never leaves the owner's profile, so every way out of a theft is just forgetting about it.
 local StarterPlayer = game:GetService("StarterPlayer")
 
 local Shared = game:GetService("ReplicatedStorage").Shared
 local Balance = require(Shared.Config.Balance)
-local Species = require(Shared.Config.Species)
 local Economy = require(Shared.Logic.Economy)
-local Growth = require(Shared.Logic.Growth)
 local Format = require(Shared.Format)
 
 local Server = script.Parent.Parent
 local Profiles = require(Server.Profiles)
 local Replicator = require(Server.Replicator)
+local CarryService = require(script.Parent.CarryService)
 local CreatureService = require(script.Parent.CreatureService)
-local GatherService = require(script.Parent.GatherService)
 local IslandService = require(script.Parent.IslandService)
 local QuestsService = require(script.Parent.QuestsService)
 
@@ -23,7 +21,7 @@ type Theft = {
 	thief: Player,
 	victim: Player,
 	slot: number,
-	creature: Growth.Creature,
+	creature: Economy.Object,
 	carrying: boolean,
 	readyAt: number, -- when the lift may finish; then when the carry times out
 	character: Model,
@@ -40,7 +38,7 @@ local LIFT_COOLDOWN = 10 -- after an attempt that never got off the ground
 local TELEPORT_STUDS = 60 -- per tick
 local SPEED_SLACK = 1.6 -- falls, jumps and lag may beat the carry speed by this much
 local GATE_RANGE = 14
-local ECHO_STAT_MAX = 7
+local ECHO_RARITY_STEP = 1 -- an Echo can be this many rarities above the best object of the thief
 local BOUNTY_INCOME_SECONDS, BOUNTY_FLAT = 600, 500 -- caps the bounty by the thief's own island, so alts cannot funnel wealth
 local DEFEND_SECONDS, DEFEND_MIN = 60, 25
 local PROTECTED_CHECK = 5
@@ -61,13 +59,6 @@ function StealService.isCarrying(player: Player): boolean
 	return thefts[player] ~= nil and thefts[player].carrying
 end
 
-local function setWalkSpeed(character: Model, factor: number)
-	local humanoid = character:FindFirstChildOfClass("Humanoid")
-	if humanoid then
-		humanoid.WalkSpeed = StarterPlayer.CharacterWalkSpeed * factor
-	end
-end
-
 -- The single exit of a theft, whatever happened.
 local function close(theft: Theft, realAttempt: boolean)
 	local thief, victim, now = theft.thief, theft.victim, os.clock()
@@ -79,8 +70,9 @@ local function close(theft: Theft, realAttempt: boolean)
 	cooldowns[":" .. victim.UserId] = now + LIFT_COOLDOWN -- time to raise the shield before anyone else tries
 	thief:SetAttribute("Carrying", "")
 	thief:SetAttribute("CarryUntil", 0)
+	thief:SetAttribute("StolenFrom", 0)
 	if theft.carrying then
-		setWalkSpeed(theft.character, 1)
+		IslandService.walkSpeed(thief, 1)
 	end
 	CreatureService.setHold(theft.creature.uid, nil)
 end
@@ -107,6 +99,23 @@ local function setShield(player: Player, profile: Profile, untilTime: number)
 	Replicator.touch(player, "shield")
 end
 
+-- A thief keeps a weaker copy: one per kind, never far above what they already own, and only if there is room.
+local function echo(thief: Player, profile: Profile, species: string): boolean
+	local best = 1
+	for _, o in profile.creatures do
+		if o.species == species then
+			return false
+		end
+		best = math.max(best, Economy.rarityOf(o.species).order)
+	end
+	local slot = CreatureService.freeSlot(profile)
+	if Economy.rarityOf(species).order > best + ECHO_RARITY_STEP or (not slot and Profiles.denCount(profile) >= Profiles.denCapacity(profile)) then
+		return false
+	end
+	CreatureService.give(thief, profile, { species = species, mutation = "none", level = 1, echo = true }, slot)
+	return true
+end
+
 local function succeed(theft: Theft, thiefProfile: Profile, victimProfile: Profile)
 	local thief, victim, c, now = theft.thief, theft.victim, theft.creature, CreatureService.now()
 	close(theft, true)
@@ -117,7 +126,7 @@ local function succeed(theft: Theft, thiefProfile: Profile, victimProfile: Profi
 	CreatureService.refreshSlot(victim, victimProfile, theft.slot)
 	setShield(victim, victimProfile, math.max(victimProfile.shield["until"], now + Balance.STEAL_VICTIM_GRACE))
 
-	Profiles.addSeed(thief, c.species, GatherService.rollStats(ECHO_STAT_MAX), true)
+	local copied = echo(thief, thiefProfile, c.species)
 	local cap = CreatureService.income(thief, thiefProfile) * BOUNTY_INCOME_SECONDS + BOUNTY_FLAT
 	local bounty = math.ceil(math.min(CreatureService.incomeOf(victimProfile, c) * Balance.STEAL_COIN_SECONDS, cap))
 	Profiles.earn(thief, bounty, "steal")
@@ -126,7 +135,7 @@ local function succeed(theft: Theft, thiefProfile: Profile, victimProfile: Profi
 	local done = { thief = thief.DisplayName, victim = victim.DisplayName, species = c.species }
 	Replicator.fx(thief, "StealDone", done)
 	Replicator.fx(victim, "StealDone", done)
-	Replicator.notify(thief, "rare", "toast_steal_done", { species = "species_" .. c.species, coins = Format.number(bounty) })
+	Replicator.notify(thief, "rare", if copied then "toast_steal_done" else "toast_steal_coins", { species = "species_" .. c.species, coins = Format.number(bounty) })
 	Replicator.notify(victim, "info", "toast_stolen", speciesArgs(theft))
 end
 
@@ -137,7 +146,7 @@ function actions.StealBegin(player: Player, profile: Profile, victim: Player, sl
 		return false, "err_self"
 	elseif not other or not IslandService.model(victim) then
 		return false, "err_not_found"
-	elseif thefts[player] then
+	elseif thefts[player] or CarryService.isCarrying(player) then
 		return false, "err_carrying"
 	elseif profile.stats.playtime < Balance.STEAL_MIN_PLAYTIME then
 		return false, "err_steal_new"
@@ -154,23 +163,19 @@ function actions.StealBegin(player: Player, profile: Profile, victim: Player, sl
 		return false, "err_nest_empty"
 	elseif not free then
 		return false, "err_away"
-	elseif c.stage < 2 then
-		return false, "err_too_young"
-	elseif Species.byId[c.species].source == "rune" then -- one per player: an Echo would copy it
-		return false, "err_unstealable"
+	elseif c.echo then
+		return false, "err_echo"
 	elseif not position or (position - anchor.Position).Magnitude > Balance.STEAL_RANGE then
 		return false, "err_too_far"
 	elseif math.max(cooldowns[tostring(player.UserId)] or 0, cooldowns[pairKey(player, victim)] or 0) > now then
 		return false, "err_cooldown"
 	elseif (cooldowns[":" .. victim.UserId] or 0) > now then
 		return false, "err_steal_taken"
-	elseif Profiles.seedCount(profile) >= Profiles.SEED_CAP then
-		return false, "err_seeds_full"
 	end
 	if profile.shield["until"] > CreatureService.now() then
 		setShield(player, profile, CreatureService.now()) -- no raiding from behind your own shield
 	end
-	local seconds = Economy.stealSeconds(c, other.upgrades.alarm, CreatureService.bonuses(other).stealTime)
+	local seconds = Economy.stealSeconds(c.species, other.upgrades.alarm)
 	local theft: Theft = {
 		thief = player, victim = victim, slot = slot, creature = c, carrying = false,
 		readyAt = now + seconds, character = player.Character :: Model, position = position, gateAt = 0,
@@ -183,7 +188,7 @@ function actions.StealBegin(player: Player, profile: Profile, victim: Player, sl
 	return true, { seconds = seconds }
 end
 
-function actions.StealFinish(player: Player, profile: Profile): (boolean, any)
+function actions.StealFinish(player: Player): (boolean, any)
 	local theft, now = thefts[player], os.clock()
 	if not theft or theft.carrying then
 		return false, "err_not_stealing"
@@ -197,14 +202,15 @@ function actions.StealFinish(player: Player, profile: Profile): (boolean, any)
 		return false, "err_too_far"
 	end
 	local c = theft.creature
-	local factor = Balance.STEAL_CARRY_SPEED * (1 + CreatureService.bonuses(profile).carrySpeed)
+	local factor = Balance.STEAL_CARRY_SPEED - Economy.upgradeValue("fence", (Profiles.get(theft.victim) :: Profile).upgrades.fence)
 	local distance = math.max(0, (position - gate).Magnitude - GATE_RANGE)
 	theft.carrying = true
 	theft.readyAt = now + Balance.STEAL_CARRY_SECONDS
 	theft.position = position
 	theft.gateAt = now + distance / (StarterPlayer.CharacterWalkSpeed * factor * SPEED_SLACK)
-	setWalkSpeed(theft.character, factor)
-	player:SetAttribute("Carrying", `{c.species}|{c.stage}|{c.form}|{c.mutation}`)
+	IslandService.walkSpeed(player, factor)
+	player:SetAttribute("Carrying", `{c.species}|{c.level}|{c.mutation}`)
+	player:SetAttribute("StolenFrom", theft.victim.UserId)
 	player:SetAttribute("CarryUntil", CreatureService.now() + Balance.STEAL_CARRY_SECONDS)
 	CreatureService.setHold(c.uid, "away") -- drawn in the thief's arms from now on
 	return true, { seconds = Balance.STEAL_CARRY_SECONDS }
@@ -289,10 +295,16 @@ local function showProtection(player: Player, profile: Profile)
 end
 
 function StealService.onLoad(player: Player, profile: Profile)
-	player:SetAttribute("Carrying", "")
 	player:SetAttribute("CarryUntil", 0)
+	player:SetAttribute("StolenFrom", 0)
 	showProtection(player, profile)
 	setShield(player, profile, math.max(profile.shield["until"], CreatureService.now() + Balance.JOIN_SHIELD))
+end
+
+function StealService.init()
+	CarryService.isStealing = function(player: Player): boolean
+		return thefts[player] ~= nil
+	end
 end
 
 function StealService.onLeave(player: Player)

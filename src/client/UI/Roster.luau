@@ -1,83 +1,83 @@
 --!strict
--- Lists of eggs and den Wildlings and the card both use (nest picker, bag, trade).
+-- Stored objects and the card that shows one (pedestal picker, storage, trade).
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage.Shared
 local Economy = require(Shared.Logic.Economy)
-local Growth = require(Shared.Logic.Growth)
 local Icons = require(script.Parent.Icons)
 local Kit = require(script.Parent.Kit)
 local Locale = require(Shared.Locale)
 local Parts = require(script.Parent.Parts)
 local Portrait = require(script.Parent.Portrait)
+local Products = require(Shared.Config.Products)
 local Request = require(script.Parent.Request)
+local Species = require(Shared.Config.Species)
 local Store = require(script.Parent.Parent.Store)
 local Theme = require(script.Parent.Theme)
 local T = Locale.t
 
 local Roster = {}
 
--- First unlocked nest without a resident.
-function Roster.freeNest(): number?
-	local slots, upgrades = Store.get("slots") or {}, Store.get("upgrades") or {}
-	for i = 1, Economy.upgradeValue("slots", upgrades.slots or 0) do
-		if not slots[tostring(i)] then
+local function level(upgrade: string): number
+	return (Store.get("upgrades") or {})[upgrade] or 0
+end
+
+function Roster.open(slot: number): boolean
+	return Economy.slotOpen(slot, level("land"), (Store.get("stats") or {}).rebirths or 0)
+end
+
+-- First open pedestal with nothing on it.
+function Roster.freeSlot(): number?
+	local slots = Store.get("slots") or {}
+	for i = 1, Economy.SLOTS do
+		if Roster.open(i) and not slots[tostring(i)] then
 			return i
 		end
 	end
 	return nil
 end
 
--- Rarest first, then better stats, then uid so nothing jumps around.
-local function sorted(items: { any }): { any }
-	table.sort(items, function(a: any, b: any)
-		local ra = Growth.rarityOf(a.species).order :: number
-		local rb = Growth.rarityOf(b.species).order :: number
-		if ra ~= rb then
-			return ra > rb
-		elseif a.stars ~= b.stars then
-			return a.stars > b.stars
-		end
-		return a.key < b.key
-	end)
-	return items
+function Roster.capacity(): number
+	local passes = Store.get("passes") or {}
+	return Economy.upgradeValue("den", level("den")) + (if passes.vip then Products.VIP_DEN else 0) + (if passes.den then Products.DEN_PASS else 0)
 end
 
-function Roster.seeds(): { any }
-	local out = {}
-	for uid, s in Store.get("seeds") or {} do
-		table.insert(out, { key = uid, species = s.species, seed = true, wild = s.wild, stats = s.stats, stars = Parts.starCount(s.stats) })
-	end
-	return sorted(out)
+-- What the object earns with its variant and level, before plot bonuses.
+function Roster.income(o: Economy.Object): number
+	return Economy.objectIncome(o, level("prism"))
 end
 
-function Roster.den(): { any }
+-- Best earner first, then uid so nothing jumps around.
+function Roster.stored(): { any }
 	local placed = {}
 	for _, uid in Store.get("slots") or {} do
 		placed[uid] = true
 	end
 	local out = {}
-	for uid, c in Store.get("creatures") or {} do
+	for uid, o in Store.get("creatures") or {} do
 		if not placed[uid] then
-			table.insert(out, { key = uid, species = c.species, creature = c, stats = c.stats, stars = Parts.starCount(c.stats), locked = c.locked })
+			table.insert(out, { key = uid, object = o, income = Roster.income(o) })
 		end
 	end
-	return sorted(out)
+	table.sort(out, function(a: any, b: any)
+		return if a.income ~= b.income then a.income > b.income else a.key < b.key
+	end)
+	return out
 end
 
 -- o: { text, color, action, args() } = one request button, or { select = fn(key) } = the card itself is a button
-function Roster.card(parent: Instance, item: any, o: { [string]: any }?): any
+function Roster.card(parent: Instance, item: any, o: { [string]: any }): any
+	local object = item.object
 	local card = Kit.card(parent, { Name = "Card_" .. item.key })
-	local bottom = if o and o.action then 66 else 6
-	local pic, view = Parts.picture(card, item.species, { Position = UDim2.fromOffset(7, 7), Size = UDim2.new(1, -14, 1, -bottom - 54) })
-	local kind = Icons.new(pic, "egg", 30, { Position = UDim2.new(1, -34, 0, 4), ZIndex = 3 })
-	kind.Visible = item.seed == true
+	local bottom = if o.action then 66 else 6
+	local pic, view = Parts.picture(card, object.species, { Position = UDim2.fromOffset(7, 7), Size = UDim2.new(1, -14, 1, -bottom - 54) })
+	Kit.stroke(pic, 2, Parts.rarityText(Species.byId[object.species].rarity):Lerp(Theme.white, 0.35))
 	local lock = Icons.new(pic, "lock", 28, { Position = UDim2.new(1, -32, 0, 4), ZIndex = 3 })
-	local name = Kit.text(card, T("species_" .. item.species), 19, { Name = "Name", center = true, AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 6, 1, -bottom - 27), Size = UDim2.new(1, -12, 0, 19) })
-	local line = Kit.text(card, "", 15, { Name = "Line", center = true, TextColor3 = Theme.soft, AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 2, 1, -bottom - 8), Size = UDim2.new(1, -4, 0, 15) })
-	Parts.starTag(pic, item.stars, { AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 4, 1, -4), ZIndex = 3 })
+	local setVariant = Parts.variant(pic, { AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 4, 1, -4), ZIndex = 3 })
+	Kit.text(card, T("species_" .. object.species), 19, { Name = "Name", center = true, AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 6, 1, -bottom - 27), Size = UDim2.new(1, -12, 0, 19) })
+	local line = Kit.text(card, "", 16, { Name = "Line", center = true, TextColor3 = Theme.good, AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 2, 1, -bottom - 7), Size = UDim2.new(1, -4, 0, 16) })
 	local button: Kit.Button? = nil
 	local ring: UIStroke? = nil
-	if o and o.select then
+	if o.select then
 		local pick: any = o.select
 		local hit = Kit.new("TextButton", { Name = "Pick_" .. item.key, Text = "", BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), ZIndex = 6 }, card)
 		hit.Activated:Connect(function()
@@ -85,29 +85,25 @@ function Roster.card(parent: Instance, item: any, o: { [string]: any }?): any
 			pick(item.key)
 		end)
 		ring = card:FindFirstChildOfClass("UIStroke")
-	elseif o then
+	else
 		local args = o.args :: () -> (string, number)
 		button = Kit.button(card, { Name = "Go_" .. item.key, text = o.text, textSize = 20, color = o.color, AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 8, 1, -8), Size = UDim2.new(1, -16, 0, 54), onClick = function()
 			Request(button, o.action, args())
 		end })
 	end
-	return { root = card, view = view, name = name, line = line, lock = lock, button = button, ring = ring }
+	return { root = card, view = view, line = line, lock = lock, setVariant = setVariant, button = button, ring = ring }
 end
 
 function Roster.update(row: any, item: any)
-	local c = item.creature
-	row.lock.Visible = item.locked == true
+	local o = item.object
+	row.lock.Visible = o.locked == true
 	if row.ring then
 		row.ring.Color = if item.selected then Theme.ramp.orange.face else Theme.edge
 		row.ring.Thickness = if item.selected then 4 else 2
 	end
-	if c then
-		Portrait.set(row.view, c.species, c.stage, c.form, c.mutation)
-		row.line.Text = (if c.stage >= 4 then T("form_" .. c.form) else T("stage_" .. c.stage)) .. (if c.mutation ~= "none" then " · " .. T("mutation_" .. c.mutation) else "")
-	else
-		Portrait.set(row.view, item.species, 1, "base", "none")
-		row.line.Text = T(if item.wild then "ui_seed_wild" else "ui_seed_made")
-	end
+	Portrait.set(row.view, o.species, o.level, o.mutation)
+	row.setVariant(o.mutation)
+	row.line.Text = `{T("ui_level", { n = o.level })} · {Parts.rate(Roster.income(o))}`
 end
 
 return Roster

@@ -159,10 +159,10 @@ end
 local function shops(m, r)
 	local g = model(m, "Shops")
 	local gold = { G = C.gold, D = C.goldD }
-	-- seeds: greenhouse cottage with a giant sprout on the roof
+	-- zones: greenhouse cottage with a giant sprout on the roof
 	local x, z = polar(270, 90)
 	local cf = face(x, 0, z, 0, 0)
-	local sh = S.shop(g, "SeedShop", cf, { w = 27, signKey = "sign_shop", subKey = "sign_shop_sub", panel_id = "map", icon = { rows = S.icons.cart, colors = gold, px = 0.8 }, wall = rgb(226, 160, 128), roof = rgb(116, 86, 108), roof2 = rgb(132, 98, 120), goods = { C.leaf[2], C.red, C.gold, C.violet[1], rgb(255, 150, 60) } })
+	local sh = S.shop(g, "ZoneShop", cf, { w = 27, signKey = "sign_shop", subKey = "sign_shop_sub", panel_id = "map", icon = { rows = S.icons.cart, colors = gold, px = 0.8 }, wall = rgb(226, 160, 128), roof = rgb(116, 86, 108), roof2 = rgb(132, 98, 120), goods = { C.leaf[2], C.red, C.gold, C.violet[1], rgb(255, 150, 60) } })
 	part(sh, "Chimney", 3, 9, 3, cf * CFrame.new(8.6, 18, 11), C.stoneD, { pat = "U" })
 	part(sh, "Chimney", 3.8, 1, 3.8, cf * CFrame.new(8.6, 22.6, 11), C.stone, DECO)
 	local sprout = model(sh, "Sprout")
@@ -174,10 +174,10 @@ local function shops(m, r)
 	S.barrel(g, cf * CFrame.new(16.4, 0, -3.6), 1.1)
 	S.barrel(g, cf * CFrame.new(17.4, 0, 0.2), 0.9, C.plank)
 
-	-- market: double striped stall with a cart
+	-- rebirth: double striped stall with a cart
 	x, z = polar(315, 88)
 	cf = face(x, 0, z, 0, 0)
-	S.shop(g, "Market", cf, { w = 24, h = 10.5, signKey = "sign_market", subKey = "sign_market_sub", panel_id = "market", icon = { rows = S.icons.coin, colors = gold, px = 0.75 }, wall = rgb(255, 226, 178), roof = rgb(74, 150, 190), roof2 = rgb(90, 168, 206), stripe1 = rgb(62, 158, 220), stripe2 = C.white, goods = { rgb(255, 150, 60), C.red, rgb(140, 210, 80), C.gold }, inside = rgb(255, 196, 130) })
+	S.shop(g, "RebirthStall", cf, { w = 24, h = 10.5, signKey = "sign_rebirth", subKey = "sign_rebirth_sub", panel_id = "rebirth", icon = { rows = S.icons.coin, colors = gold, px = 0.75 }, wall = rgb(255, 226, 178), roof = rgb(74, 150, 190), roof2 = rgb(90, 168, 206), stripe1 = rgb(62, 158, 220), stripe2 = C.white, goods = { rgb(255, 150, 60), C.red, rgb(140, 210, 80), C.gold }, inside = rgb(255, 196, 130) })
 	local cart = model(g, "Cart")
 	local cc = cf * at(-19, 0, -5, 30)
 	part(cart, "Bed", 6, 1.8, 4, cc * CFrame.new(0, 2.6, 0), C.wood, { pat = "W" })
@@ -395,6 +395,11 @@ return function(map)
 	-- trees and dressing
 	local d = model(m, "Dressing")
 	local taken = {}
+	for _, q in { { 0, 0, 44 }, { 270, 92, 40 }, { 315, 92, 38 }, { 225, 92, 40 }, { 135, 92, 40 }, { 45, 92, 44 }, { 98, 92, 26 }, { 78, 88, 18 }, { 0, 62, 24 } } do -- no objects inside buildings
+		local x, z = polar(q[1], q[2])
+		table.insert(taken, { x, z, q[3] * 1.3 })
+	end
+	assert(Common.dropSpots(m, land, ORIGIN, 125, 48, 13, B.rng(412), "lobby", function(_, _, y) return y == 0 end, taken) >= 40, "too few places for objects in the plaza")
 	for k = 0, 7 do for q = 5, 14 do local x, z = polar(22.5 + k * 45, q * 10) table.insert(taken, { x, z, 17 }) end end
 	for _, a in { 270, 90, 315, 45, 135, 225, 180, 0 } do for q = 5, 8 do local x, z = polar(a, q * 10) table.insert(taken, { x, z, 18 }) end end
 	for _, q in { { 270, 96, 48 }, { 315, 95, 46 }, { 225, 95, 50 }, { 135, 95, 50 }, { 45, 92, 58 }, { 90, 90, 56 }, { 180, 104, 78 }, { 0, 62, 34 }, { 0, 146, 26 } } do

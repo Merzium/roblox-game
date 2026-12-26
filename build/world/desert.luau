@@ -184,7 +184,7 @@ return function(map)
 	local taken = { { O.X, O.Z, 34 }, { O.X, O.Z + 150, 46 }, { O.X, O.Z - 130, 96 }, { O.X + RUNE_AT[1], O.Z + RUNE_AT[2], 24 }, { ox, oz, 60 }, { cx, cz, 60 }, { O.X - 44, O.Z + 74, 30 } }
 	for _, q in { { 0, -52, 30 }, { -127, -40, 32 }, { 134, 44, 32 }, { 3, 92, 34 }, { 9, 66, 34 }, { 7, 40, 34 } } do table.insert(taken, { O.X + q[1] - 12, O.Z + q[2], 9 }) table.insert(taken, { O.X + q[1] + 12, O.Z + q[2], 9 }) end
 	for k = 0, 4 do table.insert(taken, { O.X + 134, O.Z + 26 - k * 10, 6 }) table.insert(taken, { O.X + 155, O.Z + 26 - k * 10, 6 }) end
-	Common.nodesAlong(m, "desert", land, O, { WEST, EAST, SPINE }, { "sunfruitPalm", "emberVent", "sunfruitPalm", "sunfruitPalm", "emberVent" }, 28, 13, r, taken, function(_, z) return math.abs(z) < 134 end, 17)
+	Common.plantsAlong(m, land, O, { WEST, EAST, SPINE }, { "sunfruitPalm", "emberVent", "sunfruitPalm", "sunfruitPalm", "emberVent" }, 10, 13, r, taken, function(_, z) return math.abs(z) < 134 end)
 	Common.rune(m, "desert", at(O.X + RUNE_AT[1], 0, O.Z + RUNE_AT[2], -90), rgb(255, 176, 56))
 	N.cactus(m, O.X + 88, 0, O.Z - 140, r, { h = 13 })
 
@@ -198,6 +198,6 @@ return function(map)
 	Common.scatter(land, O, 200, 10, 9, r, dry, function(x, y, z) part(d, "RuinBlock", r.f(3, 5), r.f(2, 3.4), r.f(3, 4), at(x, y + 1, z, r.yaw(), 0, r.pick({ 0, 15 })), r.pick({ STONE, STONE2, STONE3 }), { pat = "U" }) end, taken)
 	Common.scatter(land, O, 200, 10, 6, r, dry, function(x, y, z) N.tuft(d, x, y, z, r, rgb(178, 170, 84)) end, taken)
 	Common.scatter(land, O, 200, 10, 6, r, dry, function(x, y, z) N.bush(d, x, y, z, r, { s = 3.6, color = rgb(150, 172, 80), flower = C.gold }) end, taken)
-	Common.eggSpots(m, land, O, 212, taken, function(x, z) return trail(x, z) > 4 end)
+	Common.areaSpots(m, land, O, 212, taken, function(x, z) return trail(x, z) > 4 end)
 	return land
 end

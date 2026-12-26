@@ -3,8 +3,10 @@
 -- Event(state).endsAt is the end of the current phase: the warning first, then the event itself.
 local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
+local Workspace = game:GetService("Workspace")
 
 local Shared = game:GetService("ReplicatedStorage").Shared
+local Drops = require(Shared.Config.Drops)
 local Events = require(Shared.Config.Events)
 local Species = require(Shared.Config.Species)
 local World = require(Shared.Config.World)
@@ -13,8 +15,9 @@ local Format = require(Shared.Format)
 local Server = script.Parent.Parent
 local Profiles = require(Server.Profiles)
 local Replicator = require(Server.Replicator)
+local CarryService = require(script.Parent.CarryService)
 local CreatureService = require(script.Parent.CreatureService)
-local GatherService = require(script.Parent.GatherService)
+local DropService = require(script.Parent.DropService)
 local IslandService = require(script.Parent.IslandService)
 local QuestsService = require(script.Parent.QuestsService)
 
@@ -42,27 +45,33 @@ export type Run = {
 	freeSpot: (Run) -> Vector3?,
 	count: (Run) -> number,
 	touch: (Run) -> (), -- after moving a target by hand
+	leave: (Run, odds: string, position: Vector3, life: number?) -> string, -- an object on the ground under `position`
 }
 export type Module = {
 	failsOnTimeout: boolean?,
 	start: ((Run) -> ())?,
 	tick: ((Run, now: number) -> ())?,
-	hit: (Run, Player, Profile, id: string, Target) -> (number, string?), -- points, or 0 and an error
+	stop: (() -> ())?, -- always runs, also after an error
+	hit: ((Run, Player, Profile, id: string, Target) -> (number, string?))?, -- points, or 0 and an error
+	pick: ((Run, Player, DropService.Drop) -> number)?, -- someone picked an object from the map: points
 }
 
--- Free drops. `seed` is the chance of the event's own species (a wild forest species when it has none).
--- Everything is multiplied by the contribution share, never below MIN_SHARE.
-local REWARDS: { [string]: { minutes: number, coins: number, shards: number, food: { [string]: number }, seed: number } } = {
-	seedrain = { minutes = 3, coins = 60, shards = 1, food = { berry = 10, honeymelon = 3 }, seed = 0.5 },
-	meteor = { minutes = 5, coins = 100, shards = 6, food = { glowcap = 8 }, seed = 0.05 },
-	invasion = { minutes = 5, coins = 100, shards = 3, food = { glowcap = 10 }, seed = 0.1 },
-	boss = { minutes = 8, coins = 160, shards = 6, food = { honeymelon = 5 }, seed = 0.06 },
+-- Coins for taking part, by contribution and never below MIN_SHARE. The objects are the ones lying around.
+local REWARDS: { [string]: { minutes: number, coins: number } } = {
+	rain = { minutes = 1, coins = 50 },
+	apparition = { minutes = 1, coins = 50 },
+	double = { minutes = 0, coins = 0 },
+	hunt = { minutes = 6, coins = 150 },
+	meteor = { minutes = 4, coins = 100 },
+	invasion = { minutes = 4, coins = 100 },
+	boss = { minutes = 6, coins = 150 },
 }
 local MIN_SHARE = 0.4
-local FAIL_SHARE = 0.35 -- consolation, without a seed
+local FAIL_SHARE = 0.35 -- consolation
 local TICK = 0.25
 local HIT_RANGE = 18
 local HIT_INTERVAL = 0.2
+local GROUND_BELOW = 12 -- event spots float a little, objects lie on the ground
 
 local actions: { [string]: any } = {}
 local EventService = { actions = actions }
@@ -76,6 +85,12 @@ local lastId: string?
 local dirty = false
 local serial = 0
 local hitAt: { [Player]: number } = {}
+local speciesOf: { [string]: string } = {}
+for _, s in Species.list do
+	if s.event then
+		speciesOf[s.event] = s.id
+	end
+end
 
 local function spotsOf(zone: string): { Vector3 }
 	local out = {}
@@ -96,7 +111,7 @@ local function spotsOf(zone: string): { Vector3 }
 end
 
 local function newRun(row: Events.WorldEvent): Run
-	local spots = spotsOf(row.zone)
+	local spots = if row.zone == "home" then {} else spotsOf(row.zone)
 	local self = { id = row.id, zone = row.zone, phase = "warning", endsAt = CreatureService.now() + Events.WARNING, targets = {}, points = {}, nextAt = 0 } :: any
 	function self.add(_, kind: string, position: Vector3, hits: number, landsAt: number?): string
 		serial += 1
@@ -128,6 +143,11 @@ local function newRun(row: Events.WorldEvent): Run
 	function self.touch(_)
 		dirty = true
 	end
+	function self.leave(_, odds: string, position: Vector3, life: number?): string
+		local ground = Workspace:Raycast(position, Vector3.new(0, -GROUND_BELOW, 0))
+		local own = if rng:NextNumber() < Drops.EVENT_SPECIES then speciesOf[row.id] else nil
+		return DropService.add(odds, if ground then ground.Position else position, { event = row.id, species = own, life = life })
+	end
 	return self
 end
 
@@ -158,38 +178,23 @@ local function flush()
 end
 
 ---------------------------------------------------------------- rewards
-local function speciesFor(id: string): string
-	for _, s in Species.list do
-		if s.event == id then
-			return s.id
-		end
-	end
-	return GatherService.rollSpecies("forest")
-end
-
 local function reward(player: Player, profile: Profile, id: string, share: number, success: boolean)
 	local r = REWARDS[id]
 	local coins = math.ceil((r.coins + CreatureService.income(player, profile) * 60 * r.minutes) * share)
 	Profiles.earn(player, coins, "event_" .. id)
-	for item, n in r.food do
-		Profiles.addItem(player, item, math.ceil(n * share), true)
-	end
-	if r.shards > 0 then
-		Profiles.addItem(player, "starShard", math.ceil(r.shards * share), true)
-	end
 	Replicator.notify(player, "good", if success then "toast_event_reward" else "toast_event_failed", { coins = Format.number(coins) })
-	if success and rng:NextNumber() < r.seed * share then
-		local species = speciesFor(id)
-		if Profiles.addSeed(player, species, GatherService.rollStats(10), true) then
-			Replicator.notify(player, "rare", "toast_wild_seed", { species = "species_" .. species })
-		end
+end
+
+local function clear()
+	local stop = module and module.stop
+	run, module, nextAt, dirty = nil, nil, CreatureService.now() + Events.INTERVAL, true
+	if stop then
+		stop()
 	end
 end
 
 local function finish(r: Run, success: boolean)
-	run, module = nil, nil
-	nextAt = CreatureService.now() + Events.INTERVAL
-	dirty = true
+	clear()
 	flush()
 	local best = 0
 	for _, points in r.points do
@@ -268,10 +273,16 @@ local function step()
 	flush()
 end
 
+local function score(r: Run, player: Player, points: number)
+	r.points[player] = (r.points[player] or 0) + points
+	dirty = true
+	QuestsService.bump(player, "eventPoints", 1)
+end
+
 function actions.EventAction(player: Player, profile: Profile, id: string): (boolean, any)
 	local r, m, now = run, module, os.clock()
 	local target = if r then r.targets[id] else nil
-	if not r or not m or r.phase ~= "active" or r.success ~= nil then
+	if not r or not m or not m.hit or r.phase ~= "active" or r.success ~= nil then
 		return false, "err_event_over"
 	elseif not target or target.hits <= 0 then
 		return false, "err_not_found"
@@ -292,9 +303,7 @@ function actions.EventAction(player: Player, profile: Profile, id: string): (boo
 	if target.hits <= 0 then
 		r.targets[id] = nil
 	end
-	r.points[player] = (r.points[player] or 0) + points
-	dirty = true
-	QuestsService.bump(player, "eventPoints", 1)
+	score(r, player, points)
 	Replicator.fxAll("EventHit", { id = id, position = position })
 	return true, { points = r.points[player] }
 end
@@ -313,6 +322,15 @@ function EventService.onLeave(player: Player)
 end
 
 function EventService.init()
+	table.insert(CarryService.onPick, function(player, drop)
+		local r, m = run, module
+		if r and m and m.pick and r.phase == "active" and r.success == nil then
+			local points = m.pick(r, player, drop)
+			if points > 0 then
+				score(r, player, points)
+			end
+		end
+	end)
 	for _, row in Events.list do
 		local source = Server.Events:FindFirstChild(row.id)
 		if source and REWARDS[row.id] then
@@ -330,7 +348,7 @@ function EventService.start()
 		local ok, err = pcall(step)
 		if not ok then
 			warn(`[Event] {err}`)
-			run, module, nextAt, dirty = nil, nil, CreatureService.now() + Events.INTERVAL, true
+			clear()
 		end
 	end
 end

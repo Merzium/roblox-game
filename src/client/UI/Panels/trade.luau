@@ -1,10 +1,10 @@
 --!strict
--- A running trade. Both offers side by side, my den below. Any change clears both "ready" marks.
+-- A running trade. Both offers side by side, my storage below. Any change clears both "ready" marks.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage.Shared
 local UI = script.Parent.Parent
 local Balance = require(Shared.Config.Balance)
-local Growth = require(Shared.Logic.Growth)
+local Economy = require(Shared.Logic.Economy)
 local Icons = require(UI.Icons)
 local Kit = require(UI.Kit)
 local Locale = require(Shared.Locale)
@@ -25,9 +25,9 @@ local function offer(parent: Frame, x: number, height: number, names: boolean, o
 	local places = {}
 	for i = 1, Balance.TRADE_MAX do
 		local cell = Kit.box(card, { Name = "Place" .. i, BackgroundColor3 = Theme.well, Position = UDim2.new((i - 1) / Balance.TRADE_MAX, if i == 1 then 8 else 5, 0, 40), Size = UDim2.new(1 / Balance.TRADE_MAX, -8, 1, -48), radius = 10 })
-		local view = Portrait.new(cell, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 0.5, if names then -10 else 0), Size = UDim2.new(1, 0, 1, if names then -22 else 0) })
+		local view = Portrait.new(cell, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 0.5, if names then -26 else 0), Size = UDim2.new(1, 0, 1, if names then -54 else 0) })
 		Kit.new("UIAspectRatioConstraint", {}, view) -- the camera frames a square
-		local name = Kit.text(cell, "", 15, { center = true, AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 1, 1, -4), Size = UDim2.new(1, -2, 0, 15) })
+		local name = Kit.text(cell, "", 14, { wrap = true, center = true, TextYAlignment = Enum.TextYAlignment.Bottom, AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 0, 1, -3), Size = UDim2.new(1, 0, 0, 50) })
 		local uid = ""
 		if onTap then
 			local hit = Kit.new("TextButton", { Name = "Remove" .. i, Text = "", BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), ZIndex = 5 }, cell)
@@ -41,10 +41,10 @@ local function offer(parent: Frame, x: number, height: number, names: boolean, o
 		places[i] = function(c: any?)
 			uid = if c then c.uid else ""
 			view.Visible, name.Visible = c ~= nil, names
-			name.Text = if c then T("species_" .. c.species) else ""
-			cell.BackgroundColor3 = if c then Growth.rarityOf(c.species).color:Lerp(Theme.white, 0.5) else Theme.well
+			name.Text = if c then T("species_" .. c.species) .. (if c.mutation ~= "none" then "\n" .. T("mutation_" .. c.mutation) else "") .. "\n" .. T("ui_level", { n = c.level }) else ""
+			cell.BackgroundColor3 = if c then Economy.rarityOf(c.species).color:Lerp(Theme.white, 0.5) else Theme.well
 			if c then
-				Portrait.set(view, c.species, c.stage, c.form, c.mutation)
+				Portrait.set(view, c.species, c.level, c.mutation)
 			end
 		end
 	end
@@ -73,7 +73,7 @@ return {
 		local list = Kit.group(ctx.body, { Name = "Den", Position = UDim2.fromOffset(0, height + 6), Size = UDim2.new(1, 0, 1, -height - 76) })
 		local scroll = Kit.scroll(list, {})
 		Kit.grid(scroll, if ctx.width > 800 then 7 else 5, if ctx.compact then 144 else 160, 8)
-		local empty = Kit.empty(list, "den", T("ui_trade_den_empty"))
+		local empty = Kit.empty(list, "den", T("ui_trade_empty"))
 
 		local footer = Kit.group(ctx.body, { Name = "Footer", AnchorPoint = Vector2.new(0, 1), Position = UDim2.fromScale(0, 1), Size = UDim2.new(1, 0, 0, 60) })
 		Kit.button(footer, { Name = "TradeCancel", text = T("ui_cancel"), color = "red", textSize = 21, Size = UDim2.new(0.2, 0, 1, 0), onClick = Nav.close })
@@ -114,8 +114,8 @@ return {
 			setMine(T("ui_you"), mine, s.myReady)
 			setTheirs(s.with.name, s.theirs, s.theirReady)
 			local items = {}
-			for _, item in Roster.den() do
-				if not item.locked then
+			for _, item in Roster.stored() do
+				if not item.object.locked then
 					item.selected = offered[item.key] == true
 					table.insert(items, item)
 				end

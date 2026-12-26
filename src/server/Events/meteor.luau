@@ -1,5 +1,5 @@
 --!strict
--- Meteors fall on the arena. `landsAt` lets the client draw the fall; from then on they can be mined.
+-- Meteors fall on the arena. `landsAt` lets the client draw the fall; from then on they can be broken open: each one holds an object.
 local Players = game:GetService("Players")
 
 local FALL_SECONDS, EVERY = 2.5, 3
@@ -16,7 +16,10 @@ return {
 			end
 		end
 	end,
-	hit = function(): (number, string?)
+	hit = function(run: any, _: Player, _: any, _: string, target: any): (number, string?)
+		if target.hits <= 1 then
+			run:leave("meteor", target.position)
+		end
 		return 1, nil
 	end,
 }

@@ -4,9 +4,8 @@ local Vector3 = roblox.Vector3
 local Coplanar = require("./coplanar")
 local World = require("./worldconfig")
 
-local BUDGET = { map = 14000, island = 420, biome = 3000 }
-local PANELS = { "map", "market", "cosmetics", "boards", "trade", "upgrades", "quests" }
-local KINDS = { forest = { "berryBush", "glowcapPatch", "honeyTree" }, desert = { "sunfruitPalm", "emberVent" }, frost = { "frostplumTree", "iceGeode" }, secret = { "starCrystal" }, arena = { "glowcapPatch" } }
+local BUDGET = { map = 14000, island = 1120, biome = 3000 }
+local PANELS = { "map", "rebirth", "cosmetics", "boards", "trade", "upgrades", "quests" }
 local DECOR = { "decor_lantern", "decor_fountain", "decor_mushring", "decor_crystal", "decor_statue", "decor_windmill" }
 local CLIMB, DROP, BODY, CELL = 2.1, 14, 5, 2 -- walking only: a step up, a survivable drop, headroom, grid
 
@@ -156,25 +155,11 @@ return function(map, assets)
 		for _, d in tags[t] or {} do if (not attr or d:GetAttribute(attr) == v) and (not zone or d:IsDescendantOf(map[zone])) then table.insert(out, d) end end
 		return out
 	end
-	local kinds, nodeIds = {}, {}
-	for _, n in tags.ResourceNode or {} do
-		local id, kind = n:GetAttribute("NodeId"), n:GetAttribute("Kind")
-		check(n:IsA("Model") and n.PrimaryPart, "node %s has no PrimaryPart", tostring(id))
-		check(id and not nodeIds[id], "duplicate NodeId %s", tostring(id))
-		nodeIds[id or ""] = true
-		local zone = string.lower(n.Parent.Parent.Name)
-		check(KINDS[zone] and table.find(KINDS[zone], kind), "node %s: kind %s does not belong in %s", tostring(id), tostring(kind), zone)
-		kinds[zone] = (kinds[zone] or 0) + 1
-		local parts, fruit = Coplanar.parts(n), 0
-		for _, p in parts do if p:GetAttribute("Fruit") then fruit += 1 end end
-		check(#parts <= 14 and fruit > 0 and fruit < #parts, "node %s: %d parts, %d fruit", id, #parts, fruit)
-	end
-	for _, z in { "forest", "desert", "frost", "secret" } do check((kinds[z] or 0) >= 25 and kinds[z] <= 40, "%s has %d resource nodes, want 25-40", z, kinds[z] or 0) end
 	for _, z in { "Forest", "Desert", "Frost", "Arena", "Secret" } do check(#tagged("Portal", "To", "lobby", z) == 1, "%s needs exactly one portal to the lobby", z) end
 	for _, to in { "forest", "desert", "frost", "arena", "secret" } do check(#tagged("Portal", "To", to, "Lobby") == 1, "the lobby needs exactly one portal to %s", to) end
 	check(#tagged("Portal", "To", "secret", "Forest") == 1, "the forest cave portal is missing")
 	for _, panel in PANELS do check(#tagged("Stand", "Panel", panel, "Lobby") >= 1, "no %s stand in the lobby", panel) end
-	check(#tagged("Stand", "Panel", "altar", "Secret") == 1, "no altar stand in the secret zone")
+	check(#tagged("Stand", "Panel", "rebirth", "Secret") == 1, "no rebirth stand in the secret zone")
 	for _, id in { "forest", "desert", "frost" } do check(#tagged("Rune", "RuneId", id) == 1, "rune %s must exist once", id) end
 	for zone, folder in { lobby = "Lobby", forest = "Forest", arena = "Arena" } do check(#tagged("EventSpot", "Zone", zone, folder) >= 24, "%s has %d event spots, want 24", zone, #tagged("EventSpot", "Zone", zone, folder)) end
 	check(#(tags.BossSpot or {}) == 1, "exactly one BossSpot")
@@ -191,15 +176,16 @@ return function(map, assets)
 	check(#islandParts <= BUDGET.island, "island template has %d parts, budget %d", #islandParts, BUDGET.island)
 	note("IslandTemplate %d parts, %d cast shadows", #islandParts, ids.shadow or 0)
 	check(isl.PrimaryPart and isl.PrimaryPart.Name == "Origin", "template PrimaryPart must be Origin")
-	for _, n in { "TreeSpot", "Gate", "Shield", "CollectPad", "SpawnPad", "UpgradeBoard", "KudosBox", "NameSign", "Slots", "Nests", "Decor" } do check(isl:FindFirstChild(n), "template.%s missing", n) end
+	for _, n in { "TreeSpot", "Gate", "Shield", "CollectPad", "SpawnPad", "UpgradeBoard", "KudosBox", "NameSign", "Slots", "Nests", "Lands", "Fences", "Alarms", "Decor" } do check(isl:FindFirstChild(n), "template.%s missing", n) end
 	local slots, nearest = {}, 1e9
-	for i = 1, 12 do
+	for i = 1, 24 do
 		local s = isl.Slots:FindFirstChild("Slot" .. i)
 		if check(s and isl.Nests:FindFirstChild("Nest" .. i), "slot or nest %d missing", i) then table.insert(slots, s) end
 	end
 	for i, a in slots do for j = i + 1, #slots do nearest = math.min(nearest, (a.CFrame.Position - slots[j].CFrame.Position).Magnitude) end end
 	check(nearest >= 13, "nests are %.1f studs apart, want 13", nearest)
 	note("Nests: nearest pair %.1f studs centre to centre", nearest)
+	for name, n in { Lands = 4, Fences = 3, Alarms = 3 } do for i = 1, n do check(isl[name]:FindFirstChild(string.sub(name, 1, -2) .. i), "%s %d missing", name, i) end end
 	for i = 1, 6 do check(isl.Decor:FindFirstChild("Decor" .. i), "Decor%d missing", i) end
 	for i = 1, 5 do check(assets:FindFirstChild("WorldTree" .. i) and assets["WorldTree" .. i].PrimaryPart, "WorldTree%d missing", i) end
 	for _, id in DECOR do check(assets.Decor:FindFirstChild(id) and assets.Decor[id].PrimaryPart, "Decor.%s missing", id) end
@@ -238,15 +224,22 @@ return function(map, assets)
 			note("%s: %d walkable cells", name, steps)
 		end
 	end
-	for _, t in { "Portal", "Stand", "Rune", "EventSpot", "BossSpot", "ResourceNode" } do
+	for _, t in { "Portal", "Stand", "Rune", "EventSpot", "BossSpot" } do
 		for _, d in tags[t] or {} do
 			for name, w in walks do
 				if d:IsDescendantOf(map[name]) then
-					reach(w, d, if t == "ResourceNode" then d.PrimaryPart.CFrame.Position else d.CFrame.Position, if t == "Portal" then 4 elseif t == "EventSpot" or t == "BossSpot" then 5 else 9, 9)
+					reach(w, d, d.CFrame.Position, if t == "Portal" then 4 elseif t == "EventSpot" or t == "BossSpot" then 5 else 9, 9)
 				end
 			end
 		end
 	end
+	local places = {}
+	for _, d in tags.DropSpot or {} do
+		local zone = d.Parent.Parent.Name
+		places[zone] = (places[zone] or 0) + 1
+		if walks[zone] then reach(walks[zone], d, d.Parent.CFrame * d.CFrame.Position, 7, 9) end
+	end
+	check((places.Lobby or 0) >= 40 and (places.Secret or 0) >= 12, "lobby has %d drop spots, secret %d", places.Lobby or 0, places.Secret or 0)
 	-- every area must be walkable from the portal with the next wall still closed
 	for name, id in { Forest = "forest", Desert = "desert", Frost = "frost" } do
 		local c = World.Biomes[id]
@@ -255,19 +248,19 @@ return function(map, assets)
 			if area < 3 then table.insert(list, { CanCollide = true, ClassName = "Part", Size = Vector3.new(460, 300, 2), CFrame = roblox.CFrame.new(c.X, 0, c.Z + World.AREA_Z[area]) }) end
 			local inside = flood(solids(list), c.X, c.Y + 3, c.Z + 143)
 			local n = 0
-			for _, t in { "EggSpot", "EventSpot", "ResourceNode" } do for _, d in tags[t] or {} do
+			for _, t in { "DropSpot", "EventSpot" } do for _, d in tags[t] or {} do
 				if d:IsDescendantOf(map[name]) then
-					local p = if t == "ResourceNode" then d.PrimaryPart.CFrame.Position elseif t == "EggSpot" then d.Parent.CFrame * d.CFrame.Position else d.CFrame.Position
+					local p = if t == "DropSpot" then d.Parent.CFrame * d.CFrame.Position else d.CFrame.Position
 					local at = if p.Z - c.Z > World.AREA_Z[1] then 1 elseif p.Z - c.Z > World.AREA_Z[2] then 2 else 3
 					if t == "EventSpot" then check(at == 1, "event spot of %s is behind a wall", name) end
-					if at == area then n += if t == "EggSpot" then 1 else 0 check(inside(p, 7, 9), "%s area %d: cannot walk to %s (%.0f, %.0f)", name, area, d.Name, p.X - c.X, p.Z - c.Z) end
+					if at == area then n += if t == "DropSpot" then 1 else 0 check(inside(p, 7, 9), "%s area %d: cannot walk to %s (%.0f, %.0f)", name, area, d.Name, p.X - c.X, p.Z - c.Z) end
 				end
 			end end
-			check(n >= 10, "%s area %d has %d egg spots", name, area, n)
-			note("%s area %d: %d egg spots", name, area, n)
+			check(n >= 10, "%s area %d has %d drop spots", name, area, n)
+			note("%s area %d: %d drop spots", name, area, n)
 		end
 	end
-	note("%d targets reachable on foot; %d nodes, %d event spots", reachable, #tags.ResourceNode, #tags.EventSpot)
+	note("%d targets reachable on foot; %d event spots", reachable, #tags.EventSpot)
 	for k, h in Coplanar.sweep(Coplanar.parts(isl)) do check(false, "island coplanar: %s / %s", h[1].p:GetFullName(), h[2].p:GetFullName()) if k > 5 then break end end
 	return errors, info
 end

@@ -1,10 +1,12 @@
 --!strict
--- Collection of every Wildling and form, how to get each one, and the published mutation odds.
+-- The collection: every object and variant, where each one appears with its odds, and the bonus of each full set.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage.Shared
 local UI = script.Parent.Parent
-local Eggs = require(Shared.Config.Eggs)
-local Forms = require(Shared.Config.Forms)
+local Art = require(UI.Art)
+local Balance = require(Shared.Config.Balance)
+local Drops = require(Shared.Config.Drops)
+local Economy = require(Shared.Logic.Economy)
 local Icons = require(UI.Icons)
 local Kit = require(UI.Kit)
 local Known = require(UI.Known)
@@ -15,72 +17,70 @@ local Portrait = require(UI.Portrait)
 local Species = require(Shared.Config.Species)
 local Store = require(UI.Parent.Store)
 local Theme = require(UI.Theme)
+local World = require(Shared.Config.World)
 local T = Locale.t
 
+-- 0.0525 -> "0.053"
+local function percent(n: number): string
+	return tostring(if n >= 1 then math.floor(n * 10 + 0.5) / 10 else tonumber(string.format("%.2g", n)) :: any)
+end
+
+-- Area where an object is most likely, with its share of everything that appears there.
 local function howTo(s: any): string
-	if s.source == "egg" then
-		local area, odds = Eggs.best(s.id)
-		return T("ui_how_egg", { zone = T(`biome_{area}`), n = odds })
-	elseif s.source == "event" then
-		return T("ui_how_event", { event = T("event_" .. s.event) })
+	if s.event then
+		return T("ui_how_event", { event = "event_" .. s.event })
 	end
-	return T(if s.source == "craft" then "ui_how_craft" else "ui_how_rune")
+	local areas = { { "lobby", "lobby" }, { "secret", "secret" } }
+	for _, a in World.Areas do
+		table.insert(areas, { a.id, a.biome })
+	end
+	local best, odds = "lobby", 0
+	for _, a in areas do
+		for _, row in Drops.odds(a[1], a[2]) do
+			if table.find(row.species, s.id) and row.percent / #row.species > odds then
+				best, odds = a[1], row.percent / #row.species
+			end
+		end
+	end
+	return T("ui_how_drop", { zone = "biome_" .. best, n = percent(odds) })
 end
 
 local function detail(host: Frame, s: any, compact: boolean)
 	local codex = Store.get("codex") or {}
 	local seen = Known(s.id)
-	local pic, view = Parts.picture(host, s.id, { Position = UDim2.fromOffset(8, 8), Size = UDim2.new(1, -16, 1, if compact then -140 else -236) })
+	local below = if compact then 222 else 236
+	local pic, view = Parts.picture(host, s.id, { Position = UDim2.fromOffset(8, 8), Size = UDim2.new(1, -16, 1, -below) })
 	Parts.rarity(pic, s.rarity, { Position = UDim2.fromOffset(6, 6), ZIndex = 3 })
-	Icons.new(pic, s.element, 34, { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -6, 0, 6), ZIndex = 3 })
-	local formTag = Kit.box(pic, { BackgroundColor3 = Theme.navy, ZIndex = 3, AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -6), Size = UDim2.new(0.8, 0, 0, 26), radius = 13, line = 2 })
-	local formText = Kit.text(formTag, "", 17, { Name = "FormText", outlined = true, center = true, AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 6, 0.5, 0), Size = UDim2.new(1, -12, 0, 17) })
-	local y = if compact then -130 else -222
+	local setVariant = Parts.variant(pic, { AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 6, 1, -6), ZIndex = 3 })
+	local y = -below + 14
 	Kit.text(host, if seen then T("species_" .. s.id) else T("ui_unknown"), 26, { Name = "Name", center = true, Position = UDim2.new(0, 10, 1, y), Size = UDim2.new(1, -20, 0, 26) })
-	Kit.text(host, howTo(s), 17, { Name = "HowTo", wrap = true, center = true, TextColor3 = Theme.soft, Position = UDim2.new(0, 10, 1, y + 30), Size = UDim2.new(1, -20, 0, if compact then 36 else 54) })
-	-- seven forms: tap to see one
-	local forms = {}
-	for i, f in Forms.list do
-		forms[i] = f.id
-	end
-	local grid = Kit.group(host, { Name = "Forms", AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 8, 1, -6), Size = UDim2.new(1, -16, 0, if compact then 54 else 122) })
+	local rate = Kit.text(host, "", 19, { Name = "Rate", center = true, TextColor3 = Theme.good, Position = UDim2.new(0, 10, 1, y + 30), Size = UDim2.new(1, -20, 0, 19) })
+	Kit.text(host, howTo(s), 16, { Name = "HowTo", wrap = true, center = true, TextColor3 = Theme.soft, Position = UDim2.new(0, 10, 1, y + 53), Size = UDim2.new(1, -20, 0, 40) })
+	-- plain and the six variants: green ones are found, tap to see one
+	local grid = Kit.group(host, { Name = "Variants", AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 8, 1, -6), Size = UDim2.new(1, -16, 0, if compact then 104 else 112) })
 	local buttons: { [string]: Kit.Button } = {}
-	local shown = 1
-	local function show(form: string)
-		shown = table.find(forms, form) or 1
-		local has = codex[`{s.id}:{form}`] == true
-		Portrait.set(view, s.id, if form == "base" then 3 else 4, form, "none", not has)
-		formText.Text = if has or form ~= "prismatic" then T("form_" .. form) else T("ui_unknown")
+	local function show(variant: string)
+		Portrait.set(view, s.id, 1, variant, codex[`{s.id}:{variant}`] ~= true)
+		setVariant(variant)
+		rate.Text = Parts.rate(Economy.objectIncome({ species = s.id, level = 1, mutation = variant }))
 		for id, b in buttons do
-			b.setColor(if id == form then "orange" elseif codex[`{s.id}:{id}`] then "green" else "navy")
+			b.root.Size = UDim2.new(b.root.Size.X.Scale, b.root.Size.X.Offset, 0.5, if id == variant then -4 else -9)
 		end
 	end
-	local first = "base"
-	for i, f in Forms.list do
-		if codex[`{s.id}:{f.id}`] then
-			first = f.id
-		end
-		if compact then
-			continue -- a phone steps through them with two arrows
-		end
+	for i, m in Mutations.list do
 		local row, col = (i - 1) // 4, (i - 1) % 4
 		local n = if row == 0 then 4 else 3
-		buttons[f.id] = Kit.button(grid, { Name = "Form_" .. f.id, icon = Parts.FORM_ICON[f.id], iconSize = 32, radius = 12, Position = UDim2.new(col / n, 4, row * 0.5, 2), Size = UDim2.new(1 / n, -8, 0.5, -6), onClick = function()
-			show(f.id)
+		local has = codex[`{s.id}:{m.id}`] == true
+		local b = Kit.button(grid, { Name = "Variant_" .. m.id, color = if has then "green" else "navy", radius = 10, Position = UDim2.new(col / n, 4, row * 0.5, 2), Size = UDim2.new(1 / n, -8, 0.5, -9), onClick = function()
+			show(m.id)
 		end })
+		Kit.box(b.face, { BackgroundColor3 = m.color, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(18, 18), radius = 9, line = 2 })
+		buttons[m.id] = b
 	end
-	if compact then
-		for step, at in { [-1] = 0, [1] = 1 } do
-			local b = Kit.button(grid, { Name = if step < 0 then "PrevForm" else "NextForm", icon = "arrow", iconSize = 32, color = "navy", AnchorPoint = Vector2.new(at, 0), Position = UDim2.fromScale(at, 0), Size = UDim2.new(0.5, -6, 1, 0), onClick = function()
-				show(forms[(shown - 1 + step) % #forms + 1])
-			end });
-			(b.face:FindFirstChild("Icon") :: Frame).Rotation = if step < 0 then 180 else 0
-		end
-	end
-	show(first)
+	show("none")
 end
 
-local function wildlings(ctx: any)
+local function objects(ctx: any)
 	local set = Parts.meter(ctx.body, T("ui_codex_found"))
 	local left = Kit.group(ctx.body, { Name = "List", Position = UDim2.fromOffset(0, 36), Size = UDim2.new(0.64, 0, 1, -36) })
 	local scroll = Kit.scroll(left, {})
@@ -104,10 +104,10 @@ local function wildlings(ctx: any)
 		local card = Kit.card(scroll, { Name = "Card_" .. s.id, LayoutOrder = i })
 		local _, view = Parts.picture(card, s.id, { Position = UDim2.fromOffset(6, 6), Size = UDim2.new(1, -12, 1, -50) })
 		local name = Kit.text(card, "", 17, { Name = "Name", center = true, AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 4, 1, -23), Size = UDim2.new(1, -8, 0, 17) })
-		local pips = Kit.group(card, { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -7), Size = UDim2.fromOffset(7 * 14 - 3, 11) })
+		local pips = Kit.group(card, { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -7), Size = UDim2.fromOffset(#Mutations.list * 14 - 3, 11) })
 		local dots = {}
-		for k, f in Forms.list do
-			dots[f.id] = Kit.box(pips, { Position = UDim2.fromOffset((k - 1) * 14, 0), Size = UDim2.fromOffset(11, 11), radius = 6, line = 1.5, lineColor = Theme.edge })
+		for k, m in Mutations.list do
+			dots[m.id] = Kit.box(pips, { Position = UDim2.fromOffset((k - 1) * 14, 0), Size = UDim2.fromOffset(11, 11), radius = 6, line = 1.5, lineColor = Theme.edge })
 		end
 		local hit = Kit.new("TextButton", { Name = "Pick_" .. s.id, Text = "", BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), ZIndex = 6 }, card)
 		hit.Activated:Connect(function()
@@ -117,38 +117,59 @@ local function wildlings(ctx: any)
 		rows[s.id] = { view = view, name = name, dots = dots, ring = card:FindFirstChildOfClass("UIStroke") }
 	end
 	ctx.maid.add(Store.changed("codex", function(codex)
+		select(selected) -- first in the queue of pictures
 		local found = 0
 		for _, s in Species.list do
 			local row, seen = rows[s.id], Known(s.id)
-			Portrait.set(row.view, s.id, 3, "base", "none", not seen)
+			Portrait.set(row.view, s.id, 1, "none", not seen)
 			row.name.Text = if seen then T("species_" .. s.id) else T("ui_unknown")
 			row.name.TextColor3 = if seen then Theme.text else Theme.soft
-			for _, f in Forms.list do
-				local has = codex[`{s.id}:{f.id}`] == true
-				found += if has then 1 else 0
-				row.dots[f.id].BackgroundColor3 = if not has then Theme.well elseif f.id == "base" then Theme.text else f.color
+			found += if seen then 1 else 0
+			for _, m in Mutations.list do
+				row.dots[m.id].BackgroundColor3 = if not codex[`{s.id}:{m.id}`] then Theme.well elseif m.id == "none" then Theme.text else m.color
 			end
 		end
-		set(found, #Species.list * #Forms.list, true)
-		select(selected)
+		set(found, #Species.list, true)
 	end))
 end
 
-local function mutations(ctx: any)
-	local codex = Store.get("codex") or {}
-	Kit.text(ctx.body, T("ui_mutation_note"), 19, { Name = "Note", wrap = true, TextColor3 = Theme.soft, Position = UDim2.fromOffset(4, 0), Size = UDim2.new(1, -8, 0, 52) })
-	local g = Kit.group(ctx.body, { Position = UDim2.fromOffset(4, 58), Size = UDim2.new(1, -8, 1, -62) })
+local function variants(ctx: any)
+	Kit.text(ctx.body, T("ui_variant_note"), 18, { Name = "Note", wrap = true, TextColor3 = Theme.soft, Position = UDim2.fromOffset(4, 0), Size = UDim2.new(1, -8, 0, 44) })
+	local g = Kit.group(ctx.body, { Position = UDim2.fromOffset(4, 48), Size = UDim2.new(1, -8, 1, -50) })
 	for i, m in Mutations.list do
 		if m.chance > 0 then
 			local k = i - 2
-			local card = Kit.card(g, { Name = "Mutation_" .. m.id, Position = UDim2.new(k / 4, if k == 0 then 0 else 5, 0, 0), Size = UDim2.new(1 / 4, -8, 1, 0) })
-			local pic, view = Parts.picture(card, "Mossbun", { Position = UDim2.fromOffset(8, 8), Size = UDim2.new(1, -16, 1, -128) })
+			local card = Kit.card(g, { Name = "Variant_" .. m.id, Position = UDim2.new(k % 3 / 3, 4, k // 3 / 2, 3), Size = UDim2.new(1 / 3, -8, 0.5, -6) })
+			local pic, view = Parts.picture(card, "Mossbun", { Position = UDim2.fromOffset(7, 7), Size = UDim2.new(0.5, -10, 1, -14) })
 			pic.BackgroundColor3 = m.color:Lerp(Theme.white, 0.5)
-			Portrait.set(view, "Mossbun", 3, "base", m.id, not codex["mutation:" .. m.id])
-			Kit.text(card, T("mutation_" .. m.id), 24, { center = true, AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 8, 1, -86), Size = UDim2.new(1, -16, 0, 24) })
-			Kit.text(card, `{m.chance * 100}%`, 32, { Name = "Odds", center = true, TextColor3 = Theme.ramp.blue.lip, AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 8, 1, -44), Size = UDim2.new(1, -16, 0, 32) })
-			Kit.text(card, T("ui_mutation_income", { n = m.income }), 18, { center = true, TextColor3 = Theme.soft, AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 8, 1, -16), Size = UDim2.new(1, -16, 0, 18) })
+			Portrait.set(view, "Mossbun", 1, m.id)
+			local side = Kit.group(card, { AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -8, 0.5, 0), Size = UDim2.new(0.5, -12, 0, 92) })
+			Kit.text(side, T("mutation_" .. m.id), 22, { center = true, Size = UDim2.new(1, 0, 0, 22) })
+			Kit.text(side, T("ui_variant_income", { n = m.income }), 30, { center = true, TextColor3 = Theme.good, Position = UDim2.fromOffset(0, 26), Size = UDim2.new(1, 0, 0, 30) })
+			Kit.text(side, `{percent(m.chance * 100)}%`, 24, { Name = "Odds", center = true, TextColor3 = Theme.ramp.blue.lip, Position = UDim2.fromOffset(0, 62), Size = UDim2.new(1, 0, 0, 24) })
 		end
+	end
+end
+
+local function sets(ctx: any)
+	Kit.text(ctx.body, T("ui_sets_note", { n = Balance.SET_BONUS * 100 }), 18, { Name = "Note", wrap = true, TextColor3 = Theme.soft, Position = UDim2.fromOffset(4, 0), Size = UDim2.new(1, -8, 0, 44) })
+	local holder = Kit.group(ctx.body, { Position = UDim2.fromOffset(0, 48), Size = UDim2.new(1, 0, 1, -48) })
+	local scroll = Kit.scroll(holder, {})
+	Kit.list(scroll, 8)
+	for i, zone in Economy.ZONES do
+		local card = Kit.card(scroll, { Name = "Set_" .. zone, LayoutOrder = i, Size = UDim2.new(1, 0, 0, 82) })
+		local art = Kit.group(card, { Position = UDim2.fromOffset(6, 6), Size = UDim2.new(0, 120, 1, -12), ClipsDescendants = true })
+		Art.island(art, Art.scenes[zone], 66)
+		Kit.text(card, T("biome_" .. zone), 22, { Position = UDim2.fromOffset(140, 12), Size = UDim2.new(1, -140 - 150, 0, 22) })
+		local _, setBar = Kit.bar(card, Theme.ramp.green.face, { Position = UDim2.fromOffset(140, 44), Size = UDim2.new(1, -140 - 150, 0, 24) })
+		local bonus = Kit.box(card, { AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -10, 0.5, 0), Size = UDim2.fromOffset(124, 48), radius = 14, line = 3 })
+		Icons.new(bonus, "coin", 32, { AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 8, 0.5, 0) })
+		Kit.text(bonus, `+{Balance.SET_BONUS * 100}%`, 24, { outlined = true, center = true, AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 42, 0.5, 0), Size = UDim2.new(1, -50, 0, 24) })
+		ctx.maid.add(Store.changed("codex", function(codex)
+			local found, total = Economy.set(codex, zone)
+			setBar(found / total, `{found} / {total}`)
+			bonus.BackgroundColor3 = if found == total then Theme.ramp.green.face else Theme.ramp.grey.face
+		end))
 	end
 end
 
@@ -158,13 +179,9 @@ return {
 		return T("ui_title_codex")
 	end,
 	tabs = function()
-		return { { id = "wildlings", icon = "paw", label = T("ui_tab_wildlings") }, { id = "mutations", icon = "starShard", label = T("ui_tab_mutations") } }
+		return { { id = "objects", icon = "book", label = T("ui_tab_objects") }, { id = "variants", icon = "crystal", label = T("ui_tab_variants") }, { id = "sets", icon = "trophy", label = T("ui_tab_sets") } }
 	end,
 	build = function(ctx)
-		if ctx.tab == "mutations" then
-			mutations(ctx)
-		else
-			wildlings(ctx)
-		end
+		(if ctx.tab == "variants" then variants elseif ctx.tab == "sets" then sets else objects)(ctx)
 	end,
 }

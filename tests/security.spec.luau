@@ -2,7 +2,7 @@
 local H = require("./harness")
 local V3 = H.roblox.Vector3
 local NAN = 0 / 0
-local Server, Shared, P, Growth, Islands
+local Server, Shared, P, Islands
 
 local function boot(opts)
 	opts = opts or {}
@@ -11,7 +11,7 @@ local function boot(opts)
 	Server, Shared = H.game:GetService("ServerScriptService").Server, H.game:GetService("ReplicatedStorage").Shared
 	H.game:GetService("StarterPlayer").CharacterWalkSpeed = 18
 	H.startServer()
-	P, Growth, Islands = H.require(Server.Profiles), H.require(Shared.Logic.Growth), H.require(Server.Services.IslandService)
+	P, Islands = H.require(Server.Profiles), H.require(Server.Services.IslandService)
 end
 local function join(id) -- a veteran without a shield: nothing protects or limits them
 	local p = H.addPlayer(id)
@@ -28,20 +28,20 @@ local function sent(p, name, first)
 	for _, m in H.remoteLog[p] or {} do if m.name == name and (first == nil or m.args[1] == first or m.args[2] == first) then table.insert(out, m) end end
 	return out
 end
-local function adult(d, uid, slot, species)
-	local c = Growth.new(uid, species or "Stagleaf", { vigor = 5, heart = 5, guile = 5 }, "none")
-	c.stage = 3
-	d.creatures[uid] = c
+local function object(d, uid, slot, species)
+	local o = { uid = uid, species = species or "Stagleaf", level = 1, mutation = "none", locked = false, echo = false }
+	d.creatures[uid] = o
 	if slot then d.slots[slot] = uid end
-	return c
+	return o
 end
+local function drops() return H.game:GetService("ReplicatedStorage").Drops:GetChildren() end
 
 ---------------------------------------------------------------- positions
 H.test("a NaN or infinite position is nowhere, not everywhere", function()
 	boot()
 	local thief, dt = join(1)
 	local victim, dv = join(2)
-	adult(dv, "prize", "1")
+	object(dv, "prize", "1")
 	for _, bad in { NAN, math.huge, -math.huge } do
 		H.moveTo(thief, V3.new(bad, bad, bad))
 		H.step(0.5)
@@ -52,9 +52,9 @@ H.test("a NaN or infinite position is nowhere, not everywhere", function()
 		H.step(1)
 		H.eq(dt.stats.stealAttempts, 0, "lifted from nowhere") H.eq(dt.stats.stolen, 0)
 		H.moveTo(thief, V3.new(bad, bad, bad))
-		local node = H.game:GetService("CollectionService"):GetTagged("ResourceNode")[1]
-		dt.biomes = { forest = true, desert = true, frost = true, secret = true, arena = true, forest2 = true, forest3 = true }
-		err(H.call(thief, "Gather", node:GetAttribute("NodeId")), "err_too_far")
+		for _, node in drops() do dt.biomes[node:GetAttribute("Area")] = true end
+		err(H.call(thief, "PickUp", drops()[1].Name), "err_too_far")
+		err(H.call(thief, "Collect"), "err_too_far")
 	end
 	-- In range for the lift, then NaN when it ends: the walk to the gate must not shrink to zero.
 	H.moveTo(thief, Islands.slot(victim, 1).Position)
@@ -71,7 +71,7 @@ H.test("rejoining, by either side, never resets the steal cooldowns", function()
 	boot()
 	local thief, victim = join(1), join(2)
 	local function lift()
-		adult(P.get(victim), "prize", "1")
+		object(P.get(victim), "prize", "1")
 		H.moveTo(thief, Islands.slot(victim, 1).Position)
 		return H.call(thief, "StealBegin", victim, 1)
 	end
@@ -83,7 +83,7 @@ H.test("rejoining, by either side, never resets the steal cooldowns", function()
 	thief, victim = join(1), join(2)
 	err(lift(), "err_cooldown")
 	H.step(100) err(lift(), "err_cooldown") -- the pair still waits after the thief's own 60 s
-	assert(coins >= 60 + 25, "defended")
+	assert(coins >= 50 + 25, "defended")
 end)
 
 ---------------------------------------------------------------- sessions
@@ -131,23 +131,22 @@ local function trade()
 	boot()
 	local a, da = join(1)
 	local b, db = join(2)
-	adult(da, "x") adult(db, "y")
+	object(da, "x") object(db, "y")
 	ok(H.call(a, "TradeRequest", b)) ok(H.call(b, "TradeRespond", a, true))
 	ok(H.call(a, "TradeOffer", "x", true)) ok(H.call(b, "TradeOffer", "y", true))
 	return a, da, b, db
 end
 H.test("trade: what was accepted is what arrives", function()
 	local a, da, b, db = trade()
-	da.items = { glowcap = 500 }
-	da.creatures.x.diet = { leaf = 25, sun = 25, frost = 25, arcane = 25 } -- about to be prismatic
+	da.creatures.x.level, da.creatures.x.mutation, da.coins = 5, "golden", 1e6
 	ok(H.call(b, "TradeReady", true)) ok(H.call(a, "TradeReady", true))
-	H.call(a, "Place", "x", 3) H.call(a, "Feed", 3, "glowcap", 500) H.call(a, "Store", 3)
+	H.call(a, "Place", "x", 3) H.call(a, "Store", 3) H.call(a, "Sell", "x") H.call(a, "Rebirth")
 	local shown = sent(b, "Trade") shown = shown[#shown].args[1].theirs[1]
 	H.step(8)
-	H.eq((Growth.resolveForm(shown)), "prismatic")
-	H.eq((Growth.resolveForm(assert(db.creatures.x, "swapped"))), "prismatic", "spoiled after the accept")
+	local got = assert(db.creatures.x, "swapped")
+	H.eq(shown.level, 5) H.eq(got.level, shown.level, "spoiled after the accept") H.eq(got.mutation, "golden")
 end)
-H.test("trade: taking the accepted Wildling back or un-readying frees it", function()
+H.test("trade: taking the accepted object back or un-readying frees it", function()
 	local a, da, b = trade()
 	ok(H.call(b, "TradeReady", true)) ok(H.call(a, "TradeReady", true))
 	ok(H.call(a, "TradeOffer", "x", false)) ok(H.call(a, "Place", "x", 3)) ok(H.call(a, "Store", 3))
@@ -183,36 +182,54 @@ H.test("faked pass prompts start one check, not one each", function()
 	H.ownedPasses = {}
 	H.eq(P.get(p).passes.vip, true) H.eq(#sent(p, "Notify", "toast_purchase"), 1)
 end)
----------------------------------------------------------------- Robux never becomes chance
-H.test("bought items can be used but never sold, across a rejoin", function()
+---------------------------------------------------------------- found objects
+H.test("two players grabbing the same object: exactly one gets it", function()
 	boot()
-	H.require(Shared.Config.Products).productByKey.basket_small.robloxId = 111
-	local p, d = join(1)
-	d.items, d.gifted = { berry = 10 }, {}
-	H.asServer(H.game:GetService("MarketplaceService").ProcessReceipt, { PlayerId = 1, ProductId = 111, PurchaseId = "r", CurrencySpent = 25 })
-	H.eq(d.items.berry, 50) H.eq(d.gifted.berry, 40)
-	err(H.call(p, "SellItem", "berry", 11), "err_gifted")
-	ok(H.call(p, "SellItem", "berry", 10))
-	err(H.call(p, "SellItem", "berry", 1), "err_gifted")
-	H.eq(H.asServer(P.takeItem, p, "berry", 15), true) H.eq(d.items.berry, 25) H.eq(d.gifted.berry, 25)
-	H.removePlayer(p) H.step(2)
-	p, d = join(1)
-	H.eq(d.gifted.berry, 25) err(H.call(p, "SellItem", "berry", 1), "err_gifted")
-	H.eq(H.asServer(P.takeItem, p, "berry", 25), true) H.eq(d.items.berry, nil) H.eq(d.gifted.berry, nil)
+	local a, b = join(1), join(2)
+	for _ = 1, 5 do
+		local node for _, n in drops() do if n:GetAttribute("Area") == "lobby" then node = n break end end
+		for _, p in { a, b } do H.moveTo(p, node:GetAttribute("Position") + V3.new(0, 3, 0)) end
+		H.step(0.3)
+		local first, second = H.call(a, "PickUp", node.Name), H.call(b, "PickUp", node.Name)
+		assert(first.ok and second.err == "err_taken")
+		H.moveTo(a, Islands.position(a, "SpawnPad")) H.step(0.5)
+		H.eq(a:GetAttribute("Carrying"), "", "a teleport empties the hands")
+	end
 end)
-H.test("the one-of-a-kind Primordia cannot be echoed", function()
+H.test("found objects never reach the profile, or the save, before they are placed", function()
 	boot()
-	local thief = join(1)
-	local victim, dv = join(2)
-	adult(dv, "only", "1", "Primordia")
-	H.moveTo(thief, Islands.slot(victim, 1).Position)
-	err(H.call(thief, "StealBegin", victim, 1), "err_unstealable")
+	local p, d = join(1)
+	local function own() local n = 0 for _ in d.creatures do n += 1 end return n end
+	local mine, node = own(), nil
+	for _, n in drops() do if n:GetAttribute("Area") == "lobby" then node = n break end end
+	H.moveTo(p, node:GetAttribute("Position") + V3.new(0, 3, 0)) H.step(0.3)
+	ok(H.call(p, "PickUp", node.Name))
+	err(H.call(p, "StoreCarried"), "err_not_home") err(H.call(p, "PlaceCarried", 2), "err_too_far")
+	err(H.call(p, "Sell", node.Name), "err_not_found") err(H.call(p, "Place", node.Name, 2), "err_not_found")
+	H.eq(own(), mine)
+	H.moveTo(p, V3.new(NAN, NAN, NAN))
+	H.call(p, "StoreCarried") H.call(p, "PlaceCarried", 2)
+	H.eq(own(), mine)
+	H.removePlayer(p) H.step(2)
+	local again = 0 for _ in saved(1).data.creatures do again += 1 end
+	H.eq(again, mine)
+end)
+H.test("nothing for sale touches income, odds or stealing", function()
+	boot()
+	local C = H.require(Shared.Config.Products)
+	local allowed = { key = true, robloxId = true, robux = true, fireworks = true }
+	for _, list in { C.passes, C.products } do for _, x in list do for k in x do assert(allowed[k], x.key .. "." .. k) end end end
+	local p, d = join(1)
+	local Creatures = H.require(Server.Services.CreatureService)
+	local before = Creatures.income(p, d)
+	for _, pass in C.passes do d.passes[pass.key] = true end
+	H.eq(Creatures.income(p, d), before)
 end)
 H.test("two thieves taking turns leave time to raise the shield", function()
 	boot()
 	local a, b = join(1), join(2)
 	local victim, dv = join(3)
-	adult(dv, "prize", "1")
+	object(dv, "prize", "1")
 	for _, p in { a, b } do H.moveTo(p, Islands.slot(victim, 1).Position) end
 	ok(H.call(a, "StealBegin", victim, 1)) err(H.call(victim, "RaiseShield"), "err_steal_active")
 	ok(H.call(a, "StealCancel"))

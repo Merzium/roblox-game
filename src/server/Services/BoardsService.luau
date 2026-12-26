@@ -3,15 +3,38 @@
 local DataStoreService = game:GetService("DataStoreService")
 local Players = game:GetService("Players")
 
+local Economy = require(game:GetService("ReplicatedStorage").Shared.Logic.Economy)
 local Profiles = require(script.Parent.Parent.Profiles)
 
 type Profile = Profiles.Profile
 type Row = { name: string, value: number }
-local BOARDS: { [string]: string } = { coins = "lifetimeCoins", codex = "discovered", defended = "defended" } -- board -> stat
+-- board -> score of a player
+local BOARDS: { [string]: (Profile) -> number } = {
+	coins = function(profile)
+		return profile.stats.lifetimeCoins
+	end,
+	plot = function(profile) -- value of everything on the pedestals
+		local sum = 0
+		for _, uid in profile.slots do
+			sum += Economy.value(profile.creatures[uid])
+		end
+		return sum
+	end,
+	best = function(profile) -- value of the best object owned
+		local best = 0
+		for _, o in profile.creatures do
+			best = math.max(best, Economy.value(o))
+		end
+		return best
+	end,
+	defended = function(profile)
+		return profile.stats.defended
+	end,
+}
 local TOP, READ_EVERY, WRITE_EVERY = 20, 75, 120
 
 local BoardsService = { actions = {} }
-local cache: { [string]: { Row } } = { coins = {}, codex = {}, defended = {} }
+local cache: { [string]: { Row } } = { coins = {}, plot = {}, best = {}, defended = {} }
 local names: { [number]: string } = {}
 local written: { [Player]: { [string]: number } } = {}
 
@@ -29,8 +52,8 @@ end
 local function write(player: Player, profile: Profile)
 	local last = written[player] or {}
 	written[player] = last
-	for board, stat in BOARDS do
-		local value = math.floor(profile.stats[stat])
+	for board, score in BOARDS do
+		local value = math.floor(score(profile))
 		if value > 0 and value ~= last[board] then
 			last[board] = value
 			call(board, function(store)

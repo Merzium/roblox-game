@@ -6,6 +6,7 @@ export type Spec = {
 	object: string?,
 	hold: number?,
 	range: number?,
+	second: boolean?, -- on its own key, below the main one
 	run: () -> (),
 	began: ((ProximityPrompt) -> ())?,
 	ended: (() -> ())?,
@@ -27,6 +28,10 @@ function Prompts.set(wanted: { [any]: Spec })
 		if not live[key] then
 			local p = row.prompt
 			p.RequiresLineOfSight = false
+			p.Exclusivity = Enum.ProximityPromptExclusivity.OnePerButton
+			if want.second then
+				p.KeyboardKeyCode, p.GamepadKeyCode, p.UIOffset = Enum.KeyCode.F, Enum.KeyCode.ButtonY, Vector2.new(0, 84)
+			end
 			p.Triggered:Connect(function()
 				row.spec.run()
 			end)

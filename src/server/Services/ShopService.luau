@@ -1,15 +1,14 @@
 --!strict
--- Coins and gems counter: egg and item sales, island upgrades, cosmetics and island decor.
+-- Coins and gems counter: plot upgrades, cosmetics and island decor.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Cosmetics = require(Shared.Config.Cosmetics)
-local Eggs = require(Shared.Config.Eggs)
-local Items = require(Shared.Config.Items)
 local Upgrades = require(Shared.Config.Upgrades)
 local Economy = require(Shared.Logic.Economy)
 local Profiles = require(script.Parent.Parent.Profiles)
 local Replicator = require(script.Parent.Parent.Replicator)
+local QuestsService = require(script.Parent.QuestsService)
 
 type Profile = Profiles.Profile
 local ShopService = { actions = {} }
@@ -17,35 +16,15 @@ local actions = ShopService.actions :: { [string]: any }
 
 function ShopService.owns(profile: Profile, cosmetic: Cosmetics.Cosmetic): boolean
 	return profile.cosmetics.owned[cosmetic.id] == true or (cosmetic.pass ~= nil and profile.passes[cosmetic.pass] == true)
-end
-
-function actions.SellEgg(player: Player, profile: Profile, uid: string): (boolean, any)
-	local egg = profile.seeds[uid]
-	local coins = egg and Eggs.price(egg.species)
-	if not coins then
-		return false, "err_not_found"
-	end
-	profile.seeds[uid] = nil
-	Replicator.touch(player, "seeds")
-	Profiles.earn(player, coins, "egg")
-	return true, { coins = coins }
-end
-
-function actions.SellItem(player: Player, profile: Profile, id: string, count: number): (boolean, any)
-	local item = Items.byId[id]
-	if not item then
-		return false, "err_not_found"
-	elseif not Profiles.takeItem(player, id, count, true) then
-		return false, if (profile.items[id] or 0) >= count then "err_gifted" else "err_no_items"
-	end
-	local coins = item.sell * count
-	Profiles.earn(player, coins, "sell")
-	return true, { coins = coins }
+		or (cosmetic.rebirth ~= nil and profile.stats.rebirths >= cosmetic.rebirth)
 end
 
 function actions.BuyUpgrade(player: Player, profile: Profile, id: string): (boolean, any)
 	if not Upgrades.byId[id] then
 		return false, "err_not_found"
+	end
+	if (Upgrades.byId[id].rebirth or 0) > profile.stats.rebirths then
+		return false, "err_need_rebirth"
 	end
 	local cost = Economy.upgradeCost(id, profile.upgrades[id])
 	if not cost then
@@ -55,6 +34,10 @@ function actions.BuyUpgrade(player: Player, profile: Profile, id: string): (bool
 	end
 	profile.upgrades[id] += 1
 	Replicator.touch(player, "upgrades")
+	if id == "land" then
+		QuestsService.bump(player, "expanded", 1)
+		Replicator.fx(player, "Expand", { land = profile.upgrades.land })
+	end
 	return true, { level = profile.upgrades[id] }
 end
 
@@ -65,7 +48,7 @@ function actions.BuyCosmetic(player: Player, profile: Profile, id: string): (boo
 	elseif ShopService.owns(profile, cosmetic) then
 		return false, "err_owned"
 	elseif not cosmetic.gems then
-		return false, "err_pass"
+		return false, if cosmetic.rebirth then "err_need_rebirth" else "err_pass"
 	elseif not Profiles.spend(player, cosmetic.gems, "cosmetic_" .. id, "gems") then
 		return false, "err_no_gems"
 	end

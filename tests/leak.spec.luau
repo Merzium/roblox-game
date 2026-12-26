@@ -1,4 +1,4 @@
--- Rounds of steal, evolve, open and close panels, and respawn, with one real client and 8 full islands.
+-- Rounds of steal, level up to the last look, open and close panels, and respawn, with one real client and 8 full islands.
 local K = require("./e2e_kit")
 local H = K.H
 local V3 = H.roblox.Vector3
@@ -7,11 +7,11 @@ local FAR = V3.new(1100, 6, 60) -- the desert, no island in sight
 local players = { K.join(1, "Ana") }
 for i = 2, 8 do players[i] = K.join(i, "P" .. i, { bare = true }) end
 local A = players[1]
-for _, p in players do K.fill(p, 4) end
+for _, p in players do K.fill(p, 25) end
 H.step(5, 0.2)
 local function island(p) return H.env.workspace.Islands["Island" .. p:GetAttribute("Island")] end
 
-H.test("21 rounds of steal, evolve, open and close, and respawn leave nothing behind", function()
+H.test("21 rounds of steal, last look, open and close, and respawn leave nothing behind", function()
 	local turn = 1 -- seven thieves take turns, so that nobody waits for the 7 minutes of cooldown per victim
 	local UI = K.mod(A, "UI")
 	local function round()
@@ -23,15 +23,16 @@ H.test("21 rounds of steal, evolve, open and close, and respawn leave nothing be
 			d.shield["until"] = 0
 		end
 		local c = K.profile(A).creatures.c1_1
-		c.stage, c.form = 3, "base"
-		K.profile(A).coins, K.profile(A).items = 1e9, { amberSap = 50, sunstone = 50, frostCore = 50, starShard = 50, berry = 5 }
+		c.level = 24
+		K.profile(A).coins = 1e12
 		H.asServer(function()
 			K.server("Services/CreatureService").changed(A, K.profile(A), 1)
-			for _, k in { "coins", "items" } do K.server("Replicator").touch(A, k) end
+			K.server("Replicator").touch(A, "coins")
 		end)
 		K.put(A, island(A).Slots.Slot1.Position + V3.new(0, 3, 5)) H.step(1, 0.2)
-		local evolved = H.call(A, "Evolve", 1)
-		assert(evolved.ok, evolved.err)
+		local up = H.call(A, "LevelUp", "c1_1", 1)
+		assert(up.ok, up.err)
+		H.eq(up.data.level, 25)
 		H.step(3, 0.2)
 		K.shut(A)
 		for _, id in { "nest", "bag", "map", "codex" } do K.client(A, UI.open, id, { slot = 1 }) H.step(0.3, 0.2) K.shut(A) end
@@ -60,6 +61,10 @@ H.test("21 rounds of steal, evolve, open and close, and respawn leave nothing be
 		K.shut(A)
 		local pool = #K.client(A, K.mod(A, "Fx/Emit").root):GetDescendants()
 		local instances, connections = K.census()
+		local hud = K.clients[A].gui.Root
+		for _, folder in { H.env.workspace.Objects, H.game.ReplicatedStorage.Drops, hud.Toasts, hud.Alerts } do -- which objects lie near and which toast is up is luck
+			instances -= #folder:GetDescendants()
+		end
 		return { instances = instances - pool, connections = connections, pool = pool }
 	end
 	local at = {}

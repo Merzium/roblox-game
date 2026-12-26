@@ -4,6 +4,7 @@
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Cosmetics = require(ReplicatedStorage.Shared.Config.Cosmetics)
+local Economy = require(ReplicatedStorage.Shared.Logic.Economy)
 
 local Anim = require(script.Parent.Anim)
 local Audio = require(script.Parent.Parent.Controllers.AudioController)
@@ -19,7 +20,7 @@ local Dressing = { count = 0 }
 local LIMIT = { 7, 18, 34 } -- held effects by tier
 local GLOWS = { 45, 110, 1e4 } -- light range by tier
 local VIEW, AURA_VIEW, ISLAND_VIEW = 150, 80, 260
-local TREE_TIERS, NESTS = 5, 12
+local TREE_TIERS = 5
 local SHIELD_BLUE, TREE_GOLD, WATER = Color3.fromRGB(120, 214, 255), Color3.fromRGB(190, 255, 140), Color3.fromRGB(150, 224, 252)
 
 local live: { [any]: { parent: Instance, effect: string, stop: () -> () } } = {}
@@ -170,7 +171,7 @@ local function collect(eye: Vector3): { [any]: Want }
 		end
 		local aura = Cosmetics.byId[island:GetAttribute("Aura") :: any]
 		if aura then
-			for i = 1, NESTS do
+			for i = 1, Economy.SLOTS do
 				local slot = Where.piece(island, "Slots/Slot" .. i)
 				if slot and (slot:GetAttribute("Uid") or "") ~= "" and slot:GetAttribute("Status") == "home" then
 					local sd = near(slot.Position, eye, AURA_VIEW)

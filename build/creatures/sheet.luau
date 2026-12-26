@@ -1,5 +1,5 @@
 -- Contact sheets: runs the real CreatureModel on real instances and lays the results out in a grid.
---   lune run build/creatures/sheet <out.rbxm> <columns> Species:stage:form:mutation ...
+--   lune run build/creatures/sheet <out.rbxm> <columns> Species:level:variant ...
 --   then: node tools/render.mjs <out.rbxm> <out.png> --shots <out.rbxm>.json
 local fs, process, roblox, luau, serde = require("@lune/fs"), require("@lune/process"), require("@lune/roblox"), require("@lune/luau"), require("@lune/serde")
 
@@ -36,7 +36,7 @@ for i = 3, #process.args do table.insert(specs, process.args[i]) end
 local group = roblox.Instance.new("Model")
 for i, spec in specs do
 	local s = string.split(spec, ":")
-	local m = CreatureModel.build(s[1], tonumber(s[2] or "3"), s[3], s[4])
+	local m = CreatureModel.build(s[1], tonumber(s[2] or "12") :: number, s[3])
 	local col, row = (i - 1) % columns, (i - 1) // columns
 	-- camera looks towards +Z, so columns run towards -X
 	local at = roblox.CFrame.new(-col * GAP, -row * GAP * ROW, 0) * roblox.CFrame.Angles(0, math.rad(YAW), 0)

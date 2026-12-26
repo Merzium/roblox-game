@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# One command for everything that can be verified without Studio. Each step is quick; they run in parallel.
+# One command for everything that can be verified without Studio. They run in parallel; about two minutes on four cores.
 #   tools/check.sh [types|tests|build]   (default: all)
 set -uo pipefail
 cd "$(dirname "$0")/.."

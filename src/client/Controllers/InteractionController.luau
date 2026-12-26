@@ -1,27 +1,23 @@
 --!strict
 -- Everything a player can touch in the world. Prompts exist only near the player (4 Hz scan);
--- pads, portals, eggs and egg pods also react to walking into them (10 Hz). Results always come from the server.
+-- pads and portals also react to walking into them (10 Hz). Results always come from the server.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local Config = ReplicatedStorage.Shared.Config
 local Balance = require(Config.Balance)
-local Nodes = require(Config.Nodes)
-local Items = require(Config.Items)
+local Economy = require(ReplicatedStorage.Shared.Logic.Economy)
 local Rarities = require(Config.Rarities)
-local Species = require(Config.Species)
 local World = require(Config.World)
 local Locale = require(ReplicatedStorage.Shared.Locale)
 
 local Client = script.Parent.Parent
 local Audio = require(Client.Controllers.AudioController)
 local AreaWalls = require(Client.Fx.AreaWalls)
-local EggController = require(Client.Controllers.EggController)
+local DropController = require(Client.Controllers.DropController)
 local Emit = require(Client.Fx.Emit)
 local Format = require(ReplicatedStorage.Shared.Format)
 local EventController = require(Client.Controllers.EventController)
-local Fruit = require(Client.Fx.Fruit)
-local FxController = require(Client.Controllers.FxController)
 local Prompts = require(Client.Fx.Prompts)
 local Remote = require(Client.Remote)
 local Rescue = require(Client.Fx.Rescue)
@@ -37,7 +33,7 @@ type Wanted = { [any]: Prompts.Spec }
 
 local SCAN, TOUCH = 0.25, 0.1
 local REACH = 22 -- prompts are created a little before they become usable
-local NESTS = 12
+local PICK_HOLD = 0.15 -- seconds per rarity step
 local TRAVEL_GAP, COLLECT_GAP, TAG_GAP = 3.2, 1.5, 0.4
 local PAD = Vector3.new(1, 6, 1) -- extra half size around pads
 local TAG_TOUCH = 6
@@ -47,6 +43,7 @@ local travelAt, collectAt, tagAt, runeAt = 0, 0, 0, 0
 local insidePortal: Instance? = nil
 local fresh = true -- just spawned or arrived: portals underfoot do not count until left
 local kudosDone: { [number]: boolean } = {}
+local snatching: Player? = nil
 
 -- Sends a request and shows a refusal, unless it is one of `quiet`.
 local function ask(quiet: any, action: string, ...: any): any
@@ -99,15 +96,20 @@ local function travel(to: string)
 	end
 end
 
-local function gather(node: Instance)
-	if not Fruit.ready(node) then
-		return
-	end
-	local data = ask({ err_cooldown = true }, "Gather", node:GetAttribute("NodeId"))
+local function pickUp(d: DropController.Drop)
+	local data = ask(nil, "PickUp", d.id)
 	if data then
-		Fruit.picked(node, data.cooldown or 30)
-		local first = Items.byId[next(data.items or {}) :: any]
-		FxController.gathered((Tagged.position(node) or Where.position() :: any) + Vector3.new(0, 2, 0), data.items or {}, if first then first.color else Color3.new(1, 1, 1))
+		local rarity = Economy.rarityOf(d.species)
+		Emit.play("stage", CFrame.new(d.position + Vector3.new(0, 1.5, 0)), { color = rarity.color, scale = 0.7 + 0.15 * rarity.order })
+		Audio.play(if rarity.order >= Rarities.byId.Rare.order then "discover" else "gather", { pitch = 0.95 + 0.05 * rarity.order })
+		UI.found(d.species, d.mutation)
+	end
+end
+
+local function snatch(target: Player)
+	if snatching == target then
+		snatching = nil
+		ask(nil, "Snatch", target)
 	end
 end
 
@@ -126,53 +128,84 @@ local function tag(thief: Player)
 	end
 end
 
--- False behind a wall that is still closed.
-local function reachable(i: Instance): boolean
-	local position = Tagged.position(i) :: Vector3
-	local area = World.areaAt(Where.zone(position), position)
-	return not World.areaById[area] or (Store.get("biomes") or {})[area] == true
+---------------------------------------------------------------- prompt providers
+-- "": hands empty, "found": something from the map, "stolen": something from another plot
+local function hands(player: Player): string
+	if (player:GetAttribute("Carrying") or "") == "" then
+		return ""
+	end
+	return if (player:GetAttribute("StolenFrom") or 0) == 0 then "found" else "stolen"
 end
 
----------------------------------------------------------------- prompt providers
-local function nests(wanted: Wanted, from: Vector3)
+-- My own pedestal: put down what I carry, or level up what stands there.
+local function pedestal(wanted: Wanted, slot: BasePart, i: number)
+	local uid, load = slot:GetAttribute("Uid") or "", hands(me)
+	local object = (Store.get("creatures") or {})[uid]
+	local home = slot:GetAttribute("Status") == "home"
+	local name = if object then T("species_" .. object.species) else T("fx_nest_empty")
+	local function open()
+		UI.open("nest", { slot = i })
+	end
+	if load == "found" then
+		if home then
+			wanted[slot] = {
+				parent = slot, range = 10, action = T(if object then "fx_swap" else "fx_place"), object = name,
+				run = function()
+					ask(nil, "PlaceCarried", i)
+				end,
+			}
+		end
+		return
+	elseif load == "stolen" then
+		return
+	end
+	local cost = if object and home then Economy.levelCost(object) else nil
+	if object and cost then
+		wanted[slot] = {
+			parent = slot, range = 10, action = T("fx_level", { coins = Format.number(cost) }), object = T("fx_level_of", { species = name, n = object.level }),
+			run = function()
+				ask(nil, "LevelUp", uid, 1)
+			end,
+		}
+		wanted["menu" .. i] = { parent = slot, range = 10, action = T("fx_options"), object = name, second = true, run = open }
+	else
+		wanted[slot] = { parent = slot, range = 10, action = T(if object then "fx_options" else "fx_choose"), object = name, run = open }
+	end
+end
+
+local function plots(wanted: Wanted, from: Vector3)
 	local folder = workspace:FindFirstChild("Islands")
 	local mine = me:GetAttribute("Island")
 	for index = 1, World.ISLANDS do
 		local island = folder and folder:FindFirstChild("Island" .. index)
-		if not island or (World.islandCFrame(index).Position - from).Magnitude > 120 then
+		if not island or (World.islandCFrame(index).Position - from).Magnitude > 140 then
 			continue
 		end
 		local ownerId = tonumber(island:GetAttribute("OwnerId")) or 0
 		local owner = if ownerId > 0 and index ~= mine then Players:GetPlayerByUserId(ownerId) else nil
 		local shielded = (tonumber(island:GetAttribute("ShieldUntil")) or 0) > workspace:GetServerTimeNow()
-		local canSteal = owner and not shielded and not owner:GetAttribute("Protected") and (me:GetAttribute("Carrying") or "") == ""
-		for i = 1, NESTS do
+		local canSteal = owner and not shielded and not owner:GetAttribute("Protected") and hands(me) == ""
+		for i = 1, Economy.SLOTS do
 			local slot = Where.piece(island, "Slots/Slot" .. i)
 			if not slot or not close(slot, from, REACH) then
 				continue
 			end
-			local uid, stage = slot:GetAttribute("Uid") or "", slot:GetAttribute("Stage") or 0
-			local species = Species.byId[slot:GetAttribute("Species")]
 			if index == mine then
-				if uid ~= "" or Where.piece(island, "Nests/Nest" .. i) then -- locked nests are not in the world
+				if Where.piece(island, "Nests/Nest" .. i) then -- closed pedestals are not in the world
+					pedestal(wanted, slot, i)
+				end
+			elseif owner and (slot:GetAttribute("Uid") or "") ~= "" then
+				local species = slot:GetAttribute("Species")
+				if canSteal and not slot:GetAttribute("Echo") and slot:GetAttribute("Status") == "home" or StealHold.active() == slot then
 					wanted[slot] = {
-						parent = slot, range = 10,
-						action = if uid == "" then T("fx_plant") elseif stage == 3 then T("fx_evolve") else T("fx_care"),
-						object = if species then T("species_" .. species.id) else T("fx_nest_empty"),
-						run = function()
-							UI.open("nest", { slot = i })
+						parent = slot, range = Balance.STEAL_RANGE - 3, hold = Economy.rarityOf(species).steal,
+						action = T("fx_steal"), object = T("species_" .. species),
+						run = StealHold.ring, ended = StealHold.release,
+						began = function()
+							StealHold.begin(owner, slot, i)
 						end,
 					}
 				end
-			elseif species and owner and (canSteal and stage >= 2 and species.source ~= "rune" and slot:GetAttribute("Status") == "home" or StealHold.active() == slot) then
-				wanted[slot] = {
-					parent = slot, range = Balance.STEAL_RANGE - 3, hold = Rarities.byId[species.rarity].steal,
-					action = T("fx_steal"), object = T("species_" .. species.id),
-					run = StealHold.ring, ended = StealHold.release,
-					began = function()
-						StealHold.begin(owner, slot, i)
-					end,
-				}
 			end
 		end
 		local box: any = island:FindFirstChild("KudosBox")
@@ -202,15 +235,17 @@ local function nests(wanted: Wanted, from: Vector3)
 end
 
 local function world(wanted: Wanted, from: Vector3)
-	for node in Tagged.set("ResourceNode") do
-		local kind = Nodes.byId[node:GetAttribute("Kind")]
-		if kind and close(node, from, REACH) and Fruit.ready(node) and reachable(node) then
-			wanted[node] = {
-				parent = anchor(node) :: Instance, range = Balance.GATHER_RANGE - 4, action = T("fx_gather"), object = T("fx_node_" .. kind.id),
-				run = function()
-					gather(node)
-				end,
-			}
+	if hands(me) ~= "stolen" then
+		for _, row in DropController.near(from, REACH) do
+			local d = row.drop
+			if DropController.open(d) then
+				wanted[d.id] = {
+					parent = row.part, range = Balance.PICK_RANGE - 4, hold = PICK_HOLD * d.order, action = T("fx_pick"), object = T("species_" .. d.species),
+					run = function()
+						pickUp(d)
+					end,
+				}
+			end
 		end
 	end
 	for portal in Tagged.set("Portal") do
@@ -265,13 +300,25 @@ local function world(wanted: Wanted, from: Vector3)
 			}
 		end
 	end
-	for _, thief in Players:GetPlayers() do
-		local root = Where.root(thief)
-		if root and close(root, from, REACH) and Rescue.source(thief) then
-			wanted[thief] = {
-				parent = root, range = Balance.STEAL_TAG_RANGE, action = T("fx_tag"), object = thief.DisplayName,
+	for _, other in Players:GetPlayers() do
+		local root = Where.root(other)
+		if other == me or not root or not close(root, from, REACH) then
+			continue
+		elseif Rescue.allowed(other) then
+			wanted[other] = {
+				parent = root, range = Balance.STEAL_TAG_RANGE, action = T("fx_tag"), object = other.DisplayName,
 				run = function()
-					tag(thief)
+					tag(other)
+				end,
+			}
+		elseif hands(other) == "found" and hands(me) ~= "stolen" and not me:GetAttribute("Protected") and not other:GetAttribute("Protected") then
+			wanted[other] = {
+				parent = root, range = Balance.SNATCH_RANGE - 2, hold = Balance.SNATCH_SECONDS, action = T("fx_snatch"), object = other.DisplayName,
+				run = function()
+					snatch(other)
+				end,
+				began = function()
+					snatching = if ask(nil, "SnatchBegin", other) then other else nil
 				end,
 			}
 		end
@@ -282,7 +329,7 @@ local function scan()
 	local from = Where.position()
 	local wanted: Wanted = {}
 	if from and not UI.isOpen() then
-		nests(wanted, from)
+		plots(wanted, from)
 		world(wanted, from)
 	end
 	Prompts.set(wanted)
@@ -314,22 +361,14 @@ local function touch()
 		collectAt = os.clock() + COLLECT_GAP
 		task.spawn(ask, { err_pot_empty = true, err_too_far = true, err_rate = true }, "Collect")
 	end
-	EggController.touch(from)
-	for id, target in EventController.targets() do
-		if target.kind == "pod" and (target.position - from).Magnitude < 5 then
-			task.spawn(EventController.act, id)
-			break
-		end
-	end
 	for _, thief in Players:GetPlayers() do
-		if thief ~= me and (thief:GetAttribute("Carrying") or "") ~= "" and close(Where.root(thief), from, TAG_TOUCH) and Rescue.source(thief) then
+		if close(Where.root(thief), from, TAG_TOUCH) and Rescue.allowed(thief) then
 			task.spawn(tag, thief)
 		end
 	end
 end
 
 function InteractionController.start()
-	Fruit.start()
 	AreaWalls.start()
 	me.CharacterAdded:Connect(function()
 		fresh, insidePortal = true, nil

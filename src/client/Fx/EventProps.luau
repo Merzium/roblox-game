@@ -45,53 +45,6 @@ local function kit()
 end
 local V = Vector3.new
 
--- A chunky cream egg with a belt and spots in its rarity colour (all grey, a Common one looked like a rock); rare ones also raise a thin ray that shows from far away.
-function Props.egg(color: Color3, ray: boolean)
-	local model, part = kit()
-	part("Base", V(1.7, 0.5, 1.7), CFrame.new(0, -1.6, 0), CREAM:Lerp(INK, 0.15))
-	part("Low", V(2.6, 0.9, 2.6), CFrame.new(0, -1, 0), CREAM)
-	part("Belt", V(3, 1.2, 3), CFrame.new(0, -0.1, 0), color)
-	part("High", V(2.5, 0.9, 2.5), CFrame.new(0, 0.9, 0), CREAM)
-	part("Neck", V(1.9, 0.6, 1.9), CFrame.new(0, 1.6, 0), CREAM)
-	part("Top", V(1.1, 0.4, 1.1), CFrame.new(0, 2, 0), color)
-	for i, c in { { 0.6, 0, 0.7 }, { -0.7, 0.2, 0.5 }, { 0.2, -0.3, 0.8 }, { -0.4, 0.1, 0.6 } } do
-		part("Spot", V(c[3], c[3], 0.2), A(0, i * 90, 0) * CFrame.new(c[1], c[2] - 0.1, -1.5), CREAM)
-		part("Spot", V(0.5, 0.5, 0.2), A(0, i * 90 + 180, 0) * CFrame.new(c[2], 0.9, -1.25), color)
-	end
-	if ray then
-		part("Ray", V(0.5, 46, 0.5), CFrame.new(0, 25, 0), color).Transparency = 0.55
-	end
-	return {
-		model = model, color = color,
-		frame = function(t: number): CFrame
-			return CFrame.new(0, math.sin(t * 2) * 0.35, 0) * A(0, t * 50, math.sin(t * 5) * math.max(0, math.sin(t * 0.8)) * 9)
-		end,
-	}
-end
-
--- A golden egg hanging from a dandelion-like leaf parasol.
-function Props.pod()
-	local model, part = kit()
-	part("Seed", V(1.9, 2.1, 1.9), CFrame.new(0, 0, 0), GOLD)
-	part("Belly", V(2.2, 1.1, 2.2), CFrame.new(0, -0.1, 0), rgb(255, 184, 52))
-	part("Tip", V(1, 0.6, 1), CFrame.new(0, -1.3, 0), rgb(226, 146, 40))
-	part("Cap", V(2.3, 0.5, 2.3), CFrame.new(0, 1.15, 0), LEAF_DARK)
-	part("Shine", V(0.4, 0.8, 0.1), CFrame.new(-0.5, 0.3, -1.12), CREAM, true)
-	part("Stem", V(0.3, 1.8, 0.3), CFrame.new(0, 2.2, 0), LEAF_DARK)
-	for i = 0, 5 do
-		local cf = CFrame.new(0, 3.1, 0) * A(0, i * 60, 0)
-		part("Leaf", V(1, 0.25, 1.9), cf * CFrame.new(0, 0.1, -1.05) * A(-14, 0, 0), if i % 2 == 0 then LEAF else CREAM)
-		part("LeafTip", V(0.7, 0.22, 0.8), cf * CFrame.new(0, 0.12, -2.15) * A(16, 0, 0), if i % 2 == 0 then LEAF_DARK else LEAF)
-	end
-	part("Knob", V(0.8, 0.5, 0.8), CFrame.new(0, 3.35, 0), GOLD)
-	return {
-		model = model, lift = 0.5, fx = "seed", color = GOLD,
-		frame = function(t: number): CFrame
-			return CFrame.new(0, math.sin(t * 1.7) * 0.6, 0) * A(math.sin(t * 1.1) * 8, t * 40, math.cos(t * 1.3) * 8)
-		end,
-	}
-end
-
 -- A cracked rock with star crystals growing out of it.
 function Props.meteor()
 	local model, part = kit()

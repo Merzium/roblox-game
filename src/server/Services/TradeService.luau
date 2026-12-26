@@ -1,6 +1,6 @@
 --!strict
--- Den-for-den Wildling trades. Nothing moves until commit, which re-checks every rule and goes through
--- TradeJournal, so neither a player leaving nor a server crash can copy or lose a Wildling.
+-- Storage-for-storage trades of objects. Nothing moves until commit, which re-checks every rule and goes through
+-- TradeJournal, so neither a player leaving nor a server crash can copy or lose one.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
@@ -30,13 +30,12 @@ end
 
 local function tradable(profile: Profile, uid: string): boolean
 	local c = profile.creatures[uid]
-	return c ~= nil and not c.locked and not profile.away[uid] and not Profiles.slotOf(profile, uid)
+	return c ~= nil and not c.locked and not c.echo and not profile.away[uid] and not Profiles.slotOf(profile, uid)
 end
 
 local function push(session: Session)
 	for _, side in session.sides do
 		local mine, other = sidesOf(session, side.player)
-		-- The public view: it hides what the owner does not know yet either (a baby's mutation).
 		local public, theirs = Replicator.value(other.player, "creatures") or {}, {}
 		for _, uid in other.uids do
 			table.insert(theirs, public[uid])
@@ -52,7 +51,7 @@ local function push(session: Session)
 	end
 end
 
--- From the accept on nobody can feed, evolve or move what the other side agreed to.
+-- From the accept on nobody can level up, sell or move what the other side agreed to.
 local function freeze(session: Session, on: boolean?)
 	for _, side in session.sides do
 		for _, uid in side.uids do

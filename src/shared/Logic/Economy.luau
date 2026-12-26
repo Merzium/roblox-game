@@ -1,37 +1,59 @@
 --!strict
 -- Pure economy maths shared by the server (authority) and the UI (display only).
 local Config = script.Parent.Parent.Config
-local Abilities = require(Config.Abilities)
 local Balance = require(Config.Balance)
-local Forms = require(Config.Forms)
-local Growth = require(script.Parent.Growth)
 local Mutations = require(Config.Mutations)
+local Rarities = require(Config.Rarities)
 local Species = require(Config.Species)
 local Upgrades = require(Config.Upgrades)
 
 local Economy = {}
 
-export type Bonuses = { growth: number, stealTime: number, carrySpeed: number, gather: number, income: number }
+export type Object = { uid: string, species: string, level: number, mutation: string, locked: boolean, echo: boolean }
+type Earner = { read species: string, read level: number, read mutation: string, read echo: boolean? }
+export type Boosts = { tree: number, prism: number, rebirths: number, sets: number, friend: boolean, event: number }
 
--- Sums the abilities of every adult standing on the island.
-function Economy.bonuses(creatures: { Growth.Creature }): Bonuses
-	local out = { growth = 0, stealTime = 0, carrySpeed = 0, gather = 0, income = 0 }
-	for _, c in creatures do
-		if c.stage >= 3 then
-			local a = Abilities.byId[Species.byId[c.species].ability]
-			out[a.stat] = math.min(a.cap, out[a.stat] + a.perRarity * Growth.rarityOf(c.species).order)
-		end
-	end
-	return out
+Economy.LAND_SLOTS = Upgrades.byId.land.value + Upgrades.byId.land.step * Upgrades.byId.land.max
+Economy.HONOUR_SLOTS = 2 -- pedestals that only rebirths open; they come after the land ones
+Economy.SLOTS = Economy.LAND_SLOTS + Economy.HONOUR_SLOTS
+Economy.ZONES = { "lobby", "forest", "desert", "frost", "secret" }
+
+function Economy.rarityOf(species: string): Rarities.Rarity
+	return Rarities.byId[Species.byId[species].rarity]
 end
 
--- Coins per second of one Wildling, before island multipliers.
-function Economy.creatureIncome(c: Growth.Creature): number
-	return Growth.rarityOf(c.species).income
-		* Balance.STAGE_INCOME[c.stage]
-		* Forms.byId[c.form].income
-		* Mutations.byId[c.mutation].income
-		* (1 + (c.stats.vigor - Balance.STAT_BASE) * Balance.STAT_WEIGHT)
+-- Look 1..4 of an object.
+function Economy.stage(level: number): number
+	local stage = 1
+	for i, from in Balance.STAGE_LEVELS do
+		stage = if level >= from then i else stage
+	end
+	return stage
+end
+
+-- Coins per second of one object, before plot multipliers. `prism` = upgrade level, only for variants.
+function Economy.objectIncome(o: Earner, prism: number?): number
+	local variant = Mutations.byId[o.mutation].income
+	return Economy.rarityOf(o.species).income
+		* (if variant > 1 then variant * Economy.upgradeValue("prism", prism or 0) else 1)
+		* (1 + (o.level - 1) * Balance.LEVEL_INCOME)
+		* (if o.echo then Balance.ECHO_INCOME else 1)
+end
+
+-- Price of the next level, nil at the top. Variants pay the same, so they are always worth it.
+function Economy.levelCost(o: { species: string, level: number }): number?
+	if o.level >= Balance.LEVEL_MAX then
+		return nil
+	end
+	return math.floor(Economy.rarityOf(o.species).income * Balance.LEVEL_COST * Balance.LEVEL_COST_MULT ^ (o.level - 1))
+end
+
+function Economy.value(o: Object): number
+	return math.floor(Economy.objectIncome(o) * Balance.VALUE_SECONDS)
+end
+
+function Economy.sellPrice(o: Object): number
+	return math.max(1, math.floor(Economy.objectIncome(o) * Balance.SELL_SECONDS))
 end
 
 function Economy.upgradeValue(id: string, level: number): number
@@ -45,32 +67,66 @@ function Economy.upgradeCost(id: string, level: number): number?
 	return if level < u.max then math.floor(u.base * u.mult ^ level) else nil
 end
 
-function Economy.islandIncome(creatures: { Growth.Creature }, treeLevel: number, friend: boolean): number
+function Economy.slotOpen(slot: number, land: number, rebirths: number): boolean
+	if slot > Economy.LAND_SLOTS then
+		return slot - Economy.LAND_SLOTS <= math.min(rebirths, Economy.HONOUR_SLOTS)
+	end
+	return slot >= 1 and slot <= Economy.upgradeValue("land", land)
+end
+
+-- found, total of a zone's collection. codex keys are "Species:variant".
+function Economy.set(codex: { [string]: boolean }, zone: string): (number, number)
+	local found, total = 0, 0
+	for _, s in Species.list do
+		if s.zone == zone then
+			total += 1
+			found += if codex[s.id .. ":none"] then 1 else 0
+		end
+	end
+	return found, total
+end
+
+function Economy.sets(codex: { [string]: boolean }): number
+	local n = 0
+	for _, zone in Economy.ZONES do
+		local found, total = Economy.set(codex, zone)
+		n += if found == total then 1 else 0
+	end
+	return n
+end
+
+function Economy.plotIncome(objects: { Object }, boosts: Boosts): number
 	local sum = 0
-	for _, c in creatures do
-		sum += Economy.creatureIncome(c)
+	for _, o in objects do
+		sum += Economy.objectIncome(o, boosts.prism)
 	end
 	return sum
-		* Economy.upgradeValue("tree", treeLevel)
-		* (1 + Economy.bonuses(creatures).income + (if friend then Balance.FRIEND_BONUS else 0))
+		* Economy.upgradeValue("tree", boosts.tree)
+		* (1 + boosts.rebirths * Balance.REBIRTH_INCOME)
+		* (1 + boosts.sets * Balance.SET_BONUS + (if boosts.friend then Balance.FRIEND_BONUS else 0))
+		* boosts.event
 end
 
 function Economy.offlineCoins(incomePerSecond: number, seconds: number): number
 	return math.floor(incomePerSecond * math.clamp(seconds, 0, Balance.OFFLINE_SECONDS) * Balance.OFFLINE_RATE)
 end
 
-function Economy.stealSeconds(c: Growth.Creature, alarmLevel: number, stealTimeBonus: number): number
-	return (Growth.rarityOf(c.species).steal + Economy.upgradeValue("alarm", alarmLevel))
-		* (1 + stealTimeBonus)
-		* (1 + (c.stats.guile - Balance.STAT_BASE) * Balance.STAT_WEIGHT)
+function Economy.stealSeconds(species: string, alarmLevel: number): number
+	return Economy.rarityOf(species).steal + Economy.upgradeValue("alarm", alarmLevel)
 end
 
-function Economy.itemCount(items: { [string]: number }): number
-	local n = 0
-	for _, v in items do
-		n += v
+-- Walk speed factor while carrying: the more valuable the best object, the slower.
+function Economy.carrySpeed(species: { string }): number
+	local best = 0
+	for _, id in species do
+		best = math.max(best, Economy.rarityOf(id).order)
 	end
-	return n
+	return 1 - best * Balance.CARRY_SLOW
+end
+
+-- nil after the last one.
+function Economy.rebirthCost(rebirths: number): number?
+	return if rebirths < Balance.REBIRTH_MAX then Balance.REBIRTH_COST * Balance.REBIRTH_COST_MULT ^ rebirths else nil
 end
 
 return Economy

@@ -5,7 +5,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local World = require(ReplicatedStorage.Shared.Config.World)
 
 local Where = {}
-local BIOME_RADIUS, ISLAND_RADIUS = 440, 95
+local BIOME_RADIUS = 440
 
 function Where.root(player: Player?): BasePart?
 	local p = player or Players.LocalPlayer
@@ -42,7 +42,7 @@ function Where.zone(pos: Vector3): string
 		end
 	end
 	for i = 1, World.ISLANDS do
-		if (flat(pos) - flat(World.islandCFrame(i).Position)).Magnitude < ISLAND_RADIUS then
+		if World.onPlot(World.islandCFrame(i), pos) then
 			return "home"
 		end
 	end

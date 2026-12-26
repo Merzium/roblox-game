@@ -3,10 +3,13 @@
 export type WorldEvent = { id: string, duration: number, zone: string, minPlayers: number, weight: number }
 
 local list: { WorldEvent } = {
-	{ id = "seedrain", duration = 90, zone = "lobby", minPlayers = 1, weight = 3 }, -- floating seed pods to catch
-	{ id = "meteor", duration = 100, zone = "arena", minPlayers = 1, weight = 2 }, -- star shards + Cometail
-	{ id = "invasion", duration = 100, zone = "forest", minPlayers = 1, weight = 2 }, -- shoo wild Runewisps
-	{ id = "boss", duration = 150, zone = "arena", minPlayers = 1, weight = 2 }, -- co-op: calm the giant by throwing food
+	{ id = "rain", duration = 75, zone = "lobby", minPlayers = 1, weight = 3 }, -- better objects all over the plaza
+	{ id = "apparition", duration = 60, zone = "lobby", minPlayers = 1, weight = 2 }, -- one Legendary or better, first come first served
+	{ id = "double", duration = 120, zone = "home", minPlayers = 1, weight = 2 }, -- every plot earns x2
+	{ id = "hunt", duration = 120, zone = "lobby", minPlayers = 1, weight = 2 }, -- the server picks up N objects together
+	{ id = "meteor", duration = 100, zone = "arena", minPlayers = 1, weight = 2 }, -- break meteors open
+	{ id = "invasion", duration = 100, zone = "forest", minPlayers = 1, weight = 2 }, -- shoo wisps that hide objects
+	{ id = "boss", duration = 120, zone = "arena", minPlayers = 1, weight = 2 }, -- co-op: tire the giant out, it drops its hoard
 }
 
-return { list = list, INTERVAL = 480, FIRST_DELAY = 180, WARNING = 20 }
+return { list = list, INTERVAL = 240, FIRST_DELAY = 120, WARNING = 20, DOUBLE = 2 }

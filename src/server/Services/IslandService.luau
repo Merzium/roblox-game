@@ -1,6 +1,7 @@
 --!strict
 -- Owns Workspace.Islands: one clone of the template per island index, assigned to players on join.
 local ServerStorage = game:GetService("ServerStorage")
+local StarterPlayer = game:GetService("StarterPlayer")
 local Workspace = game:GetService("Workspace")
 
 local Shared = game:GetService("ReplicatedStorage").Shared
@@ -12,7 +13,8 @@ local Replicator = require(script.Parent.Parent.Replicator)
 
 local IslandService = {}
 
-local MAX_NESTS = 12
+-- Parts of the template that upgrades bring: folder in the template -> what decides how many are shown.
+local GROWS = { "Lands", "Fences", "Alarms" }
 local TREE_TIERS = 5
 local LEVELS_PER_TIER = 10
 local STAND_HEIGHT = 4 -- how far above a pad a character is placed
@@ -21,7 +23,7 @@ type Island = {
 	index: number,
 	model: Model,
 	owner: Player?,
-	nests: { [number]: Instance }, -- kept out of the DataModel while locked
+	pieces: { [string]: { Instance } }, -- by folder; kept out of the DataModel while locked
 	treeTier: number,
 	decor: { [string]: string }, -- spot -> cosmetic id currently shown
 }
@@ -106,6 +108,13 @@ function IslandService.spawnCFrame(player: Player): CFrame?
 	return if pad then pad.CFrame else island.model:GetPivot()
 end
 
+function IslandService.walkSpeed(player: Player, factor: number)
+	local humanoid = player.Character and player.Character:FindFirstChildOfClass("Humanoid")
+	if humanoid then
+		humanoid.WalkSpeed = StarterPlayer.CharacterWalkSpeed * factor
+	end
+end
+
 -- Just outside the island, on the side visitors arrive from.
 function IslandService.gateCFrame(player: Player): CFrame?
 	local island = byPlayer[player]
@@ -166,28 +175,33 @@ local function showDecor(island: Island, wanted: { [string]: string })
 	end
 end
 
-local function showNests(island: Island, unlocked: number)
-	local folder = island.model:FindFirstChild("Nests")
-	for i, nest in island.nests do
-		nest.Parent = if i <= unlocked then folder else nil
+-- Shows the first pieces of every growing folder and the pedestals that are open.
+local function showPieces(island: Island, land: number, fence: number, alarm: number, rebirths: number)
+	local shown = { Lands = land, Fences = fence, Alarms = math.ceil(alarm / 2) }
+	for name, pieces in island.pieces do
+		local folder = island.model:FindFirstChild(name)
+		for i, piece in pieces do
+			local open = if name == "Nests" then Economy.slotOpen(i, land, rebirths) else i <= shown[name]
+			piece.Parent = if open then folder else nil
+		end
 	end
 end
 
 local function reset(island: Island)
 	island.owner = nil
 	local model = island.model
-	for name, value in { OwnerId = 0, OwnerName = "", ShieldUntil = 0, Kudos = 0, TreeLevel = 0, Theme = "", Aura = "", Income = 0 } :: { [string]: any } do
+	for name, value in { OwnerId = 0, OwnerName = "", ShieldUntil = 0, Kudos = 0, TreeLevel = 0, Land = 0, Rebirths = 0, Theme = "", Aura = "", Income = 0 } :: { [string]: any } do
 		model:SetAttribute(name, value)
 	end
-	for i = 1, MAX_NESTS do
+	for i = 1, Economy.SLOTS do
 		local slot = part(island, "Slots/Slot" .. i)
 		if slot then
-			for name, value in { Uid = "", Species = "", Stage = 0, Form = "", Mutation = "", Progress = 0, Status = "home" } :: { [string]: any } do
+			for name, value in { Uid = "", Species = "", Level = 0, Mutation = "", Echo = false, Status = "home" } :: { [string]: any } do
 				slot:SetAttribute(name, value)
 			end
 		end
 	end
-	showNests(island, Economy.upgradeValue("slots", 0))
+	showPieces(island, 0, 0, 0, 0)
 	showTree(island, 0)
 	showDecor(island, {})
 	IslandService.setSign(island.model, "")
@@ -210,11 +224,13 @@ function IslandService.refresh(player: Player, profile: any)
 	local cosmetics = profile.cosmetics
 	local model = island.model
 	model:SetAttribute("TreeLevel", profile.upgrades.tree)
+	model:SetAttribute("Land", profile.upgrades.land)
+	model:SetAttribute("Rebirths", profile.stats.rebirths)
 	model:SetAttribute("Kudos", profile.stats.kudosReceived)
 	model:SetAttribute("ShieldUntil", profile.shield["until"])
 	model:SetAttribute("Theme", cosmetics.theme or "")
 	model:SetAttribute("Aura", cosmetics.aura or "")
-	showNests(island, Economy.upgradeValue("slots", profile.upgrades.slots))
+	showPieces(island, profile.upgrades.land, profile.upgrades.fence, profile.upgrades.alarm, profile.stats.rebirths)
 	showTree(island, profile.upgrades.tree)
 	showDecor(island, cosmetics.decor or {})
 end
@@ -292,13 +308,13 @@ function IslandService.init()
 		local model = if template then template:Clone() else Instance.new("Model")
 		model.Name = "Island" .. i
 		model:PivotTo(World.islandCFrame(i))
-		local island: Island = { index = i, model = model, nests = {}, treeTier = 0, decor = {} }
-		local nests = model:FindFirstChild("Nests")
-		for n = 1, MAX_NESTS do
-			local nest = nests and nests:FindFirstChild("Nest" .. n)
-			if nest then
-				island.nests[n] = nest
+		local island: Island = { index = i, model = model, pieces = {}, treeTier = 0, decor = {} }
+		for _, name in { "Nests", table.unpack(GROWS) } do
+			local source, pieces = model:FindFirstChild(name), {}
+			for n = 1, if source then #source:GetChildren() else 0 do
+				pieces[n] = (source :: Instance):FindFirstChild(string.sub(name, 1, -2) .. n) :: Instance
 			end
+			island.pieces[name] = pieces
 		end
 		model.Parent = folder
 		islands[i] = island

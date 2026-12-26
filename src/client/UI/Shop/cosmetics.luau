@@ -18,7 +18,7 @@ local function mine(): any
 	return Store.get("cosmetics") or { owned = {}, decor = {} }
 end
 local function owns(c: any): boolean
-	return mine().owned[c.id] == true or (c.pass ~= nil and (Store.get("passes") or {})[c.pass] == true)
+	return mine().owned[c.id] == true or (c.rebirth ~= nil and ((Store.get("stats") or {}).rebirths or 0) >= c.rebirth) or (c.pass ~= nil and (Store.get("passes") or {})[c.pass] == true)
 end
 local function wearing(c: any): boolean
 	if c.kind ~= "decor" then
@@ -67,8 +67,8 @@ local function detail(host: Frame, c: any, maid: Kit.Maid, compact: boolean)
 	local button: Kit.Button
 	button = Kit.button(host, {
 		Name = "CosmeticAction", textSize = 22, AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 10, 1, -10), Size = UDim2.new(1, -20, 0, 56),
-		icon = if owned then nil elseif c.gems then "gem" else "basket",
-		text = if owned then T(if on then "ui_take_off" else "ui_wear") elseif c.gems then tostring(c.gems) else T("ui_with_pass", { pass = T("pass_" .. c.pass) }),
+		icon = if owned then nil elseif c.gems then "gem" elseif c.rebirth then "evolve" else "basket",
+		text = if owned then T(if on then "ui_take_off" else "ui_wear") elseif c.gems then tostring(c.gems) elseif c.rebirth then T("ui_with_rebirth", { n = c.rebirth }) else T("pass_" .. c.pass),
 		color = if owned then (if on then "navy" else "green") elseif c.gems then "orange" else "navy",
 		onClick = function()
 			if owned then
@@ -76,7 +76,7 @@ local function detail(host: Frame, c: any, maid: Kit.Maid, compact: boolean)
 			elseif c.gems then
 				Request(button, "BuyCosmetic", c.id)
 			else
-				Nav.open("robux")
+				Nav.open(if c.rebirth then "rebirth" else "robux")
 			end
 		end,
 	})

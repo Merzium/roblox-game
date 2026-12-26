@@ -1,5 +1,5 @@
 --!strict
--- Travel: the egg areas, every world with what it takes to open it, and the islands of the players in this server.
+-- Travel: the areas and their odds, every world with what it takes to open it, and the plots of the players in this server.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage.Shared
 local UI = script.Parent.Parent
@@ -38,6 +38,8 @@ local function worlds(ctx: any)
 				if Request(go, "Travel", id) then
 					Nav.close()
 				end
+			elseif biome.rebirths then
+				Nav.open("rebirth")
 			else
 				Request(go, "UnlockBiome", id)
 			end
@@ -50,13 +52,11 @@ local function worlds(ctx: any)
 			if open then
 				need.Text = T("ui_world_" .. id)
 				go.setEnabled(true)
-			elseif biome.runes then
-				local n = 0
-				for rune in Store.get("runes") or {} do
-					n += if World.Biomes[rune] then 1 else 0
-				end
-				need.Text = T("ui_need_runes", { n = n, goal = biome.runes })
-				go.setEnabled(false)
+			elseif biome.rebirths then
+				need.Text = T("ui_need_rebirth")
+				go.setText(T("ui_see"))
+				go.setColor("purple")
+				go.setEnabled(true)
 			else
 				local found = stats.discovered or 0
 				need.Text = T("ui_need", { coins = Format.number(biome.cost), n = math.min(found, biome.discoveries), goal = biome.discoveries })
@@ -69,7 +69,7 @@ local function worlds(ctx: any)
 			update()
 		end
 	end
-	for _, key in { "biomes", "stats", "coins", "runes" } do
+	for _, key in { "biomes", "stats", "coins" } do
 		ctx.maid.add(Store.changed(key, refresh))
 	end
 end
@@ -141,7 +141,7 @@ return {
 		return T("ui_title_map")
 	end,
 	tabs = function()
-		return { { id = "zones", icon = "egg", label = T("ui_tab_zones") }, { id = "worlds", icon = "globe", label = T("ui_tab_worlds") }, { id = "players", icon = "user", label = T("ui_tab_players") } }
+		return { { id = "zones", icon = "pin", label = T("ui_tab_zones") }, { id = "worlds", icon = "globe", label = T("ui_tab_worlds") }, { id = "players", icon = "user", label = T("ui_tab_players") } }
 	end,
 	build = function(ctx)
 		if ctx.tab == "players" then

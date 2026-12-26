@@ -1,5 +1,5 @@
 --!strict
--- Green "+n" that pops over each Wildling of my island: its share of the real income since the last pop.
+-- Green "+n" that pops over each object of my plot: its share of the real income since the last pop.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage.Shared
 local Economy = require(Shared.Logic.Economy)
@@ -53,7 +53,7 @@ local function round()
 	for i, uid in slots do
 		local c, slot = creatures[uid], Where.piece(island, "Slots/Slot" .. i)
 		if c and slot and not away[uid] then
-			local own = Economy.creatureIncome(c)
+			local own = Economy.objectIncome(c, (Store.get("upgrades") or {}).prism)
 			sum += own
 			table.insert(list, { slot = slot, own = own })
 		end

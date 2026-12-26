@@ -1,7 +1,5 @@
 --!strict
 -- Draws the targets of the running world event and sends hits. The server owns positions, hp and points.
-local ReplicatedStorage = game:GetService("ReplicatedStorage")
-
 local Client = script.Parent.Parent
 local Anim = require(Client.Fx.Anim)
 local Audio = require(Client.Controllers.AudioController)
@@ -12,7 +10,6 @@ local Props = require(Client.Fx.EventProps) :: any
 local Remote = require(Client.Remote)
 local Store = require(Client.Store)
 local UI = require(Client.UI) :: any
-local Items = require(ReplicatedStorage.Shared.Config.Items)
 
 type Target = { position: Vector3, kind: string, range: number?, landsAt: number? }
 type Shown = {
@@ -216,16 +213,7 @@ function EventController.act(id: string)
 		return
 	end
 	if s.data.kind == "boss" then
-		local best, most = "berry", 0
-		for item, n in Store.get("items") or {} do
-			local def = Items.byId[item]
-			if def and def.kind == "food" and n > most then
-				best, most = item, n
-			end
-		end
-		if most > 0 then
-			Fly.throw(s.to + Vector3.new(0, 11, 0), Items.byId[best].color)
-		end
+		Fly.throw(s.to + Vector3.new(0, 11, 0))
 	end
 	local reply = Remote.call("EventAction", id)
 	if not reply.ok and not QUIET[reply.err :: string] then

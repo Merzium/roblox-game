@@ -1,11 +1,12 @@
 --!strict
--- Banners that matter right now, stacked under the topbar: robbery alarm, carrying a Wildling,
+-- Banners that matter right now, stacked under the topbar: robbery alarm, what the hands carry,
 -- world event, trade request. (The lift itself shows its bar over the nest: Fx/StealHold.)
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local Shared = ReplicatedStorage.Shared
 local Balance = require(Shared.Config.Balance)
+local Economy = require(Shared.Logic.Economy)
 local Format = require(Shared.Format)
 local Icons = require(script.Parent.Icons)
 local Kit = require(script.Parent.Kit)
@@ -26,7 +27,7 @@ local panelOpen = false
 local alarm: { thief: string, slot: number, seenCarrying: boolean, at: number }? = nil
 local request: { name: string, userId: number, ends: number }? = nil
 
-local EVENT_ICON = { seedrain = "egg", meteor = "starShard", invasion = "arcane", boss = "alarm" }
+local EVENT_ICON = { rain = "basket", apparition = "crown", double = "coin", hunt = "glove", meteor = "crystal", invasion = "altar", boss = "alarm" }
 
 local function banner(parent: Instance, name: string, color: Color3, icon: string, height: number, order: number): (Frame, Frame)
 	local f = Kit.box(parent, { Name = name, Visible = false, LayoutOrder = order, BackgroundColor3 = Theme.navy, Size = UDim2.new(1, 0, 0, height), radius = 18, line = 3 })
@@ -81,7 +82,7 @@ local function alarmBanner(stack: Frame): () -> ()
 		if alarm then
 			local carrying = thief ~= nil and (thief:GetAttribute("Carrying") or "") ~= ""
 			alarm.seenCarrying = alarm.seenCarrying or carrying
-			-- over when the thief let go: the nest says "home" again
+			-- over when the thief let go: the pedestal says "home" again
 			local slot = onMyIsland("Slot" .. alarm.slot)
 			local home = slot ~= nil and slot:GetAttribute("Status") == "home" and os.clock() - alarm.at > 1
 			if not thief or home or (not carrying and (alarm.seenCarrying or os.clock() - alarm.at > 20)) then
@@ -101,11 +102,13 @@ local function alarmBanner(stack: Frame): () -> ()
 	end
 end
 
+-- Something stolen has a clock; something found only has to get home.
 local function carryBanner(stack: Frame): () -> ()
 	local f, arrow = banner(stack, "Carry", Theme.ramp.orange.face, "arrow", 76, 2)
 	local text = Kit.text(f, "", 20, { Name = "CarryText", Position = UDim2.fromOffset(76, 10), Size = UDim2.new(1, -176, 0, 22), outlined = true })
-	local time = Kit.text(f, "", 32, { Name = "CarryTime", outlined = true, align = "right", AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -16, 0.5, 0), Size = UDim2.fromOffset(84, 32) })
-	local _, setBar = Kit.bar(f, Theme.ramp.orange.face, { dark = true, Position = UDim2.fromOffset(78, 42), Size = UDim2.new(1, -190, 0, 18) })
+	local right = Kit.text(f, "", 32, { Name = "CarryTime", outlined = true, align = "right", AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -16, 0.5, 0), Size = UDim2.fromOffset(84, 32) })
+	local bar, setBar = Kit.bar(f, Theme.ramp.orange.face, { dark = true, Position = UDim2.fromOffset(78, 42), Size = UDim2.new(1, -190, 0, 18) })
+	local hint = Kit.text(f, "", 17, { Name = "CarryHint", TextColor3 = Theme.mist, Position = UDim2.fromOffset(76, 43), Size = UDim2.new(1, -176, 0, 17) })
 	return function()
 		local player = Players.LocalPlayer
 		local what = player:GetAttribute("Carrying") :: string? or ""
@@ -113,10 +116,21 @@ local function carryBanner(stack: Frame): () -> ()
 		if what == "" then
 			return
 		end
-		local left = math.max(0, (player:GetAttribute("CarryUntil") :: number? or 0) - workspace:GetServerTimeNow())
-		text.Text = T("ui_carry", { species = T("species_" .. string.split(what, "|")[1]) })
-		time.Text = Format.time(left)
-		setBar(left / Balance.STEAL_CARRY_SECONDS)
+		local items = string.split(what, ";")
+		local first = string.split(items[1], "|")
+		local stolen = (player:GetAttribute("StolenFrom") :: number? or 0) ~= 0
+		bar.Visible, hint.Visible = stolen, not stolen
+		if stolen then
+			local left = math.max(0, (player:GetAttribute("CarryUntil") :: number? or 0) - workspace:GetServerTimeNow())
+			text.Text = T("ui_carry", { species = "species_" .. first[1] })
+			right.Text = Format.time(left)
+			setBar(left / Balance.STEAL_CARRY_SECONDS)
+		else
+			local hands = Economy.upgradeValue("hands", (Store.get("upgrades") or {}).hands or 0)
+			text.Text = if #items == 1 then T("ui_take_home", { species = "species_" .. first[1] }) else T("ui_take_home_all", { n = #items })
+			right.Text = `{#items}/{hands}`
+			hint.Text = T(if player:GetAttribute("Protected") then "ui_take_home_hint" else "ui_take_home_risk")
+		end
 		local gate = onMyIsland("Gate")
 		if gate then
 			point(arrow, gate.Position)
@@ -145,14 +159,14 @@ local function eventBanner(stack: Frame): () -> ()
 		Icons.set(icon, EVENT_ICON[e.id] or "star")
 		local left = Format.time(e.endsAt - workspace:GetServerTimeNow())
 		title.Text = T("event_" .. e.id)
-		local boss = e.phase == "active" and e.maxHp ~= nil
-		calm.Visible, line.Visible = boss, not boss
-		if boss then
-			setCalm(1 - (e.hp or 0) / e.maxHp, T("ui_event_calm", { n = math.floor(100 * (1 - (e.hp or 0) / e.maxHp)), time = left }))
+		local shared = e.phase == "active" and e.maxHp ~= nil -- the whole server fills one bar
+		calm.Visible, line.Visible = shared, not shared
+		if shared then
+			setCalm(1 - (e.hp or 0) / e.maxHp, if e.id == "hunt" then T("ui_event_hunt", { n = e.maxHp - (e.hp or 0), goal = e.maxHp, time = left }) else T("ui_event_calm", { n = math.floor(100 * (1 - (e.hp or 0) / e.maxHp)), time = left }))
 		elseif e.phase == "warning" then
 			line.Text = T("ui_event_soon", { time = left, zone = T("biome_" .. e.zone) })
 		else
-			line.Text = T("ui_event_active", { time = left, n = e.points or 0 })
+			line.Text = if e.id == "double" then T("ui_event_double", { time = left }) else T("ui_event_active", { time = left, n = e.points or 0 })
 		end
 	end
 end
