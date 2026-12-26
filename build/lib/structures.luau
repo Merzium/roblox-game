@@ -1,9 +1,10 @@
 -- Man-made pieces: lanterns, fences, bridges, signs, portals, stalls and shops. Everything is placed relative to a CFrame whose front is -Z.
 local B = require("./brick")
 local N = require("./nature")
+local M = require("./mythic")
 local roblox = require("@lune/roblox")
 local CFrame, Vector3 = roblox.CFrame, roblox.Vector3
-local part, model, at, C = B.part, B.model, B.at, B.C
+local part, model, at, C, rgb = B.part, B.model, B.at, B.C, B.rgb
 local S = {}
 local DECO = { deco = true, pat = "W" }
 
@@ -15,8 +16,8 @@ function S.lantern(parent, cf, o)
 	part(m, "Post", 0.8, h - 3, 0.8, cf * CFrame.new(0, (h - 3) / 2 + 1.4, 0), metal, DECO)
 	part(m, "Tray", 2.2, 0.5, 2.2, cf * CFrame.new(0, h - 1.5, 0), metal, DECO)
 	local g = part(m, "Flame", 1.5, 1.9, 1.5, cf * CFrame.new(0, h - 0.35, 0), o.glow or C.warm, { neon = true, deco = true })
-	part(m, "Hood", 2.5, 0.6, 2.5, cf * CFrame.new(0, h + 0.85, 0), metal, DECO)
-	part(m, "Knob", 1.3, 0.6, 1.3, cf * CFrame.new(0, h + 1.4, 0), metal, DECO)
+	part(m, "Hood", 2.5, 0.6, 2.5, cf * CFrame.new(0, h + 0.85, 0), o.trim or C.gold, DECO)
+	part(m, "Spike", 0.8, 2.4, 0.8, cf * at(0, h + 2, 0, 45), metal, DECO)
 	if o.light ~= false then B.light(g, o.glow or C.warm, 18, 1.1) end
 	return m
 end
@@ -191,41 +192,58 @@ function S.roof(parent, cf, w, d, rows, color, color2, o)
 	return m
 end
 
--- Portal: stone doorway with an octagonal glowing ring, a disc and a swirl. cf = ground centre, faces -Z (players walk in from -Z).
--- o: to, color, color2, stone, stoneD, signKey, h, locked
+-- Dimensional portal: a round gate of blocks with a dark, turning heart. cf = ground centre, faces -Z (players walk in from -Z).
+-- o: to, color, color2, stone, stoneD, trim, signKey, r, style (ruin | infernal | celestial | eclipse | void | threshold)
 function S.portal(parent, cf, o)
 	local m = model(parent, "Portal_" .. o.to, "Model", "Atomic")
-	local st, sd, col, col2 = o.stone or C.stone, o.stoneD or C.stoneD, o.color, o.color2 or C.white
+	local st, sd, col, col2, trim = o.stone or C.stone, o.stoneD or C.stoneD, o.color, o.color2 or C.white, o.trim or C.gold
 	local R = o.r or 5.6
 	local cy = R + 1.5
+	local style = o.style or "threshold"
+	local heart = cf * CFrame.new(0, cy, 0)
 	part(m, "Step", R * 2 + 9, 0.7, 8, cf * CFrame.new(0, 0.36, 0), sd, { pat = "S" })
 	part(m, "Step", R * 2 + 6, 0.6, 5.6, cf * CFrame.new(0, 1, 0), st, { pat = "S" })
+	-- the gate: 12 blocks, the lowest three inside the steps
+	M.ring(m, "Gate", heart * CFrame.new(0, 0, 0.6), R + 0.5, 12, st, { w = 2.2, d = 3, color2 = sd, gaps = { [5] = true, [6] = true, [7] = true, [2] = style == "ruin" or style == "void" }, opts = { pat = "S" } })
 	for _, s in { -1, 1 } do
-		part(m, "Pillar", 3, cy * 2 + 0.6, 4, cf * CFrame.new(s * (R + 1.5), cy + 0.3, 0.5), st, { pat = "U" })
-		part(m, "PillarFoot", 4.2, 2.4, 5.2, cf * CFrame.new(s * (R + 1.6), 1.9, 0.5), sd, { pat = "W" })
-		part(m, "PillarBand", 3.6, 1, 4.6, cf * CFrame.new(s * (R + 1.5), cy * 1.2, 0.5), sd, DECO)
-		part(m, "PillarCap", 4.2, 1.6, 5, cf * CFrame.new(s * (R + 1.5), cy * 2 + 0.8, 0.5), sd, { pat = "W" })
-		part(m, "Gem", 1.2, 1.2, 0.8, cf * CFrame.new(s * (R + 1.5), cy * 2 - 1.6, -1.6) * CFrame.Angles(0, 0, math.rad(45)), col, { neon = true, deco = true })
-		part(m, "Corbel", 2.6, 2.4, 3.4, cf * CFrame.new(s * (R - 0.6), cy * 2 - 1, 0.5) * CFrame.Angles(0, 0, math.rad(45)), sd, DECO)
+		part(m, "Buttress", 3.4, cy * 0.8, 4.6, cf * CFrame.new(s * (R + 2), cy * 0.4 + 0.6, 0.6), sd, { pat = "U" })
+		part(m, "ButtressCap", 4, 0.8, 5.2, cf * CFrame.new(s * (R + 2), cy * 0.8 + 0.9, 0.6), trim, DECO)
+		part(m, "Gem", 1.3, 1.3, 0.8, cf * CFrame.new(s * (R + 2), cy * 0.46 + 0.8, -1.8) * CFrame.Angles(0, 0, math.rad(45)), col, { neon = true, deco = true })
 	end
-	part(m, "Lintel", R * 2 + 5, 2.6, 4.4, cf * CFrame.new(0, cy * 2 + 1.5, 0.5), st, { pat = "U" })
-	part(m, "LintelTop", R * 2 + 8, 1, 5.4, cf * CFrame.new(0, cy * 2 + 3.2, 0.5), sd, { pat = "W" })
-	part(m, "Back", R * 2 + 0.6, cy * 2, 1, cf * CFrame.new(0, cy, 2), o.back or C.ink, { pat = "N" })
+	part(m, "Back", R * 1.7, R * 1.7, 0.6, heart * CFrame.new(0, 0, 1.9), rgb(18, 13, 30), { pat = "N" })
 	for k = 0, 7 do
-		part(m, "Ring", R * 0.84, 0.7, 0.9, cf * CFrame.new(0, cy, -0.4) * CFrame.Angles(0, 0, math.rad(k * 45)) * CFrame.new(0, R * 0.98, 0), col2, { neon = true, deco = true })
+		part(m, "Ring", R * 0.84, 0.7, 0.9, heart * CFrame.new(0, 0, -0.5) * CFrame.Angles(0, 0, math.rad(k * 45)) * CFrame.new(0, R * 0.98, 0), col2, { neon = true, deco = true })
 	end
-	local disc = part(m, "Disc", 0.5, R * 1.94, R * 1.94, cf * CFrame.new(0, cy, 0.4) * CFrame.Angles(0, math.rad(90), 0), col, { kind = "Cyl", neon = true, deco = true, t = 0.1 })
+	local disc = part(m, "Disc", 0.5, R * 1.94, R * 1.94, heart * CFrame.new(0, 0, 0.4) * CFrame.Angles(0, math.rad(90), 0), col, { kind = "Cyl", neon = true, deco = true, t = 0.1 })
 	B.light(disc, col, 24, 1.6)
+	part(m, "Core", 0.5, R * 0.62, R * 0.62, heart * CFrame.new(0, 0, 0.05) * CFrame.Angles(0, math.rad(90), 0), rgb(18, 13, 30), { kind = "Cyl", deco = true, pat = "N" })
 	local swirl = model(m, "Swirl")
 	for k = 0, 8 do -- one continuous spiral, never separate arms
-		local rr = R * (0.16 + k * 0.072)
-		part(swirl, "Arc", rr * 0.98, 0.6, 0.3, cf * CFrame.new(0, cy, -0.02 - k * 0.02) * CFrame.Angles(0, 0, math.rad(k * 50)) * CFrame.new(0, rr, 0), col2, { neon = true, deco = true, t = 0.12 + k * 0.03 })
+		local rr = R * (0.34 + k * 0.05)
+		part(swirl, "Arc", rr * 0.98, 0.6, 0.3, heart * CFrame.new(0, 0, -0.06 - k * 0.02) * CFrame.Angles(0, 0, math.rad(k * 50)) * CFrame.new(0, rr, 0), col2, { neon = true, deco = true, t = 0.12 + k * 0.03 })
 	end
-	local pivot = B.ghost(swirl, "Pivot", 0.4, 0.4, 0.4, cf * CFrame.new(0, cy, 0))
-	swirl.PrimaryPart = pivot
+	swirl.PrimaryPart = B.ghost(swirl, "Pivot", 0.4, 0.4, 0.4, heart)
 	B.anim(swirl, "Spin", 0.6, 1)
+	-- what each world does to its gate
+	local top = heart * CFrame.new(0, R + 1.6, 0.6)
+	if style == "infernal" then
+		for _, s in { -1, 1 } do M.horn(m, heart * CFrame.new(s * (R * 0.8), R * 0.9, 0.6) * CFrame.Angles(0, 0, math.rad(-s * 48)), R * 1.5, R * 0.3, -s, C.cream, rgb(255, 140, 60)) end
+		part(m, "Crest", 2.4, 2.4, 3.4, top * CFrame.new(0, 0.6, 0) * CFrame.Angles(0, 0, math.rad(45)), col, { neon = true, deco = true })
+	elseif style == "celestial" then
+		for _, s in { -1, 1 } do M.wing(m, heart * CFrame.new(s * (R + 1), 1, 1.4), R * 1.7, 4, s, C.white, trim) end
+		M.halo(m, top * CFrame.new(0, 3.4, 0), R * 0.55, 10, trim, { tilt = 12 })
+	elseif style == "eclipse" then
+		M.eclipse(m, top * CFrame.new(0, 3.2, 0), 2.5, { color = col2, n = 10 })
+	elseif style == "ruin" or style == "void" then
+		local a = heart * CFrame.new(0, 0, 0.6) * CFrame.Angles(0, 0, math.rad(-62))
+		local f = part(m, "Drift", 3, 2.2, 2.8, a * CFrame.new(0, R + 2.6, 0) * CFrame.Angles(0, 0, math.rad(15)), st, { deco = true, pat = "S", anim = { "Bob", 0.4, 0.4 } })
+		part(m, "DriftRune", 0.9, 0.9, 0.3, f.CFrame * CFrame.new(0, 0, -1.5) * CFrame.Angles(0, 0, math.rad(45)), col, { neon = true, deco = true })
+		for k, s in { -1, 0.2, 0.5 } do part(m, if style == "ruin" then "Ivy" else "Splinter", 1.3, 3 + k, 0.7, heart * CFrame.new(s * R * 1.05, R * 0.5 - k * 0.5, -1.3), if style == "ruin" then C.shrub[k] else col, if style == "ruin" then { deco = true, pat = "S" } else { neon = true, deco = true }) end
+	else
+		for k = -2, 2 do N.pyramid(m, "Crown", heart * CFrame.new(0, 0, 0.6) * CFrame.Angles(0, 0, math.rad(-k * 21)) * CFrame.new(0, R + 1.5, 0), 1.6, if k == 0 then 4.4 else 3 - math.abs(k) * 0.4, trim, DECO) end
+	end
 	m.PrimaryPart = B.ghost(m, "PortalTrigger", R * 2 - 1, cy * 2 - 1, 3, cf * CFrame.new(0, cy + 0.6, -0.6), { touch = true, tag = "Portal", attr = { To = o.to } })
-	if o.signKey then S.sign(m, cf * CFrame.new(0, cy * 2 + 6, -1.2), 11, 3, o.signKey, { frame = o.stoneD or C.ink, color = o.signColor or sd }) end
+	if o.signKey then S.sign(m, cf * CFrame.new(0, cy * 2 + 8.4, -1.2), 11, 3, o.signKey, { frame = o.stoneD or C.ink, color = o.signColor or sd }) end
 	return m
 end
 
@@ -234,7 +252,7 @@ end
 function S.shop(parent, name, cf, o)
 	local m = model(parent, name, "Model", "Atomic")
 	local w, d, h = o.w or 24, o.d or 15, o.h or 12
-	local wall, timber = o.wall or C.cream, o.frame or C.woodD
+	local wall, timber = o.wall or C.stone, o.frame or C.ink
 	-- plinth with two steps
 	part(m, "Plinth", w + 5, 1, d + 9, cf * CFrame.new(0, 0.5, d / 2 - 2), C.stoneD, { pat = "U" })
 	part(m, "Plinth", w + 3, 0.5, d + 6.6, cf * CFrame.new(0, 1.2, d / 2 - 1.6), C.stone, { pat = "S" })
@@ -245,7 +263,7 @@ function S.shop(parent, name, cf, o)
 	part(walls, "BackWall", w - 1, h, 1, cf * CFrame.new(0, g + h / 2, d - 0.6), wall, { pat = "S" })
 	part(walls, "Header", w - 1, h - 7.4, 1, cf * CFrame.new(0, g + 7.4 + (h - 7.4) / 2, 0.8), wall, { pat = "S" })
 	part(walls, "Ceiling", w - 1.6, 0.6, d - 2, cf * CFrame.new(0, g + h - 0.6, d / 2), C.woodD, { deco = true })
-	part(walls, "InsideGlow", w - 2.2, 6.6, 0.5, cf * CFrame.new(0, g + 3.9, d - 1.4), o.inside or B.rgb(255, 214, 150), { deco = true, pat = "S" })
+	part(walls, "InsideGlow", w - 2.2, 6.6, 0.5, cf * CFrame.new(0, g + 3.9, d - 1.4), o.inside or B.rgb(96, 78, 140), { deco = true, pat = "S" })
 	local tim = model(m, "Timber")
 	for _, sx in { -1, 1 } do
 		for _, z in { 0.7, d - 0.7 } do part(tim, "Post", 1.5, h + 0.2, 1.5, cf * CFrame.new(sx * (w / 2 - 0.5), g + h / 2, z), timber, { pat = "W" }) end
@@ -269,16 +287,22 @@ function S.shop(parent, name, cf, o)
 			part(ctr, "Goods", 1.4, 1.3 + (q % 2) * 0.4, 1.1, cf * at((q - 2) * (w - 8) / 4.4, g + 4.4 + k * 2.5 + (q % 2) * 0.2, d - 2.5, q * 15), col, { deco = true, pat = "S" })
 		end
 	end
-	S.awning(m, cf * CFrame.new(0, g + 8.6, 0), w + 1.4, 5.4, o.stripe1 or C.red, o.stripe2 or C.white, o.stripes)
+	S.awning(m, cf * CFrame.new(0, g + 8.6, 0), w + 1.4, 5.4, o.stripe1 or C.red, o.stripe2 or C.slate, o.stripes)
 	-- roof
 	local eave = cf * CFrame.new(0, g + h, d / 2 - 0.3)
-	S.roof(m, eave, w, d, o.rows or 5, o.roof or B.rgb(150, 92, 82), o.roof2 or B.rgb(166, 104, 90), o.roofOpts)
+	local rows = o.rows or 4
+	local r1, r2 = o.roof or C.slate, o.roof2 or C.stoneD
+	S.roof(m, eave, w, d, rows, r1, r2, { ridge = C.gold, hip = 1.6, over = 1.8 })
+	part(m, "EaveTrim", w + 4.2, 0.5, d + 4.2, eave * CFrame.new(0, -0.1, 0), C.gold, DECO)
+	N.pyramid(m, "Spire", eave * CFrame.new(0, rows * 1.3, 0), 6, 11, r1, DECO)
+	part(m, "SpireBand", 6.6, 0.7, 6.6, eave * CFrame.new(0, rows * 1.3 + 0.6, 0), C.gold, DECO)
+	for _, s in { -1, 1 } do N.pyramid(m, "Horn", eave * CFrame.new(s * (w / 2 + 0.6), 0.2, -d / 2), 2.2, 5.4, r2, DECO) end
 	-- sign with sub line and pixel icon above
 	local sy = g + h + 2.6
-	S.sign(m, cf * CFrame.new(0, sy, -2.4), 15, 4, o.signKey, { frame = C.ink, color = o.signColor or C.wood })
+	S.sign(m, cf * CFrame.new(0, sy, -2.4), 15, 4, o.signKey, { frame = C.gold, color = o.signColor or C.ink })
 	part(m, "SignArm", 1, 1, 3, cf * CFrame.new(-6, sy - 0.8, -0.8), timber, DECO)
 	part(m, "SignArm", 1, 1, 3, cf * CFrame.new(6, sy - 0.8, -0.8), timber, DECO)
-	if o.subKey then S.sign(m, cf * CFrame.new(0, g + 1.45, -1.75), w * 0.5, 1.9, o.subKey, { frame = timber, color = C.woodD, text = C.cream }) end
+	if o.subKey then S.sign(m, cf * CFrame.new(0, g + 1.45, -1.75), w * 0.5, 1.9, o.subKey, { frame = timber, color = C.slate, text = C.cream }) end
 	if o.icon then
 		local px = o.icon.px or 0.7
 		S.pixels(m, "Icon", cf * CFrame.new(0, sy + 3 + #o.icon.rows * px / 2, -2.4), o.icon.rows, px, 0.8, o.icon.colors)
@@ -287,14 +311,16 @@ function S.shop(parent, name, cf, o)
 	return m
 end
 
--- Glowing marks. Only paws and separated gems: never a stroke through another shape, so nothing can read as a
--- cross or any other real-world symbol from any side. Use this for every glyph in the world. cf = wall surface, faces -Z.
+-- Glowing marks: an eye with a slit pupil, or separated gems. Never a stroke through another shape, so nothing can read
+-- as a cross or any other real-world symbol from any side. Use this for every glyph in the world. cf = wall surface, faces -Z.
 function S.mark(parent, cf, s, kind, color)
 	local o = { neon = true, deco = true }
 	local function gem(x, y, w) part(parent, "Glyph", w, w, 0.36, cf * CFrame.new(x * s, y * s, -0.05) * CFrame.Angles(0, 0, math.rad(45)), color, o) end
-	if kind == "paw" then
-		part(parent, "Glyph", s * 0.62, s * 0.46, 0.36, cf * CFrame.new(0, -s * 0.26, -0.05), color, o)
-		for q = -1, 1 do part(parent, "Toe", s * 0.24, s * 0.3, 0.36, cf * CFrame.new(q * s * 0.36, s * (if q == 0 then 0.36 else 0.22), -0.05), color, o) end
+	if kind == "eye" then
+		part(parent, "Glyph", s * 0.2, s * 0.46, 0.36, cf * CFrame.new(0, 0, -0.05), color, o)
+		for _, q in { -1, 1 } do
+			for _, v in { -1, 1 } do part(parent, "Lid", s * 0.56, s * 0.12, 0.36, cf * CFrame.new(q * s * 0.28, v * s * 0.36, -0.05) * CFrame.Angles(0, 0, math.rad(-q * v * 30)), color, o) end
+		end
 	elseif kind == "gems" then
 		gem(0, 0.42, s * 0.42)
 		gem(0, -0.3, s * 0.56)
@@ -319,7 +345,7 @@ function S.runePillar(parent, cf, h, o)
 	N.pyramid(m, "Tip", cf * CFrame.new(0, h * 0.9, 0), w * 0.9, h * 0.12, st, DECO)
 	for k = 0, 3 do
 		local f = cf * CFrame.Angles(0, math.rad(90 * k), 0)
-		S.mark(m, f * CFrame.new(0, h * 0.53, -w / 2), w * 0.62, if k % 2 == 0 then "paw" else "gems", glow)
+		S.mark(m, f * CFrame.new(0, h * 0.53, -w / 2), w * 0.62, if k % 2 == 0 then "eye" else "gems", glow)
 		if k == 0 then S.mark(m, f * CFrame.new(0, h * 0.24, -w / 2), w * 0.42, "gem", glow) end
 	end
 	if o.light ~= false then B.light(m:FindFirstChild("Glyph"), glow, h * 0.8, 1.2) end
@@ -349,6 +375,9 @@ S.icons = {
 	star = { "....G....", "...GGG...", "...GGG...", "GGGGGGGGG", ".GGGGGGG.", "..GGGGG..", "..GGGGG..", ".GGG.GGG.", ".GG...GG." },
 	hammer = { ".GGGGGG..", "GGGGGGGG.", "GGGGGGGG.", ".G..DD...", "....DD...", "....DD...", "....DD...", "....DD...", "....DD..." },
 	scroll = { ".GGGGGGG.", "GG.....GG", ".GDDDDDG.", ".G.....G.", ".GDDDD.G.", ".G.....G.", ".GDDDDDG.", "GG.....GG", ".GGGGGGG." },
+	eye = { "....GGG....", "..GGGGGGG..", ".GG.GGG.GG.", "GG.GGDGG.GG", "G..GGDGG..G", "GG.GGDGG.GG", ".GG.GGG.GG.", "..GGGGGGG..", "....GGG...." },
+	mask = { "GG.....GG", "GGGGGGGGG", "G..GGG..G", "GG.GGG.GG", "GGGGGGGGG", ".GGGGDGG.", ".GG...DG.", "..GGGGD..", "...GGG..." },
+	flame = { "....G....", "...GG....", "..GGG..G.", "..GGGGGG.", ".GGGDGGGG", ".GGDDDGGG", ".GGDDDDGG", "..GDDDGG.", "...GGGG.." },
 	leaf = { "......GGG", "...GGGGGG", "..GGGGDGG", ".GGGGDGGG", ".GGGDGGG.", ".GGDGGGG.", ".GDGGGG..", ".DGGG....", "D........" },
 	sun = { "G...G...G", ".G.....G.", "...GGG...", "..GGGGG..", "G.GGGGG.G", "..GGGGG..", "...GGG...", ".G.....G.", "G...G...G" },
 	snow = { "....G....", ".G..G..G.", "..G.G.G..", "...GGG...", "GGGGGGGGG", "...GGG...", "..G.G.G..", ".G..G..G.", "....G...." },

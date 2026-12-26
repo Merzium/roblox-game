@@ -1,7 +1,8 @@
--- Whispering Woods: river with arched bridges, giant mushrooms, crystal hollow, glowing cave gate under the north cliff.
+-- Whispering Ruins: a drowned kingdom under jade trees. Fallen colossus, pointed arches, floating monoliths, the sealed gate under the north cliff.
 local B = require("../lib/brick")
 local N = require("../lib/nature")
 local S = require("../lib/structures")
+local M = require("../lib/mythic")
 local T = require("../lib/terrain")
 local Common = require("./common")
 local roblox = require("@lune/roblox")
@@ -10,8 +11,8 @@ local part, model, at, C, rgb = B.part, B.model, B.at, B.C, B.rgb
 local DECO = { deco = true, pat = "U" }
 local O = Vector3.new(0, 0, -1100)
 
-local GRASS, GRASS2, GRASS3, BANK = rgb(88, 168, 72), rgb(76, 152, 70), rgb(106, 184, 80), rgb(196, 170, 130)
-local ROCK = { rgb(112, 116, 146), rgb(98, 100, 132), rgb(128, 130, 158) }
+local GRASS, GRASS2, GRASS3, BANK = rgb(66, 138, 108), rgb(54, 120, 102), rgb(84, 158, 116), rgb(158, 150, 140)
+local ROCK = { rgb(104, 122, 128), rgb(86, 104, 116), rgb(126, 142, 142) }
 local WEST = Common.curve({ { 0, 118 }, { -62, 104 }, { -118, 60 }, { -138, -8 }, { -110, -72 }, { -52, -92 }, { 0, -86 } }, false, 2)
 local EAST = Common.curve({ { 0, 118 }, { 66, 108 }, { 122, 66 }, { 140, 4 }, { 116, -62 }, { 60, -88 }, { 0, -86 } }, false, 2)
 local SPINE = Common.curve({ { 0, 160 }, { 0, 118 }, { -8, 60 }, { 0, 0 }, { 6, -44 }, { 0, -86 }, { 0, -128 } }, false, 3)
@@ -50,9 +51,9 @@ return function(map)
 	local r = B.rng(101)
 	local m = model(map, "Forest")
 	local land = T.land(m, {
-		center = O, half = 231, cell = 14, keep = function(x, z) return Common.dist(RIVER, x, z) < 16 end, seed = 17, height = height, coarse = 57, slope = 24, depth = 92, body = 14, chunk = 2.1, lip = rgb(70, 142, 62), rock = ROCK, deep = { rgb(96, 92, 128), rgb(82, 78, 114), rgb(110, 98, 134) },
+		center = O, half = 231, cell = 14, keep = function(x, z) return Common.dist(RIVER, x, z) < 16 end, seed = 17, height = height, coarse = 57, slope = 24, depth = 92, body = 14, chunk = 2.1, lip = rgb(48, 108, 92), rock = ROCK, deep = { rgb(72, 80, 104), rgb(60, 66, 92), rgb(84, 92, 114) },
 		cap = function(x, z, h)
-			if h <= -5 then return rgb(92, 122, 150) elseif h == -2 then return BANK end
+			if h <= -5 then return rgb(54, 88, 108) elseif h == -2 then return BANK end
 			local n = B.noise(x, z, 40, 7)
 			return if n > 0.45 then GRASS3 elseif n < -0.6 then GRASS2 else GRASS
 		end,
@@ -61,25 +62,25 @@ return function(map)
 	local function y0(x, z) return land.y(x, z) or 0 end
 	-- dry trails; the river is crossed by bridges
 	local trails = model(m, "Trails")
-	local popt = { colors = { rgb(214, 172, 124), rgb(202, 158, 112) }, seg = 13, edge = ROCK }
+	local popt = { colors = { rgb(184, 188, 170), rgb(166, 172, 158), rgb(150, 158, 150) }, seg = 13, edge = ROCK }
 	local function flat() return 0 end
 	for name, line in { West = WEST, East = EAST, Spine = SPINE } do T.path(trails, name, Common.shift(line, O), 11.5, flat, r, popt) end
 
 	-- water
 	local water = model(m, "River")
-	land.fill(water, -5, "Water", -2.4, 2.2, C.water, { deco = true, pat = "N", t = 0.25, shadow = false })
+	land.fill(water, -5, "Water", -2.4, 2.2, rgb(48, 160, 164), { deco = true, pat = "N", t = 0.25, shadow = false })
 	local mouth
 	for k, q in Common.shift(RIVER, O) do
 		if land.y(q[1], q[2]) == -5 then
 			mouth = q
 			if k % 2 == 0 then
-				part(water, "Ripple", r.f(0.6, 1.1), 0.2, r.f(5, 10), at(q[1] + r.f(-5, 5), -2.36, q[2] + r.f(-5, 5), r.i(1, 8) * 15), rgb(176, 232, 252), { deco = true, pat = "N", t = 0.1, shadow = false })
+				part(water, "Ripple", r.f(0.6, 1.1), 0.2, r.f(5, 10), at(q[1] + r.f(-5, 5), -2.36, q[2] + r.f(-5, 5), r.i(1, 8) * 15), rgb(150, 236, 220), { deco = true, pat = "N", t = 0.1, shadow = false })
 			elseif k % 4 == 1 then
 				N.rock(water, q[1] + r.f(-7, 7), -5, q[2] + r.f(-7, 7), r, { s = r.f(5, 7), tones = ROCK, moss = GRASS3 })
 			end
 			if k % 5 == 0 then
 				local lx, lz = q[1] + r.f(-6, 6), q[2] + r.f(-6, 6)
-				part(water, "LilyPad", 3.4, 0.24, 2.8, at(lx, -2.24, lz, r.yaw()), rgb(96, 190, 90), { deco = true, pat = "S" })
+				part(water, "LilyPad", 3.4, 0.24, 2.8, at(lx, -2.24, lz, r.yaw()), rgb(60, 140, 108), { deco = true, pat = "S" })
 				N.flower(water, at(lx, -2.12, lz), C.pink[1], 0.9)
 			end
 		end
@@ -103,7 +104,7 @@ return function(map)
 		if best < 6 then
 			local dir = Vector3.new(b[1] - a[1], 0, b[2] - a[2]).Unit
 			local c = O + Vector3.new(mx, 0.35, mz)
-			S.bridge(m, c - dir * 23, c + dir * 23, r, { width = 13, rise = 5.5, plank = 3.8, bays = 4, name = "RiverBridge" })
+			S.bridge(m, c - dir * 23, c + dir * 23, r, { width = 13, rise = 5.5, plank = 3.8, bays = 4, name = "RiverBridge", wood = ROCK[3], wood2 = ROCK[2], post = ROCK[1], caps = C.gold })
 		end
 	end
 	crossing(WEST)
@@ -112,38 +113,56 @@ return function(map)
 
 	-- the glowing cave gate
 	local cave = model(m, "CaveGate")
-	S.portal(cave, at(O.X, 0, O.Z - 143.4, 180), { to = "secret", r = 6.4, color = rgb(255, 176, 56), color2 = rgb(255, 240, 170), signKey = "sign_cave", stone = ROCK[3], stoneD = ROCK[2], signColor = rgb(96, 70, 60) })
+	S.portal(cave, at(O.X, 0, O.Z - 143.4, 180), { to = "secret", style = "void", r = 6.4, color = rgb(92, 60, 220), color2 = rgb(214, 246, 255), signKey = "sign_cave", stone = ROCK[3], stoneD = ROCK[2], signColor = C.ink })
 	for _, s in { -1, 1 } do
-		S.runePillar(cave, at(O.X + s * 20, 0, O.Z - 128), 19, { stone = ROCK[2], stoneD = ROCK[1], glow = rgb(255, 176, 56), light = s == 1 })
+		S.runePillar(cave, at(O.X + s * 20, 0, O.Z - 128), 19, { stone = ROCK[2], stoneD = ROCK[1], glow = C.cyan, light = s == 1 })
 		N.crystals(cave, O.X + s * 31, y0(O.X + s * 31, O.Z - 122), O.Z - 122, r, { h = 12, colors = C.violet, glow = C.purple })
 	end
-	for k, c in { rgb(110, 230, 110), rgb(255, 176, 56), C.cyan } do -- three rune sockets: one per world
+	for k, c in { rgb(92, 240, 170), rgb(255, 120, 40), C.cyan } do -- three rune sockets: one per world
 		local cf = at(O.X + (k - 2) * 9, 0, O.Z - 116, 180)
 		part(cave, "Socket", 3.6, 3, 2.4, cf * CFrame.new(0, 1.5, 0), ROCK[2], { pat = "U" })
 		part(cave, "SocketTop", 4.2, 0.7, 3, cf * CFrame.new(0, 3.3, 0), ROCK[3], DECO)
 		part(cave, "SocketRune", 1.4, 1.4, 0.4, cf * CFrame.new(0, 1.7, -1.2) * CFrame.Angles(0, 0, math.rad(45)), c, { neon = true, deco = true })
 	end
-	S.sign(cave, at(O.X + 14, 3.4, O.Z - 104, 180 + 15), 9, 2.2, "sign_runes_hint", { color = rgb(96, 70, 60) })
+	S.sign(cave, at(O.X + 14, 3.4, O.Z - 104, 180 + 15), 9, 2.2, "sign_runes_hint", { color = C.ink, frame = C.gold })
 	part(cave, "HintPost", 0.9, 3.4, 0.9, at(O.X + 14, 1.7, O.Z - 104.6, 15), C.woodD, { pat = "W" })
 
 	-- return portal: arrivals land 14 studs in front of it, looking at the clearing
-	S.portal(m, at(O.X, 0, O.Z + 158, 0), { to = "lobby", r = 5.6, color = C.purple, color2 = rgb(240, 190, 255), signKey = "sign_to_lobby", stone = ROCK[3], stoneD = ROCK[2] })
-	S.sign(m, at(O.X - 24, 7, O.Z + 122, 180 + 30), 15, 3.4, "sign_biome_forest", { color = C.wood })
+	S.portal(m, at(O.X, 0, O.Z + 158, 0), { to = "lobby", r = 5.6, color = C.purple, color2 = C.cream, signKey = "sign_to_lobby", stone = ROCK[3], stoneD = ROCK[2] })
+	S.sign(m, at(O.X - 24, 7, O.Z + 122, 180 + 30), 15, 3.4, "sign_biome_forest", { color = C.ink, frame = C.gold })
 	for _, s in { -1, 1 } do part(m, "SignPost", 1.2, 9, 1.2, at(O.X - 24.4, 4.5, O.Z + 122.7, 30) * CFrame.new(s * 6, 0, 0), C.woodD, { pat = "W" }) end
 
-	-- central clearing: giant mushrooms and a fallen log
+	-- central clearing: the head and hand of a colossus that sat down and never got up
 	local cl = model(m, "Clearing")
-	for k, q in { { 26, -20, 19, C.red }, { -24, -14, 15, rgb(255, 140, 70) }, { 24, 12, 11, C.violet[1] } } do
+	for k, q in { { 26, -20, 19, rgb(40, 110, 120) }, { -24, -14, 13, rgb(92, 70, 160) } } do
 		N.mushroom(cl, O.X + q[1], y0(O.X + q[1], O.Z + q[2]), O.Z + q[2], r, { h = q[3], cap = q[4] })
 	end
-	local log = at(O.X - 30, 1.9, O.Z - 34, 30)
-	part(cl, "Log", 24, 4, 4, log, C.trunk, { pat = "W" })
-	part(cl, "Log", 23.6, 3.9, 3.9, log * CFrame.Angles(math.rad(45), 0, 0), C.trunk2, { pat = "W", deco = true })
-	part(cl, "LogEnd", 0.5, 2.8, 2.8, log * CFrame.new(12.1, 0, 0), C.cream, DECO)
-	part(cl, "LogMoss", 9, 0.7, 3.4, log * CFrame.new(-3, 2.6, 0), GRASS3, DECO)
+	local hd = at(O.X - 31, 0, O.Z - 36, -150)
+	local mask = model(cl, "FallenHead")
+	local tilt = hd * CFrame.new(0, 6, 0) * CFrame.Angles(math.rad(-15), 0, math.rad(15))
+	mask.PrimaryPart = part(mask, "Head", 15, 15, 13, tilt, ROCK[3], { pat = "U" })
+	part(mask, "Brow", 16.4, 3.2, 14, tilt * CFrame.new(0, 4.4, -0.6), ROCK[2], { pat = "U" })
+	part(mask, "Nose", 3, 6, 2, tilt * CFrame.new(0, 0.4, -7.2), ROCK[2], DECO)
+	part(mask, "Lips", 7, 1.3, 1.2, tilt * CFrame.new(0, -4.4, -6.8), ROCK[1], DECO)
+	for _, s in { -1, 1 } do
+		part(mask, "Eye", 3.6, 1.1, 0.7, tilt * CFrame.new(s * 4.2, 1.6, -6.5), rgb(150, 255, 214), { neon = true, deco = true })
+		part(mask, "Tear", 0.8, 7, 0.6, tilt * CFrame.new(s * 4.2, -2.6, -6.6), rgb(150, 255, 214), { neon = true, deco = true, t = 0.35 })
+	end
+	part(mask, "Crack", 0.9, 8, 0.6, tilt * CFrame.new(5.6, 3.6, -6.8) * CFrame.Angles(0, 0, math.rad(30)), C.ink, DECO)
+	part(mask, "Moss", 11, 1.4, 10, tilt * CFrame.new(-1.4, 7.8, 1), GRASS3, { deco = true, pat = "S" })
+	N.oct(mask, "Mound", hd * CFrame.new(0, 0.5, 0), 21, 1.2, GRASS2, { pat = "S" })
+	for k = 0, 3 do part(cl, "Finger", 2.6, 9 - math.abs(k - 1.4) * 1.6, 2.6, at(O.X + 22 + k * 3.4, 3.4, O.Z + 13, 0, -15, (k - 1.5) * -6), if k % 2 == 0 then ROCK[3] else ROCK[1], { pat = "S" }) end
+	N.oct(cl, "Palm", at(O.X + 27, 0.8, O.Z + 14), 15, 1.8, ROCK[2], { pat = "U" })
+
+	-- arches the trails still pass under, and stones that forgot to fall
+	local ru = model(m, "Ruins")
+	for _, q in { { 0, 92, 0, 15, 17, false }, { -130, 26, 78, 15, 16, true }, { 134, 34, -72, 15, 16, true }, { 3, -64, 0, 15, 16, false } } do
+		M.arch(ru, at(O.X + q[1], 0, O.Z + q[2], q[3]), q[4], q[5], { stone = ROCK[3], stoneD = ROCK[2], glow = rgb(150, 255, 214), broken = q[6] })
+	end
+	for _, s in { -1, 1 } do M.colossus(ru, at(O.X + s * 30, y0(O.X + s * 30, O.Z - 108), O.Z - 108, 180 + s * 14), 24, { stone = ROCK[3], stoneD = ROCK[2], glow = rgb(150, 255, 214), broken = s < 0, light = s > 0 }) end
 
 	-- gather nodes along both loops
-	local taken = { { O.X, O.Z, 40 }, { O.X, O.Z + 150, 44 }, { O.X - 30, O.Z + 134, 26 }, { O.X, O.Z - 120, 60 }, { O.X + RUNE_AT[1], O.Z + RUNE_AT[2], 26 }, { O.X + 26, O.Z - 20, 20 }, { O.X - 24, O.Z - 14, 18 }, { O.X - 30, O.Z - 34, 24 } }
+	local taken = { { O.X, O.Z, 40 }, { O.X, O.Z + 150, 44 }, { O.X - 30, O.Z + 134, 26 }, { O.X, O.Z - 120, 60 }, { O.X + RUNE_AT[1], O.Z + RUNE_AT[2], 26 }, { O.X + 26, O.Z - 20, 20 }, { O.X - 24, O.Z - 14, 18 }, { O.X - 31, O.Z - 36, 26 }, { O.X + 27, O.Z + 14, 18 }, { O.X - 30, O.Z - 108, 18 }, { O.X + 30, O.Z - 108, 18 }, { O.X, O.Z + 92, 30 }, { O.X - 130, O.Z + 26, 32 }, { O.X + 134, O.Z + 34, 32 } }
 	Common.plantsAlong(m, land, O, { WEST, EAST, SPINE }, { "berryBush", "glowcapPatch", "berryBush", "honeyTree", "berryBush", "glowcapPatch" }, 10, 12.5, r, taken, function(x, z)
 		return Common.dist(RIVER, x, z) > 19 and math.abs(z) < 134
 	end)
@@ -155,17 +174,19 @@ return function(map)
 	-- lamps, crystals, woods
 	local d = model(m, "Dressing")
 	for k, q in { { -14, 100 }, { 14, 74 }, { -14, 20 }, { 16, -70 }, { -104, 84 }, { 112, 90 }, { -128, -40 }, { 126, -34 } } do
-		if land.y(O.X + q[1], O.Z + q[2]) == 0 then S.lantern(d, at(O.X + q[1], 0, O.Z + q[2]), { h = 9, light = k % 2 == 1, glow = rgb(255, 214, 110) }) end
+		if land.y(O.X + q[1], O.Z + q[2]) == 0 then S.lantern(d, at(O.X + q[1], 0, O.Z + q[2]), { h = 9, light = k % 2 == 1, glow = rgb(120, 255, 200), stone = ROCK[2] }) end
 	end
 	local function dry(x, z, y) return y >= 0 and trail(x, z) > 11 end
-	Common.scatter(land, O, 200, 7, 26, r, dry, function(x, y, z, k) N.mushroom(d, x, y, z, r, { h = r.f(9, 22), cap = ({ C.red, rgb(255, 140, 70), C.violet[1], rgb(90, 170, 240) })[k % 4 + 1] }) end, taken)
-	Common.scatter(land, O, 200, 6, 22, r, dry, function(x, y, z, k) N.crystals(d, x, y, z, r, { h = r.f(8, 17), colors = if k % 3 == 0 then C.crystal else C.violet, glow = if k <= 3 then C.purple else nil }) end, taken)
-	Common.scatter(land, O, 205, 22, 18, r, function(x, z, y) return dry(x, z, y) and (y > 0 or trail(x, z) > 15) end, function(x, y, z) N.pine(d, x, y, z, r, { h = r.f(26, 46), tiers = r.i(2, 3) }) end, taken)
-	Common.scatter(land, O, 205, 8, 18, r, dry, function(x, y, z) N.tree(d, x, y, z, r, { h = r.f(20, 28), leaf = r.pick({ rgb(70, 150, 66), rgb(86, 164, 62) }) }) end, taken)
-	Common.scatter(land, O, 200, 14, 10, r, function(x, z, y) return y ~= -5 and trail(x, z) > 11 end, function(x, y, z) N.rock(d, x, y, z, r, { tones = ROCK, moss = GRASS3, s = r.f(4, 9) }) end, taken)
-	Common.scatter(land, O, 200, 18, 8, r, dry, function(x, y, z, k) N.bush(d, x, y, z, r, { color = r.pick({ rgb(62, 142, 66), rgb(80, 160, 62) }), flower = k % 3 == 0 and C.violet[3] or nil }) end, taken)
-	Common.scatter(land, O, 200, 7, 5, r, dry, function(x, y, z) N.tuft(d, x, y, z, r, rgb(66, 140, 60)) end, taken)
-	Common.scatter(land, O, 200, 9, 5, r, dry, function(x, y, z) N.bloom(d, x, y, z, r) end, taken)
+	Common.scatter(land, O, 200, 6, 26, r, dry, function(x, y, z, k) N.mushroom(d, x, y, z, r, { h = r.f(9, 22), cap = ({ rgb(40, 110, 120), rgb(92, 70, 160), rgb(180, 66, 96), rgb(54, 84, 150) })[k % 4 + 1] }) end, taken)
+	Common.scatter(land, O, 200, 4, 22, r, dry, function(x, y, z, k) N.crystals(d, x, y, z, r, { h = r.f(8, 17), colors = if k % 3 == 0 then C.crystal else C.violet, glow = if k <= 3 then C.purple else nil }) end, taken)
+	Common.scatter(land, O, 200, 7, 24, r, dry, function(x, y, z, k) M.monolith(d, at(x, y, z, r.yaw()), r.f(14, 24), { stone = ROCK[2], stoneD = ROCK[1], glow = rgb(120, 255, 200), lean = r.pick({ -15, 0, 15 }) }) end, taken)
+	Common.scatter(land, O, 200, 8, 13, r, dry, function(x, y, z) S.column(d, at(x, y, z, r.yaw()), r.f(9, 15), 3, ROCK[3], ROCK[2], r.pick({ 0.3, 0.6, 1 })) end, taken)
+	Common.scatter(land, O, 205, 12, 18, r, function(x, z, y) return dry(x, z, y) and (y > 0 or trail(x, z) > 15) end, function(x, y, z) N.pine(d, x, y, z, r, { h = r.f(26, 46), tiers = r.i(2, 3) }) end, taken)
+	Common.scatter(land, O, 205, 13, 18, r, dry, function(x, y, z) N.tree(d, x, y, z, r, { h = r.f(20, 28), leaf = r.pick({ rgb(62, 170, 128), rgb(90, 190, 140), rgb(46, 144, 124) }), glow = rgb(150, 255, 214) }) end, taken)
+	Common.scatter(land, O, 200, 9, 10, r, function(x, z, y) return y ~= -5 and trail(x, z) > 11 end, function(x, y, z) N.rock(d, x, y, z, r, { tones = ROCK, moss = GRASS3, s = r.f(4, 9) }) end, taken)
+	Common.scatter(land, O, 200, 12, 8, r, dry, function(x, y, z, k) N.bush(d, x, y, z, r, { color = r.pick({ rgb(48, 122, 104), rgb(66, 146, 116) }), flower = k % 3 == 0 and C.violet[3] or nil }) end, taken)
+	Common.scatter(land, O, 200, 7, 5, r, dry, function(x, y, z) N.tuft(d, x, y, z, r, rgb(110, 200, 150)) end, taken)
+	Common.scatter(land, O, 200, 5, 5, r, dry, function(x, y, z) N.bloom(d, x, y, z, r) end, taken)
 
 	-- events stay in the first area, which is open to everyone
 	Common.scatter(land, O, 150, 26, 9, B.rng(111), function(x, z, y) return y == 0 and z > 70 and z < 140 and Common.dist(RIVER, x, z) > 15 end, function(x, y, z) Common.eventSpot(m, "forest", x, y + 3, z) end, table.clone(taken))

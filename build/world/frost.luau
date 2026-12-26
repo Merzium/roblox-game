@@ -1,7 +1,8 @@
--- Crystal Peaks: frozen lake, cold river with arched bridge, walk-in ice grotto under the great peak, snowy pines and ice spires.
+-- Celestial Spires: marble land over the clouds, a mirror lake with a hanging halo, winged giants and the Temple of Dawn inside the great peak.
 local B = require("../lib/brick")
 local N = require("../lib/nature")
 local S = require("../lib/structures")
+local M = require("../lib/mythic")
 local T = require("../lib/terrain")
 local Common = require("./common")
 local roblox = require("@lune/roblox")
@@ -10,10 +11,10 @@ local part, model, at, C, rgb = B.part, B.model, B.at, B.C, B.rgb
 local DECO = { deco = true, pat = "U" }
 local O = Vector3.new(-1100, 0, 0)
 
-local SNOW, SNOW2, SNOW3 = rgb(240, 247, 255), rgb(222, 234, 252), rgb(250, 252, 255)
-local ROCK = { rgb(124, 142, 190), rgb(106, 124, 174), rgb(144, 162, 208) }
-local ICE, ICE2, SEA = rgb(150, 222, 255), rgb(190, 238, 255), rgb(46, 132, 206)
-local ICES = { rgb(126, 220, 255), rgb(176, 238, 255), rgb(92, 190, 250) }
+local SNOW, SNOW2, SNOW3 = rgb(212, 206, 228), rgb(194, 188, 216), rgb(226, 220, 238)
+local ROCK = { rgb(150, 146, 190), rgb(128, 124, 172), rgb(172, 168, 206) }
+local ICE, ICE2, SEA = rgb(140, 196, 238), rgb(176, 218, 246), rgb(86, 146, 220)
+local ICES = { rgb(120, 206, 250), rgb(168, 228, 255), rgb(96, 170, 240) }
 local WEST = Common.curve({ { 0, 118 }, { -64, 112 }, { -122, 70 }, { -142, 0 }, { -114, -66 }, { -56, -92 }, { 0, -92 } }, false, 2)
 local EAST = Common.curve({ { 0, 118 }, { 70, 106 }, { 124, 64 }, { 140, -2 }, { 114, -66 }, { 58, -94 }, { 0, -92 } }, false, 2)
 local SPINE = Common.curve({ { 0, 160 }, { 0, 118 }, { -6, 60 }, { 0, 0 }, { 8, -44 }, { 0, -92 }, { 0, -170 } }, false, 3)
@@ -56,6 +57,7 @@ local function grotto(m, r)
 	part(g, "SnowCap", 58, 4, 50, at(ox, 54, oz - 164), SNOW, { pat = "S" })
 	part(g, "SnowCap", 36, 5, 34, at(ox + 4, 58, oz - 168), SNOW3, { pat = "S" })
 	N.pyramid(g, "Peak", at(ox, 60, oz - 170, 15), 34, 30, SNOW, { pat = "S" })
+	M.halo(g, at(ox, 98, oz - 170), 20, 18, C.gold, { tilt = 8, w = 2, d = 1.6, gaps = { [5] = true }, speed = 0.1 })
 	N.pyramid(g, "Peak", at(ox - 24, 52, oz - 172, 30), 24, 24, SNOW2, { pat = "S" })
 	N.pyramid(g, "Peak", at(ox + 26, 52, oz - 166, 45), 22, 20, SNOW2, { pat = "S" })
 	-- mouth: stacked ice arch
@@ -72,10 +74,10 @@ local function grotto(m, r)
 		local h = 3 + (k * 7 % 4) * 1.5
 		N.pyramid(g, "Icicle", at(ox + k * 3.1, 25.6, oz - 128.6 + (k % 2) * 1.2, 45) * CFrame.Angles(math.rad(180), 0, 0), 2, h, ICES[k % 3 + 1], { deco = true, pat = "N" })
 	end
-	S.sign(g, at(ox, 33.4, oz - 123.8, 180), 20, 3.4, "sign_icecave", { frame = ROCK[2], color = rgb(58, 112, 180) })
+	S.sign(g, at(ox, 33.4, oz - 123.8, 180), 20, 3.4, "sign_icecave", { frame = C.gold, color = rgb(52, 44, 92) })
 	-- inside: glowing heart crystal and side clusters
-	part(g, "Floor", 46, 0.5, 48, at(ox, 0.1, oz - 158), rgb(168, 220, 246), { pat = "S" })
-	part(g, "BackGlow", 34, 20, 0.8, at(ox, 11, oz - 181), rgb(70, 170, 240), { neon = true, deco = true })
+	part(g, "Floor", 46, 0.5, 48, at(ox, 0.1, oz - 158), rgb(236, 214, 168), { pat = "S" })
+	part(g, "BackGlow", 34, 20, 0.8, at(ox, 11, oz - 181), rgb(255, 214, 130), { neon = true, deco = true })
 	for k = -2, 2 do N.crystal(g, at(ox + k * 7, 0, oz - 178 + math.abs(k), 45), 4.2, 20 - math.abs(k) * 4, ICES[(k + 2) % 3 + 1], { pat = "N", deco = k ~= 0 }) end
 	local heart = part(g, "Heart", 3, 3, 3, at(ox, 5, oz - 170, 45), rgb(200, 250, 255), { neon = true, deco = true, anim = { "Bob", 0.7, 0.8 } })
 	B.light(heart, rgb(110, 216, 255), 46, 2.2)
@@ -87,9 +89,9 @@ return function(map)
 	local r = B.rng(303)
 	local m = model(map, "Frost")
 	local land = T.land(m, {
-		center = O, half = 224, cell = 14, keep = function(x, z) return Common.dist(RIVER, x, z) < 16 end, seed = 29, height = height, coarse = 57, slope = 24, depth = 92, body = 14, chunk = 2, lip = function(h) return if h < 0 then ICE2 else SNOW3 end, rock = ROCK, deep = { rgb(104, 118, 168), rgb(88, 100, 150), rgb(120, 134, 184) }, dirt = { rgb(150, 164, 206), rgb(132, 146, 192) }, capThick = 3,
+		center = O, half = 224, cell = 14, keep = function(x, z) return Common.dist(RIVER, x, z) < 16 end, seed = 29, height = height, coarse = 57, slope = 24, depth = 92, body = 14, chunk = 2, lip = function(h) return if h < 0 then ICE2 else SNOW3 end, rock = ROCK, deep = { rgb(118, 112, 162), rgb(100, 94, 146), rgb(136, 130, 178) }, dirt = { rgb(220, 178, 104), rgb(200, 156, 88) }, capThick = 3,
 		cap = function(x, z, h)
-			if h == -5 then return rgb(74, 112, 168) elseif h < 0 then return if B.noise(x, z, 24, 3) > 0.1 then ICE2 else ICE end
+			if h == -5 then return rgb(92, 118, 178) elseif h < 0 then return if B.noise(x, z, 24, 3) > 0.1 then ICE2 else ICE end
 			return if B.noise(x, z, 46, 12) > 0.35 then SNOW2 else SNOW
 		end,
 		noEdge = function(x, z, hi) return hi == 0 and trail(x, z) < 7 or (z < -116 and math.abs(x) < 34) end,
@@ -97,10 +99,10 @@ return function(map)
 	local function y0(x, z) return land.y(x, z) or 0 end
 	local trails = model(m, "Trails")
 	for name, line in { West = WEST, East = EAST, Spine = SPINE } do
-		T.path(trails, name, Common.shift(line, O), 11.5, function() return 0 end, r, { colors = { rgb(196, 210, 238), rgb(182, 198, 232) }, seg = 14, edge = ROCK })
+		T.path(trails, name, Common.shift(line, O), 11.5, function() return 0 end, r, { colors = { rgb(238, 214, 164), rgb(226, 200, 150), rgb(242, 226, 190) }, seg = 14, edge = { C.gold, ROCK[1] } })
 	end
 	grotto(m, r)
-	Common.home(m, O.X, 0, O.Z + 158, "sign_biome_frost", { stone = rgb(206, 224, 248), stoneD = ROCK[2], board = rgb(70, 120, 180) })
+	Common.home(m, O.X, 0, O.Z + 158, "sign_biome_frost", { stone = rgb(226, 222, 240), stoneD = ROCK[2] })
 
 	-- cold river with drifting floes
 	local water = model(m, "River")
@@ -129,37 +131,32 @@ return function(map)
 				end
 				local dir = Vector3.new(b[1] - a[1], 0, b[2] - a[2]).Unit
 				local c = O + Vector3.new(bx, 0.35, bz)
-				S.bridge(m, c - dir * 23, c + dir * 23, r, { width = 13, rise = 5.5, plank = 3.8, bays = 4, name = "RiverBridge", caps = SNOW3 })
+				S.bridge(m, c - dir * 23, c + dir * 23, r, { width = 13, rise = 5.5, plank = 3.8, bays = 4, name = "RiverBridge", caps = C.gold, wood = SNOW3, wood2 = ROCK[3], post = ROCK[2] })
 			end
 		end
 	end
 
-	-- frozen lake: cracks, a hole with a fishing stool, a ring of spires
+	-- mirror lake: cracks of light under two slow halos
 	local lk = model(m, "FrozenLake")
 	local lx, lz = O.X + LAKE[1], O.Z + LAKE[2]
 	for k = 0, 8 do part(lk, "Crack", 0.5, 0.2, r.f(8, 18), at(lx + r.f(-22, 22), -1.36 + k * 0.004, lz + r.f(-18, 18), r.i(0, 11) * 15), C.white, { deco = true, pat = "N", shadow = false }) end
-	part(lk, "Hole", 6, 0.24, 6, at(lx + 10, -1.34, lz + 8, 15), SEA, { deco = true, pat = "N" })
-	for k = 0, 3 do part(lk, "HoleRim", 7.4, 0.6, 1, at(lx + 10, -1.2 + (k % 2) * 0.02, lz + 8, 15 + k * 90) * CFrame.new(0, 0, -3.4), SNOW3, DECO) end
-	part(lk, "Stool", 2, 1.6, 2, at(lx + 15.6, -0.6, lz + 10, 30), C.wood, { pat = "W" })
-	part(lk, "Rod", 0.3, 0.3, 6, at(lx + 13.4, 1.4, lz + 9, 60, 15), C.woodD, DECO)
-	S.crate(lk, at(lx + 17.5, -1.4, lz + 5.6, 15), 2.6, C.wood, ICES[1])
+	M.halo(lk, at(lx, 17, lz), 19, 20, C.gold, { tilt = 10, w = 1.6, d = 1.3, gaps = { [6] = true, [13] = true }, speed = 0.12 })
+	M.halo(lk, at(lx, 17, lz), 13, 16, rgb(255, 240, 200), { tilt = -16, w = 0.9, d = 0.9, gaps = { [3] = true }, speed = -0.2 })
+	N.crystal(lk, at(lx, 13, lz, 45), 3.4, 11, ICES[2], { deco = true, neon = true })
 	N.crystals(lk, lx - 12, -1.4, lz - 8, r, { h = 19, colors = ICES, base = ROCK[1], n = 6, glow = rgb(110, 210, 255) })
 
-	-- a big friendly snow Wildling
-	local sm = model(m, "SnowWildling")
-	local sc = at(O.X + 27, 0, O.Z + 84, -30)
-	part(sm, "Body", 8, 7, 7, sc * CFrame.new(0, 3.5, 0), SNOW3, { pat = "S" })
-	part(sm, "Head", 7, 5.6, 6, sc * CFrame.new(0, 9.6, 0), SNOW, { pat = "S" })
-	for _, s in { -1, 1 } do
-		N.pyramid(sm, "Ear", sc * CFrame.new(s * 2.2, 12.4, 0), 2.6, 4, SNOW3, DECO)
-		part(sm, "Eye", 0.9, 1.3, 0.4, sc * CFrame.new(s * 1.7, 10, -3.1), C.ink, DECO)
-		part(sm, "Arm", 0.7, 5, 0.7, sc * CFrame.new(s * 5.4, 5.6, 0) * CFrame.Angles(0, 0, math.rad(-s * 45)), C.woodD, DECO)
+	-- winged giants by the trail and round temples open to the sky
+	local te = model(m, "Temples")
+	local W1, W2 = rgb(226, 220, 240), rgb(178, 172, 210)
+	for _, q in { { 27, 84, -30 }, { -27, 84, 30 }, { -32, -108, 180 }, { 32, -108, 180 } } do
+		local c = at(O.X + q[1], y0(O.X + q[1], O.Z + q[2]), O.Z + q[2], q[3])
+		M.colossus(te, c, 21, { stone = W1, stoneD = W2, glow = rgb(255, 222, 140), light = q[2] > 0 })
+		for _, s in { -1, 1 } do M.wing(te, c * CFrame.new(s * 3.4, 11, 2.6), 17, 4, s, W1, C.gold) end
 	end
-	N.pyramid(sm, "Nose", sc * CFrame.new(0, 9, -3) * CFrame.Angles(math.rad(-90), 0, 0), 1.2, 2.6, rgb(255, 150, 60), DECO)
-	part(sm, "Scarf", 7.6, 1.4, 6.6, sc * CFrame.new(0, 6.9, 0), C.red, DECO)
-	part(sm, "Scarf", 1.6, 3.6, 0.6, sc * CFrame.new(2, 5, -3.6), C.red, DECO)
+	M.rotunda(te, at(O.X, 0, O.Z), 19, 17, 8, { stone = W1, stoneD = W2, broken = true })
+	for _, s in { -1, 1 } do S.column(te, at(O.X + s * 13, 0, O.Z - 112), 24, 3.4, W1, C.gold) end
 
-	local taken = { { O.X, O.Z, 34 }, { O.X, O.Z + 150, 46 }, { O.X, O.Z - 130, 74 }, { O.X, O.Z - 160, 60 }, { O.X + RUNE_AT[1], O.Z + RUNE_AT[2], 24 }, { lx, lz, 70 }, { O.X + 27, O.Z + 84, 18 } }
+	local taken = { { O.X, O.Z, 34 }, { O.X, O.Z + 150, 46 }, { O.X, O.Z - 130, 74 }, { O.X, O.Z - 160, 60 }, { O.X + RUNE_AT[1], O.Z + RUNE_AT[2], 24 }, { lx, lz, 70 }, { O.X + 27, O.Z + 84, 22 }, { O.X - 27, O.Z + 84, 22 }, { O.X - 32, O.Z - 108, 20 }, { O.X + 32, O.Z - 108, 20 }, { O.X, O.Z, 52 } }
 	Common.plantsAlong(m, land, O, { WEST, EAST, SPINE }, { "frostplumTree", "iceGeode", "frostplumTree" }, 10, 13, r, taken, function(x, z) return Common.dist(RIVER, x, z) > 18 and math.abs(z) < 134 end)
 	for _, q in { { -11, -146 }, { 11, -152 }, { -11, -163 } } do Common.plant(m, "iceGeode", O.X + q[1], 0.36, O.Z + q[2], r) end
 	Common.rune(m, "frost", at(O.X + RUNE_AT[1], 0, O.Z + RUNE_AT[2], 60), C.cyan)
@@ -168,18 +165,20 @@ return function(map)
 	local d = model(m, "Dressing")
 	local function dry(x, z, y) return y >= 0 and trail(x, z) > 11 and Common.dist(SECRET, x, z) > 8 and not (z < -112 and math.abs(x) < 40) end
 	for k, q in { { -14, 98 }, { 14, 74 }, { -14, 22 }, { 16, -66 }, { -118, 96 }, { 108, 98 }, { -130, -44 }, { 132, -34 } } do
-		if y0(O.X + q[1], O.Z + q[2]) == 0 then S.lantern(d, at(O.X + q[1], 0, O.Z + q[2]), { h = 9, light = k % 2 == 1, stone = ROCK[2], glow = rgb(255, 214, 130) }) end
+		if y0(O.X + q[1], O.Z + q[2]) == 0 then S.lantern(d, at(O.X + q[1], 0, O.Z + q[2]), { h = 9, light = k % 2 == 1, stone = ROCK[2], glow = rgb(255, 224, 150) }) end
 	end
-	Common.scatter(land, O, 205, 11, 20, r, dry, function(x, y, z) -- lone ice spires
+	Common.scatter(land, O, 205, 9, 20, r, dry, function(x, y, z) -- lone crystal spires
 		N.crystal(d, at(x, y, z, r.yaw()), r.f(4, 6), r.f(15, 30), r.pick(ICES), { pat = "N" })
 		part(d, "SpireDrift", 9, 2, 8, at(x, y + 1, z, r.yaw()), SNOW3, { pat = "S" })
 	end, taken)
 	Common.scatter(land, O, 205, 6, 24, r, function(x, z, y) return y > 9 and dry(x, z, y) end, function(x, y, z) N.pyramid(d, "Peak", at(x, y, z, r.yaw()), r.f(18, 26), r.f(20, 34), SNOW, { pat = "S" }) end, taken)
-	Common.scatter(land, O, 205, 25, 17, r, dry, function(x, y, z) N.pine(d, x, y, z, r, { h = r.f(22, 36), tiers = 2, leaf = r.pick({ rgb(66, 130, 146), rgb(78, 146, 156), rgb(58, 116, 138) }), snow = SNOW }) end, taken)
-	Common.scatter(land, O, 205, 7, 20, r, dry, function(x, y, z) N.crystals(d, x, y, z, r, { h = r.f(8, 14), colors = ICES, base = ROCK[1], n = 3 }) end, taken)
+	Common.scatter(land, O, 205, 11, 17, r, dry, function(x, y, z) N.pine(d, x, y, z, r, { h = r.f(22, 36), tiers = 2, leaf = r.pick({ rgb(132, 128, 184), rgb(150, 144, 200), rgb(112, 110, 168) }), snow = C.gold }) end, taken)
+	Common.scatter(land, O, 205, 11, 18, r, dry, function(x, y, z) N.tree(d, x, y, z, r, { h = r.f(18, 27), leaf = r.pick({ rgb(236, 184, 92), rgb(250, 208, 122), rgb(222, 160, 84) }), trunk = rgb(216, 208, 228), trunk2 = rgb(196, 188, 214), glow = ICES[2] }) end, taken)
+	Common.scatter(land, O, 205, 7, 13, r, dry, function(x, y, z) S.column(d, at(x, y, z, r.yaw()), r.f(10, 17), 3, W1, C.gold, r.pick({ 0.4, 0.7, 1 })) end, taken)
+	Common.scatter(land, O, 205, 5, 20, r, dry, function(x, y, z) N.crystals(d, x, y, z, r, { h = r.f(8, 14), colors = ICES, base = ROCK[1], n = 3 }) end, taken)
 	Common.scatter(land, O, 200, 10, 11, r, dry, function(x, y, z) N.rock(d, x, y, z, r, { tones = ROCK, moss = SNOW3, s = r.f(5, 10) }) end, taken)
 	Common.scatter(land, O, 200, 11, 8, r, dry, function(x, y, z) part(d, "Drift", r.f(5, 9), r.f(0.8, 1.6), r.f(4, 7), at(x, y + 0.4, z, r.yaw()), SNOW3, { pat = "S", deco = true }) end, taken)
-	Common.scatter(land, O, 200, 8, 8, r, dry, function(x, y, z) N.bush(d, x, y, z, r, { color = SNOW2, color2 = SNOW3, s = 4 }) end, taken)
+	Common.scatter(land, O, 200, 8, 8, r, dry, function(x, y, z) N.bush(d, x, y, z, r, { color = rgb(232, 190, 110), color2 = rgb(250, 216, 140), s = 4 }) end, taken)
 	Common.areaSpots(m, land, O, 312, taken, function(x, z) return trail(x, z) > 4 and Common.dist(RIVER, x, z) > 16 end)
 	return land
 end

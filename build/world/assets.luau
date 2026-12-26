@@ -2,6 +2,7 @@
 local B = require("../lib/brick")
 local N = require("../lib/nature")
 local S = require("../lib/structures")
+local M = require("../lib/mythic")
 local roblox = require("@lune/roblox")
 local CFrame = roblox.CFrame
 local part, model, at, C, rgb = B.part, B.model, B.at, B.C, B.rgb
@@ -24,8 +25,8 @@ local function limb(m, cf, len, w, n, bend, c1, c2, solid)
 	return cf
 end
 
-local LEAF = { rgb(120, 206, 84), rgb(98, 190, 78), rgb(146, 220, 92) }
-local BARK, BARK2 = rgb(150, 98, 82), rgb(132, 84, 74)
+local LEAF = { rgb(236, 96, 96), rgb(206, 66, 92), rgb(255, 144, 112) }
+local BARK, BARK2 = rgb(92, 68, 96), rgb(74, 52, 82)
 
 local function worldTree(parent, tier)
 	local m = rooted(parent, "WorldTree" .. tier)
@@ -38,7 +39,7 @@ local function worldTree(parent, tier)
 			part(m, "LeafTip", 1.1, 0.36, 1.6, c * CFrame.Angles(math.rad(15), 0, 0) * CFrame.new(0, 0.55, -3.9), LEAF[k + 1], STUD)
 		end
 		part(m, "Bud", 1.5, 1.8, 1.5, at(0, 5.8, 0.5, 45), LEAF[3], STUD)
-		local g = part(m, "Glow", 0.9, 0.9, 0.9, at(0, 7, 0.6, 45), rgb(200, 255, 150), { neon = true, deco = true })
+		local g = part(m, "Glow", 0.9, 0.9, 0.9, at(0, 7, 0.6, 45), C.warm, { neon = true, deco = true })
 		B.light(g, g.Color, 12, 1)
 		for k = 0, 3 do part(m, "Pebble", 1.4, 0.8, 1, at(0, 0.3, 0, k * 90 + 30) * CFrame.new(0, 0, -2.6), C.stone, { deco = true, pat = "R" }) end
 		return
@@ -73,7 +74,7 @@ local function worldTree(parent, tier)
 		local rr = R * (0.55 + (k % 2) * 0.35)
 		local c = at(0, H * 0.74 - (k % 3) * 0.9, 0, a) * CFrame.new(0, 0, -rr)
 		part(m, "Cord", 0.25, H * 0.12, 0.25, c * CFrame.new(0, H * 0.06, 0), C.lip, { deco = true, pat = "N" })
-		local f = part(m, "GlowFruit", w * 0.3 + 0.4, w * 0.36 + 0.4, w * 0.3 + 0.4, c * CFrame.Angles(0, math.rad(45), 0), if k % 2 == 0 then rgb(255, 224, 120) else rgb(170, 255, 180), { neon = true, deco = true })
+		local f = part(m, "GlowFruit", w * 0.3 + 0.4, w * 0.36 + 0.4, w * 0.3 + 0.4, c * CFrame.Angles(0, math.rad(45), 0), if k % 2 == 0 then C.warm else C.cyan, { neon = true, deco = true })
 		if k < tier - 1 then B.light(f, f.Color, 14 + tier * 2, 1.1) end
 	end
 	if tier >= 3 then
@@ -82,7 +83,7 @@ local function worldTree(parent, tier)
 		end
 	end
 	if tier >= 4 then
-		for k = 0, 3 do part(m, "TrunkRune", w * 0.14, H * 0.1, 0.3, at(0, H * 0.3 + (k % 2) * 2, 0, k * 90 + 0) * CFrame.new(0, 0, -w * 0.57), rgb(170, 255, 180), { neon = true, deco = true }) end
+		for k = 0, 3 do part(m, "TrunkRune", w * 0.14, H * 0.1, 0.3, at(0, H * 0.3 + (k % 2) * 2, 0, k * 90 + 0) * CFrame.new(0, 0, -w * 0.57), C.cyan, { neon = true, deco = true }) end
 		for k = 0, 5 do part(m, "Blossom", 2.4, 1.2, 2.4, at(0, H + R * (0.12 + (k % 2) * 0.2), 0, k * 60) * CFrame.new(0, 0, -R * 0.76), C.pink[k % 3 + 1], STUD) end
 	end
 	if tier == 5 then
@@ -90,7 +91,7 @@ local function worldTree(parent, tier)
 		halo.PrimaryPart = B.ghost(halo, "Pivot", 0.4, 0.4, 0.4, at(0, H + R * 1.25, 0))
 		for k = 0, 7 do part(halo, "Arc", R * 0.62, 0.7, 0.9, at(0, H + R * 1.25, 0, k * 45) * CFrame.new(0, 0, -R * 0.86), rgb(255, 236, 150), { neon = true, deco = true }) end
 		B.anim(halo, "Spin", 0.25, 1)
-		N.crystal(m, at(0, H + R * 0.95, 0, 45), 3, 9, rgb(170, 255, 200), { deco = true, neon = true })
+		N.crystal(m, at(0, H + R * 0.95, 0, 45), 3, 9, C.warm, { deco = true, neon = true })
 	end
 end
 
@@ -120,51 +121,25 @@ local decor = {
 			local h = 2 + (k * 5 % 4) * 0.7
 			local c = at(0, 0, 0, k * 360 / 7) * CFrame.new(0, 0, -4)
 			part(m, "Stem", 0.8, h, 0.8, c * CFrame.new(0, h / 2, 0), C.cream, DECO)
-			part(m, "Cap", 2.6, 0.9, 2, c * CFrame.new(0, h + 0.2, 0), if k % 2 == 0 then C.red else rgb(255, 140, 90), STUD)
-			part(m, "Cap", 1.8, 1.3, 2.6, c * CFrame.new(0, h + 0.3, 0), if k % 2 == 0 then C.red else rgb(255, 140, 90), STUD)
-			part(m, "Spot", 0.7, 0.3, 0.7, c * CFrame.new(0.2, h + 1, 0), C.white, DECO)
+			part(m, "Cap", 2.6, 0.9, 2, c * CFrame.new(0, h + 0.2, 0), if k % 2 == 0 then rgb(92, 70, 160) else rgb(40, 110, 120), STUD)
+			part(m, "Cap", 1.8, 1.3, 2.6, c * CFrame.new(0, h + 0.3, 0), if k % 2 == 0 then rgb(92, 70, 160) else rgb(40, 110, 120), STUD)
+			part(m, "Spot", 0.7, 0.3, 0.7, c * CFrame.new(0.2, h + 1, 0), C.cyan, { neon = true, deco = true })
 		end
 		N.oct(m, "FairyFloor", at(0, 0.1, 0), 5.4, 0.3, C.grass3, STUD)
 		local g = part(m, "Glow", 1.2, 0.4, 1.2, at(0, 0.4, 0, 45), rgb(255, 214, 140), { neon = true, deco = true })
 		B.light(g, g.Color, 12, 1)
 	end,
 	decor_crystal = function(m) N.crystals(m, 0, 0, 0, B.rng(31), { h = 11, n = 6, colors = C.violet, glow = C.purple }) end,
-	decor_statue = function(m) -- a golden Wildling on a plinth
-		part(m, "Plinth", 6.4, 1.2, 6.4, at(0, 0.6, 0), C.stoneD, { pat = "U" })
-		part(m, "Plinth", 5, 2.2, 5, at(0, 2.2, 0), C.stone, { pat = "S" })
-		part(m, "Plinth", 5.8, 0.6, 5.8, at(0, 3.5, 0), C.stoneD, { pat = "W" })
-		part(m, "Plaque", 2.8, 1, 0.3, at(0, 2.2, -2.6), C.gold, DECO)
-		part(m, "Body", 2.8, 2.6, 2.4, at(0, 5.5, 0), C.gold, STUD)
-		part(m, "Belly", 1.8, 1.7, 0.4, at(0, 5.3, -1.25), rgb(255, 224, 130), DECO)
-		part(m, "Head", 3.4, 2.7, 2.8, at(0, 7.9, -0.1), C.gold, STUD)
-		for s = -1, 1, 2 do
-			N.pyramid(m, "Ear", at(s * 1.1, 9.2, 0), 1.3, 1.8, C.gold, DECO)
-			part(m, "Eye", 0.5, 0.8, 0.3, at(s * 0.8, 8, -1.55), C.ink, DECO)
-			part(m, "Foot", 1.1, 0.8, 1.6, at(s * 0.8, 4.2, -0.4), C.goldD, DECO)
-			part(m, "Arm", 0.8, 1.9, 0.9, at(s * 1.75, 6.1, -0.2, 0, 0, s * 150), C.goldD, DECO)
-		end
-		part(m, "Tail", 0.9, 0.9, 2.2, at(0, 5.6, 1.9, 0, 30), C.goldD, DECO)
-		N.crystal(m, at(0, 9, 0, 45), 0.7, 2.4, C.red, { deco = true, pat = "N" })
+	decor_statue = function(m) -- a golden guardian
+		M.colossus(m, at(0, 0, 0), 12, { stone = C.gold, stoneD = C.goldD, trim = C.cream, glow = C.red })
 	end,
-	decor_windmill = function(m)
-		for k = 0, 3 do
-			local w = 6.4 - k * 0.8
-			part(m, "Tower", w, 4, w, at(0, 2 + k * 3.9, 0), if k % 2 == 0 then rgb(240, 240, 250) else rgb(226, 226, 242), { pat = "S" })
-		end
-		part(m, "Band", 6.2, 0.7, 6.2, at(0, 7.8, 0), rgb(94, 152, 220), DECO)
-		N.pyramid(m, "Roof", at(0, 15.6, 0), 6, 4, rgb(94, 152, 220), DECO)
-		part(m, "Door", 2.2, 3.6, 0.4, at(0, 1.8, -3.25), C.wood2, DECO)
-		part(m, "Window", 1.4, 1.6, 0.4, at(0, 9.8, -2.45), C.warm, { neon = true, deco = true })
-		part(m, "Axle", 0.9, 0.9, 2.4, at(0, 13.4, -2.6), C.woodD, DECO)
-		local rotor = model(m, "Rotor")
-		rotor.PrimaryPart = B.ghost(rotor, "Pivot", 0.4, 0.4, 0.4, at(0, 13.4, -3.7))
-		part(rotor, "Hub", 1.6, 1.6, 0.8, at(0, 13.4, -3.7, 0, 0, 45), C.gold, DECO)
-		for k = 0, 4 do -- five centred sails: four, or sails hooked to one side, would read as a cross or a hate symbol
-			local c = at(0, 13.4, -3.7, 0, 0, k * 72)
-			part(rotor, "Spar", 0.5, 7.4, 0.4, c * CFrame.new(0, 3.9, 0), C.woodD, DECO)
-			part(rotor, "Sail", 2.4, 5.2, 0.25, c * CFrame.new(0, 4.8, 0.05), C.white, STUD)
-		end
-		B.anim(rotor, "Spin", 0.5, 1)
+	decor_windmill = function(m) -- an orrery: three rings turning round a small dark sun
+		N.oct(m, "Foot", at(0, 0.7, 0), 7, 1.4, C.stoneD, { pat = "U" })
+		N.oct(m, "Foot", at(0, 1.8, 0), 5, 1, C.stone, { pat = "S" })
+		part(m, "Mast", 1, 5, 1, at(0, 4.6, 0), C.gold, DECO)
+		local c = at(0, 11.4, 0)
+		M.eclipse(m, c, 1.9, { n = 10, color = C.warm })
+		for k = 0, 2 do M.halo(m, c, 3.4 + k * 1.15, 12, ({ C.cyan, C.gold, C.stone })[k + 1], { tilt = ({ 24, -34, 60 })[k + 1], w = 0.4 + k * 0.12, d = 0.6, gaps = { [k * 3 + 1] = true }, speed = 0.7 - k * 0.45, opts = if k == 2 then STUD else nil }) end
 	end,
 }
 

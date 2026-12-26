@@ -30,24 +30,30 @@ local function blob(m, cf, w, h, color, color2)
 end
 N.blob = blob
 
--- Round chunky tree. o: h (total height), leaf, leaf2, trunk, sway
+-- Threshold tree: crooked trunk, flat drifting canopies and strands of light. o: h (total height), leaf, leaf2, trunk, glow
 function N.tree(parent, x, y, z, r, o)
 	o = o or {}
 	local h = o.h or r.f(17, 24)
 	local k = h / 20
 	local m = model(parent, "Tree")
 	local leaf, bark = o.leaf or r.pick(C.leaf), o.trunk or C.trunk
-	local yaw = r.yaw()
-	local base = at(x, y, z, yaw)
-	part(m, "Trunk", 2.6 * k, 5 * k, 2.6 * k, base * CFrame.new(0, 2.5 * k, 0), bark, { pat = "W" })
-	part(m, "Trunk", 2.1 * k, 6 * k, 2.1 * k, base * at(0.3 * k, 7 * k, 0, 15), o.trunk2 or C.trunk2, { pat = "W" })
-	for q = 0, 1 do part(m, "Root", 0.9 * k, 2.6 * k, 0.9 * k, base * at(0, 0, 0, q * 150 + 15) * CFrame.new(0, 0.9 * k, -1.5 * k) * CFrame.Angles(math.rad(-45), 0, 0), bark, { deco = true, pat = "W" }) end
-	part(m, "Branch", 0.9 * k, 5 * k, 0.9 * k, base * CFrame.new(1.9 * k, 8.4 * k, 0) * CFrame.Angles(0, 0, math.rad(-45)), bark, { deco = true, pat = "W" })
 	local l2 = o.leaf2 or leaf
-	blob(m, base * CFrame.new(-0.6 * k, 13 * k, 0), 12 * k, 8 * k, leaf, l2)
-	blob(m, base * at(4 * k, 11.2 * k, 1.6 * k, 45), 7.4 * k, 5.4 * k, leaf)
-	blob(m, base * at(0.4 * k, 17 * k, -0.8 * k, 30), 7.6 * k, 5.6 * k, l2)
-	m.PrimaryPart = m:FindFirstChild("Trunk")
+	local base = at(x, y, z, r.yaw())
+	m.PrimaryPart = part(m, "Trunk", 2.5 * k, 6 * k, 2.5 * k, base * CFrame.new(0, 2.9 * k, 0), bark, { pat = "W" })
+	part(m, "Trunk", 1.9 * k, 6.4 * k, 1.9 * k, base * at(-0.8 * k, 8 * k, 0, 0, 0, 15), o.trunk2 or C.trunk2, { pat = "W" })
+	part(m, "Trunk", 1.4 * k, 6 * k, 1.4 * k, base * at(-0.6 * k, 13.2 * k, 0, 0, 0, -15), bark, { deco = true, pat = "W" })
+	part(m, "Root", 0.9 * k, 3 * k, 0.9 * k, base * at(0, 0, 0, 15) * CFrame.new(0, 0.9 * k, -1.7 * k) * CFrame.Angles(math.rad(-45), 0, 0), bark, { deco = true, pat = "W" })
+	part(m, "Branch", 0.9 * k, 6 * k, 0.9 * k, base * CFrame.new(1.6 * k, 9.4 * k, 0) * CFrame.Angles(0, 0, math.rad(-60)), bark, { deco = true, pat = "W" })
+	local function canopy(cx, cy, cz, w, t, color)
+		part(m, "Leaves", w, t, w * 0.68, base * CFrame.new(cx * k, cy * k, cz * k), color, DECO)
+		part(m, "Leaves", w * 0.7, t * 1.5, w, base * CFrame.new(cx * k, cy * k + t * 0.22, cz * k), l2, DECO)
+	end
+	canopy(4, 11.4, 0.4, 8.4 * k, 1.7 * k, leaf)
+	canopy(-2.4, 14, -0.8, 10 * k, 1.9 * k, leaf)
+	canopy(0.2, 17.4, 0.2, 7.6 * k, 1.8 * k, l2)
+	for q, s in { { 5.6, 9, -2 }, { -4.8, 11.2, 2 }, { -1.2, 11.6, -3.6 } } do
+		part(m, "Strand", 0.3 * k, 3 * k, 0.3 * k, base * CFrame.new(s[1] * k, s[2] * k, s[3] * k), o.glow or C.warm, { deco = true, neon = true })
+	end
 	return m
 end
 
@@ -124,12 +130,12 @@ function N.mushroom(parent, x, y, z, r, o)
 	local h = o.h or r.f(10, 20)
 	local k = h / 14
 	local m = model(parent, "Mushroom")
-	local cap, spot = o.cap or B.rgb(226, 62, 66), o.spot or C.cream
+	local cap, spot = o.cap or B.rgb(92, 70, 160), o.spot or C.crystal[2]
 	local cf = at(x, y, z, r.yaw(), 0, o.tilt or 0)
-	m.PrimaryPart = part(m, "Stem", 2.8 * k, 9 * k, 2.8 * k, cf * CFrame.new(0, 4.5 * k, 0), C.cream, { pat = "U" })
-	part(m, "Stem", 3.1 * k, 4 * k, 3.1 * k, cf * at(0, 2 * k, 0, 45), B.rgb(244, 220, 190), { deco = true })
+	m.PrimaryPart = part(m, "Stem", 2.8 * k, 9 * k, 2.8 * k, cf * CFrame.new(0, 4.5 * k, 0), B.rgb(206, 200, 224), { pat = "U" })
+	part(m, "Stem", 3.1 * k, 4 * k, 3.1 * k, cf * at(0, 2 * k, 0, 45), B.rgb(178, 170, 204), { deco = true })
 	part(m, "Ring", 4.2 * k, 0.7 * k, 4.2 * k, cf * at(0, 6.8 * k, 0, 15), C.cream, DECO)
-	N.oct(m, "Gills", cf * CFrame.new(0, 8.3 * k, 0), 9.6 * k, 0.9 * k, B.rgb(250, 206, 170), DECO)
+	N.oct(m, "Gills", cf * CFrame.new(0, 8.3 * k, 0), 9.6 * k, 0.9 * k, o.glow or C.cyan, { deco = true, neon = true })
 	N.oct(m, "Cap", cf * CFrame.new(0, 9.7 * k, 0), 13 * k, 2.4 * k, cap, DECO)
 	N.oct(m, "Cap", cf * CFrame.new(0, 11.5 * k, 0), 10 * k, 2.2 * k, cap, DECO)
 	part(m, "Cap", 6 * k, 1.6 * k, 6 * k, cf * CFrame.new(0, 13 * k, 0), cap, DECO)
@@ -181,7 +187,7 @@ end
 
 function N.bush(parent, x, y, z, r, o)
 	o = o or {}
-	local s, col = o.s or r.f(3.4, 5.6), o.color or r.pick(C.leaf)
+	local s, col = o.s or r.f(3.4, 5.6), o.color or r.pick(C.shrub)
 	local m = model(parent, "Bush")
 	local a = r.yaw()
 	m.PrimaryPart = part(m, "Leaves", s, s * 0.62, s * 0.8, at(x, y + s * 0.31, z, a), col, DECO)
@@ -207,7 +213,7 @@ function N.bloom(parent, x, y, z, r, color)
 	local cf = at(x, y, z, r.yaw())
 	part(m, "Stem", 0.24, h, 0.24, cf * CFrame.new(0, h / 2, 0), C.lip, { deco = true, pat = "N" })
 	part(m, "Leaf", 0.9, 0.2, 0.4, cf * CFrame.new(0.35, h * 0.4, 0), C.lip, { deco = true, pat = "N" })
-	N.flower(m, cf * CFrame.new(0, h - 0.06, 0), color or r.pick({ C.pink[1], C.gold, C.white, C.violet[3], B.rgb(255, 130, 90) }), 1)
+	N.flower(m, cf * CFrame.new(0, h - 0.06, 0), color or r.pick({ C.pink[1], C.gold, C.red, C.violet[3], C.cyan }), 1)
 end
 
 -- Falling water. cf = top centre of the lip, water falls down -Y, faces -Z.
@@ -222,7 +228,7 @@ function N.waterfall(parent, cf, w, h, r, o)
 	local n = o.streaks or math.max(2, math.floor(w / 3))
 	for k = 1, n do
 		local sw, sh = r.f(0.5, 1.3), h * r.f(0.35, 0.85)
-		part(m, "Streak", sw, sh, 0.4, cf * CFrame.new((k - 0.5) * w / n - w / 2 + r.f(-0.5, 0.5), -r.f(sh / 2, h - sh / 2), -0.62), if k % 2 == 0 then C.foam else B.rgb(150, 224, 252), { deco = true, pat = "N", shadow = false })
+		part(m, "Streak", sw, sh, 0.4, cf * CFrame.new((k - 0.5) * w / n - w / 2 + r.f(-0.5, 0.5), -r.f(sh / 2, h - sh / 2), -0.62), if k % 2 == 0 then C.foam else B.rgb(140, 214, 232), { deco = true, pat = "N", shadow = false })
 	end
 	if o.foam ~= false then
 		for k = 1, math.max(3, math.floor(w / 2.6)) do
@@ -236,7 +242,7 @@ end
 
 -- Light streaks lying on a water surface.
 function N.ripples(parent, x, y, z, len, yaw, r)
-	part(parent, "Ripple", r.f(0.4, 0.8), 0.14, len, at(x, y + 0.03, z, yaw), B.rgb(170, 230, 252), { deco = true, pat = "N", t = 0.1, shadow = false })
+	part(parent, "Ripple", r.f(0.4, 0.8), 0.14, len, at(x, y + 0.03, z, yaw), B.rgb(160, 226, 240), { deco = true, pat = "N", t = 0.1, shadow = false })
 end
 
 -- Small floating island with grass, a rock keel and something on top. fn(model, cf) dresses it.

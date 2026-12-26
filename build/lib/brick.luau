@@ -9,19 +9,20 @@ B.MATERIAL_VARIANT = ""
 
 local rgb = Color3.fromRGB
 B.rgb = rgb
-B.C = {
-	grass = rgb(118, 196, 72), grass2 = rgb(104, 182, 66), grass3 = rgb(134, 208, 84), lip = rgb(92, 168, 58),
-	leaf = { rgb(74, 160, 58), rgb(92, 178, 62), rgb(58, 142, 62), rgb(112, 190, 66) },
-	pink = { rgb(255, 150, 206), rgb(244, 124, 190), rgb(255, 176, 220) },
-	pine = { rgb(42, 124, 84), rgb(52, 140, 88), rgb(36, 108, 82) },
-	dirt = rgb(196, 128, 102), dirt2 = rgb(174, 108, 92), path = rgb(222, 178, 132), path2 = rgb(210, 162, 118),
-	rock = { rgb(152, 134, 172), rgb(136, 118, 160), rgb(168, 150, 184) }, deep = { rgb(128, 104, 142), rgb(110, 90, 130), rgb(142, 114, 146) },
-	pave = { rgb(204, 190, 206), rgb(192, 178, 200), rgb(214, 202, 212) }, curb = rgb(132, 122, 158), stone = rgb(150, 142, 178), stoneD = rgb(108, 100, 138),
-	slate = rgb(74, 70, 104), trunk = rgb(142, 90, 70), trunk2 = rgb(124, 76, 62),
-	wood = rgb(172, 112, 68), wood2 = rgb(150, 94, 58), woodD = rgb(110, 68, 50), plank = rgb(196, 134, 82),
-	white = rgb(248, 246, 250), red = rgb(232, 66, 76), cream = rgb(255, 236, 204), gold = rgb(255, 200, 60), goldD = rgb(226, 158, 40),
-	water = rgb(72, 190, 240), foam = rgb(226, 248, 255), cyan = rgb(96, 226, 255), blue = rgb(58, 128, 232), purple = rgb(176, 84, 255), warm = rgb(255, 206, 110),
-	ink = rgb(44, 38, 66), crystal = { rgb(110, 214, 255), rgb(150, 230, 255), rgb(74, 176, 250) }, violet = { rgb(196, 104, 255), rgb(164, 82, 240), rgb(222, 140, 255) },
+B.C = { -- dusk palette: teal moss, violet stone, coral leaves, bone and gold, spectral light
+	grass = rgb(86, 150, 124), grass2 = rgb(74, 134, 114), grass3 = rgb(104, 170, 134), lip = rgb(64, 118, 104),
+	leaf = { rgb(214, 74, 88), rgb(236, 100, 96), rgb(186, 58, 92), rgb(244, 128, 104) }, -- canopies
+	shrub = { rgb(66, 140, 124), rgb(84, 160, 134), rgb(56, 120, 118), rgb(108, 176, 140) },
+	pink = { rgb(186, 234, 255), rgb(150, 214, 250), rgb(222, 246, 255) }, -- ghost lilies
+	pine = { rgb(52, 84, 112), rgb(62, 100, 122), rgb(46, 72, 104) },
+	dirt = rgb(134, 98, 114), dirt2 = rgb(112, 82, 104), path = rgb(202, 184, 176), path2 = rgb(186, 168, 166),
+	rock = { rgb(116, 102, 146), rgb(102, 88, 132), rgb(132, 116, 160) }, deep = { rgb(88, 72, 116), rgb(74, 60, 102), rgb(100, 82, 126) },
+	pave = { rgb(166, 156, 190), rgb(152, 142, 178), rgb(180, 168, 200) }, curb = rgb(100, 90, 132), stone = rgb(132, 122, 164), stoneD = rgb(88, 78, 118),
+	slate = rgb(62, 54, 90), trunk = rgb(84, 62, 84), trunk2 = rgb(70, 50, 74),
+	wood = rgb(134, 86, 88), wood2 = rgb(114, 72, 80), woodD = rgb(70, 46, 64), plank = rgb(160, 108, 98),
+	white = rgb(244, 242, 250), red = rgb(255, 77, 94), cream = rgb(244, 234, 215), gold = rgb(255, 196, 78), goldD = rgb(212, 144, 52),
+	water = rgb(64, 170, 206), foam = rgb(206, 240, 248), cyan = rgb(92, 225, 230), blue = rgb(74, 122, 224), purple = rgb(155, 107, 255), warm = rgb(255, 200, 112),
+	ink = rgb(34, 27, 50), crystal = { rgb(104, 222, 232), rgb(150, 238, 240), rgb(70, 184, 220) }, violet = { rgb(178, 112, 255), rgb(146, 84, 236), rgb(208, 156, 255) },
 }
 
 -- 32-bit xorshift: same seed, same map on every machine.

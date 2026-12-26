@@ -1,7 +1,8 @@
--- Forgotten Sanctuary: a ring of floating islets joined by stone bridges round the altar, light beam and twin waterfalls.
+-- The Void: a ring of islets in the dark joined by stone bridges round the altar, two watching towers and falls of starlight.
 local B = require("../lib/brick")
 local N = require("../lib/nature")
 local S = require("../lib/structures")
+local M = require("../lib/mythic")
 local T = require("../lib/terrain")
 local Common = require("./common")
 local roblox = require("@lune/roblox")
@@ -10,10 +11,10 @@ local part, model, at, C, rgb = B.part, B.model, B.at, B.C, B.rgb
 local DECO = { deco = true, pat = "U" }
 local O = Vector3.new(900, 180, -1000)
 
-local TEAL, TEAL2 = rgb(76, 176, 132), rgb(96, 194, 146)
-local STONE, STONE2, STONE3 = rgb(104, 118, 156), rgb(78, 92, 130), rgb(128, 142, 180)
-local ROCK = { rgb(98, 104, 148), rgb(82, 88, 132), rgb(114, 120, 164) }
-local GLOW, GLOW2 = rgb(90, 236, 255), rgb(200, 252, 255)
+local TEAL, TEAL2 = rgb(78, 66, 132), rgb(96, 82, 156)
+local STONE, STONE2, STONE3 = rgb(116, 108, 158), rgb(70, 62, 110), rgb(146, 138, 188)
+local ROCK = { rgb(64, 54, 104), rgb(52, 44, 90), rgb(78, 66, 120) }
+local GLOW, GLOW2 = rgb(120, 210, 255), rgb(232, 226, 255)
 -- satellites: angle, distance, radius
 local ISLES = { { 0, 132, 38 }, { 62, 138, 34 }, { 122, 134, 36 }, { 180, 142, 32 }, { 238, 134, 36 }, { 298, 138, 34 } }
 
@@ -42,7 +43,7 @@ return function(map)
 	local r = B.rng(505)
 	local m = model(map, "Secret")
 	local land = T.land(m, {
-		center = O, half = 189, cell = 14, seed = 53, height = height, coarse = 40, slope = 30, depth = 84, body = 9, chunk = 1.6, lip = rgb(62, 150, 116), rock = ROCK, deep = { rgb(80, 82, 124), rgb(66, 68, 108), rgb(94, 96, 140) }, dirt = { rgb(116, 112, 150), rgb(102, 98, 138) },
+		center = O, half = 189, cell = 14, seed = 53, height = height, coarse = 40, slope = 30, depth = 84, body = 9, chunk = 1.6, lip = rgb(130, 108, 210), rock = ROCK, deep = { rgb(44, 36, 80), rgb(34, 28, 66), rgb(56, 46, 96) }, dirt = { rgb(86, 70, 136), rgb(72, 58, 120) },
 		cap = function(x, z) return if B.noise(x, z, 34, 6) > 0.2 then TEAL2 else TEAL end,
 	})
 	-- processional floor and altar
@@ -64,7 +65,7 @@ return function(map)
 	B.anim(star, "Spin", 0.5, 1)
 	B.light(star:FindFirstChild("Core"), rgb(255, 200, 250), 34, 2)
 	al.PrimaryPart = B.ghost(al, "Stand_rebirth", 12, 6, 6, ac * CFrame.new(0, 6, -5), { tag = "Stand", attr = { Panel = "rebirth" } })
-	S.sign(al, ac * CFrame.new(0, 4.9, -2.7), 6.4, 1.8, "sign_altar", { frame = STONE2, color = rgb(48, 62, 104) })
+	S.sign(al, ac * CFrame.new(0, 4.9, -2.7), 6.4, 1.8, "sign_altar", { frame = STONE2, color = C.ink })
 	local beam = model(m, "SkyBeam", "Model", "Persistent")
 	beam.PrimaryPart = part(beam, "Beam", 5, 200, 5, at(O.X, O.Y + 122, O.Z - 14, 45), GLOW2, { neon = true, deco = true, t = 0.5, anim = { "Pulse", 0.5, 0.15 } })
 	part(beam, "Beam", 13, 198, 13, at(O.X, O.Y + 122, O.Z - 14), GLOW, { neon = true, deco = true, t = 0.88 })
@@ -72,23 +73,24 @@ return function(map)
 	-- falls, broken gate towers
 	local gate = model(m, "RuinedGate")
 	for _, s in { -1, 1 } do
-		N.waterfall(gate, at(O.X + s * 11, O.Y + 26.4, O.Z - 47.4, 180), 10, 15, r, { color = rgb(90, 216, 246), streaks = 4 })
-		N.waterfall(gate, at(O.X + s * 11, O.Y + 12.4, O.Z - 36.4, 180), 9, 12.6, r, { color = rgb(90, 216, 246), streaks = 3 })
+		N.waterfall(gate, at(O.X + s * 11, O.Y + 26.4, O.Z - 47.4, 180), 10, 15, r, { color = rgb(150, 120, 255), streaks = 4 })
+		N.waterfall(gate, at(O.X + s * 11, O.Y + 12.4, O.Z - 36.4, 180), 9, 12.6, r, { color = rgb(150, 120, 255), streaks = 3 })
 		local c = at(O.X + s * 40, O.Y, O.Z - 30, 180 - s * 15)
 		part(gate, "TowerFoot", 17, 5, 17, c * CFrame.new(0, 2.5, 0), STONE2, { pat = "U" })
 		part(gate, "Tower", 13, 34, 13, c * CFrame.new(0, 19, 0), STONE, { pat = "U" })
 		part(gate, "TowerBand", 14.4, 2, 14.4, c * CFrame.new(0, 24, 0), STONE2, DECO)
 		part(gate, "TowerCap", 16, 3, 16, c * CFrame.new(0, 37, 0), STONE3, { pat = "U" })
 		part(gate, "TowerBreak", 9, 7, 9, c * CFrame.new(s * 1.6, 42, 0), STONE, { kind = "Wedge" })
-		part(gate, "RunePanel", 6, 15, 0.6, c * CFrame.new(0, 15, -6.6), rgb(40, 54, 96), DECO)
-		S.mark(gate, c * CFrame.new(0, 17.6, -6.9), 4.4, "paw", GLOW)
+		part(gate, "RunePanel", 6, 15, 0.6, c * CFrame.new(0, 15, -6.6), C.ink, DECO)
+		S.mark(gate, c * CFrame.new(0, 17.6, -6.9), 4.4, "eye", GLOW)
 		S.mark(gate, c * CFrame.new(0, 11.2, -6.9), 3.4, "gems", GLOW)
 		part(gate, "Ivy", 5, 9, 0.8, c * CFrame.new(-s * 3.6, 30, -6.7), TEAL, { deco = true, pat = "S" })
 		part(gate, "Ivy", 3, 14, 0.7, c * CFrame.new(-s * 5, 27, -6.7), TEAL2, { deco = true, pat = "S" })
 	end
-	part(gate, "Pool", 38, 0.6, 9, at(O.X, O.Y + 0.35, O.Z - 34.6), rgb(90, 216, 246), { deco = true, pat = "N", t = 0.15 })
+	part(gate, "Pool", 38, 0.6, 9, at(O.X, O.Y + 0.35, O.Z - 34.6), rgb(150, 120, 255), { deco = true, pat = "N", t = 0.15 })
 	N.pyramid(gate, "Summit", at(O.X, O.Y + 26, O.Z - 62, 15), 20, 22, STONE3, { pat = "R" })
-	N.crystal(gate, at(O.X, O.Y + 26, O.Z - 53, 45), 5, 20, C.crystal[1], { pat = "N", deco = true })
+	N.crystal(gate, at(O.X, O.Y + 26, O.Z - 53, 45), 5, 20, GLOW2, { neon = true, deco = true })
+	M.eclipse(gate, at(O.X, O.Y + 62, O.Z - 66, 180), 15, { n = 18, color = GLOW2, color2 = C.purple })
 
 	-- bridges and isles
 	local taken = { { O.X, O.Z - 14, 40 } }
@@ -106,8 +108,8 @@ return function(map)
 		local dir = (Z - A).Unit
 		S.bridge(m, A + dir * (ISLES[pair[1]][3] - 8), Z - dir * (ISLES[pair[2]][3] - 8), r, { width = 11, rise = 3, plank = 8, bays = 3, wood = STONE3, wood2 = STONE, post = STONE2, name = "StoneBridge" })
 	end
-	S.portal(m, at(O.X, O.Y, O.Z + 150, 0), { to = "lobby", r = 5.6, color = C.purple, color2 = rgb(240, 190, 255), signKey = "sign_to_lobby", stone = STONE3, stoneD = STONE2 })
-	S.sign(m, at(O.X - 19, O.Y + 7, O.Z + 116, 205), 15, 3.4, "sign_biome_secret", { frame = C.ink, color = rgb(48, 92, 116) })
+	S.portal(m, at(O.X, O.Y, O.Z + 150, 0), { to = "lobby", r = 5.6, style = "void", color = C.purple, color2 = GLOW2, signKey = "sign_to_lobby", stone = STONE3, stoneD = STONE2 })
+	S.sign(m, at(O.X - 19, O.Y + 7, O.Z + 116, 205), 15, 3.4, "sign_biome_secret", { frame = C.gold, color = C.ink })
 	for _, s in { -1, 1 } do part(m, "SignPost", 1.2, 9, 1.2, at(O.X - 19.3, O.Y + 4.5, O.Z + 116.7, 25) * CFrame.new(s * 6, 0, 0), C.ink, { pat = "W" }) end
 	table.insert(taken, { O.X, O.Z + 130, 44 })
 
@@ -134,14 +136,15 @@ return function(map)
 		for u = 1, 9 do table.insert(taken, { O.X + x * u / 9, O.Z + z * u / 9, 13 }) end
 	end
 	local any = function() return true end
-	Common.scatter(land, O, 175, 11, 17, r, any, function(x, y, z) N.pine(d, x, y, z, r, { h = r.f(18, 30), tiers = 3, leaf = r.pick({ rgb(36, 118, 112), rgb(46, 134, 122) }) }) end, taken)
+	Common.scatter(land, O, 175, 11, 17, r, any, function(x, y, z) N.pine(d, x, y, z, r, { h = r.f(18, 30), tiers = 3, leaf = r.pick({ rgb(48, 38, 92), rgb(60, 48, 112) }), snow = rgb(170, 140, 255) }) end, taken)
 	Common.scatter(land, O, 175, 6, 16, r, any, function(x, y, z) S.column(d, at(x, y, z, r.yaw()), r.f(10, 16), 3, STONE3, STONE2, r.pick({ 0.4, 0.7, 1 })) end, taken)
+	Common.scatter(land, O, 175, 5, 15, r, any, function(x, y, z) M.monolith(d, at(x, y, z, r.yaw()), r.f(13, 21), { stone = ROCK[3], stoneD = ROCK[2], glow = GLOW2, lean = r.pick({ -15, 15 }) }) end, taken)
 	Common.scatter(land, O, 175, 6, 12, r, any, function(x, y, z, k) N.crystals(d, x, y, z, r, { h = r.f(7, 13), n = 3, glow = if k < 3 then GLOW else nil }) end, taken)
 	Common.scatter(land, O, 175, 7, 8, r, any, function(x, y, z) N.rock(d, x, y, z, r, { tones = ROCK, moss = TEAL2 }) end, taken)
-	Common.scatter(land, O, 175, 8, 5, r, any, function(x, y, z) N.tuft(d, x, y, z, r, rgb(60, 156, 120)) end, taken)
+	Common.scatter(land, O, 175, 8, 5, r, any, function(x, y, z) N.tuft(d, x, y, z, r, rgb(170, 140, 255)) end, taken)
 	for k = 0, 5 do
 		local a = math.rad(k * 60 + 33)
-		local i = N.islet(m, "FloatingIslet", O.X + math.sin(a) * 205, O.Y + 20 + (k * 29 % 50), O.Z + math.cos(a) * 205, 15 + (k % 3) * 6, r, { cap = TEAL, rock = ROCK, deep = { rgb(80, 82, 124), rgb(66, 68, 108) } })
+		local i = N.islet(m, "FloatingIslet", O.X + math.sin(a) * 205, O.Y + 20 + (k * 29 % 50), O.Z + math.cos(a) * 205, 15 + (k % 3) * 6, r, { cap = TEAL, rock = ROCK, deep = { rgb(44, 36, 80), rgb(34, 28, 66) } })
 		B.anim(i, "Bob", 0.22 + (k % 3) * 0.05, 2.5)
 	end
 	return land

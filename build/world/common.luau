@@ -15,14 +15,14 @@ local DECO = { deco = true, pat = "U" }
 -- Big plants, scenery only. fn(m, cf, r) builds one on the ground at cf; the first part becomes the PrimaryPart.
 local PLANTS = {
 	berryBush = function(m, cf, r)
-		local g = rgb(76, 164, 66)
+		local g = rgb(62, 52, 88)
 		part(m, "Bush", 5.6, 3, 4.6, cf * CFrame.new(0, 1.8, 0), g, { pat = "U" })
-		part(m, "Bush", 4.4, 4, 4.2, cf * at(0, 2.2, 0, 45), rgb(92, 182, 74), DECO)
+		part(m, "Bush", 4.4, 4, 4.2, cf * at(0, 2.2, 0, 45), rgb(82, 66, 110), DECO)
 		part(m, "Bush", 3, 2, 3, cf * at(2.8, 1.3, 1.6, 15), g, DECO)
 		for k, q in { { -1.8, 3.3, -2 }, { 1.4, 2.4, -2.6 }, { 0, 4.4, -0.6 }, { -2.9, 2.2, 0.4 }, { 2.7, 3.2, -0.6 }, { 0.4, 3.6, 2.2 } } do
-			part(m, "Berry", 1.15, 1.15, 1.15, cf * at(q[1], q[2], q[3], k * 15), rgb(240, 58, 90), FRUIT)
+			part(m, "Berry", 1.15, 1.15, 1.15, cf * at(q[1], q[2], q[3], k * 15), rgb(255, 60, 92), GLOWFRUIT)
 		end
-		part(m, "Star", 1.6, 0.3, 1.6, cf * at(0, 5.1, -0.6, 45), rgb(130, 214, 90), DECO)
+		part(m, "Star", 1.6, 0.3, 1.6, cf * at(0, 5.1, -0.6, 45), C.gold, DECO)
 	end,
 	glowcapPatch = function(m, cf, r)
 		part(m, "Mound", 5.4, 1, 4.6, cf * CFrame.new(0, 0.5, 0), rgb(86, 74, 116), { pat = "R" })
@@ -36,43 +36,43 @@ local PLANTS = {
 	end,
 	honeyTree = function(m, cf, r)
 		part(m, "Trunk", 2, 7, 2, cf * CFrame.new(0, 3.5, 0), C.trunk, { pat = "W" })
-		part(m, "Leaves", 9, 4, 7, cf * CFrame.new(0, 9, 0), rgb(122, 190, 60), DECO)
-		part(m, "Leaves", 7, 4.4, 9, cf * CFrame.new(0, 9.1, 0), rgb(122, 190, 60), DECO)
-		part(m, "Leaves", 6, 7, 6, cf * at(0, 9.6, 0, 45), rgb(142, 206, 70), DECO)
+		part(m, "Leaves", 9, 4, 7, cf * CFrame.new(0, 9, 0), rgb(54, 140, 126), DECO)
+		part(m, "Leaves", 7, 4.4, 9, cf * CFrame.new(0, 9.1, 0), rgb(54, 140, 126), DECO)
+		part(m, "Leaves", 6, 7, 6, cf * at(0, 9.6, 0, 45), rgb(72, 164, 140), DECO)
 		for k, q in { { -2.6, -2.8 }, { 2.8, -2.2 }, { -2.2, 2.8 }, { 3, 2.4 } } do
-			part(m, "Melon", 1.9, 1.7, 1.9, cf * at(q[1], 5.7, q[2], k * 15), rgb(255, 190, 60), FRUIT)
-			part(m, "Rind", 2, 0.5, 2, cf * at(q[1], 6.5, q[2], k * 15), rgb(120, 200, 70), FRUIT)
+			part(m, "Melon", 1.9, 1.7, 1.9, cf * at(q[1], 5.7, q[2], k * 15), rgb(255, 196, 90), GLOWFRUIT)
+			part(m, "Rind", 2, 0.5, 2, cf * at(q[1], 6.5, q[2], k * 15), C.ink, FRUIT)
 		end
 		part(m, "Hive", 1.5, 1.7, 1, cf * CFrame.new(0, 4, -1.4), C.gold, DECO)
 	end,
 	sunfruitPalm = function(m, cf, r)
-		part(m, "Trunk", 1.7, 5, 1.7, cf * CFrame.new(0, 2.5, 0), rgb(178, 118, 74), { pat = "W" })
-		part(m, "Trunk", 1.4, 4.4, 1.4, cf * at(0.4, 6.6, 0, 0, 0, -15), rgb(160, 104, 66), { deco = true, pat = "W" })
+		part(m, "Trunk", 1.7, 5, 1.7, cf * CFrame.new(0, 2.5, 0), rgb(70, 44, 58), { pat = "W" })
+		part(m, "Trunk", 1.4, 4.4, 1.4, cf * at(0.4, 6.6, 0, 0, 0, -15), rgb(56, 34, 48), { deco = true, pat = "W" })
 		for k = 0, 5 do
-			part(m, "Frond", 2, 0.5, 5.6, cf * at(1, 9, 0, k * 60) * CFrame.Angles(math.rad(-15), 0, 0) * CFrame.new(0, 0, -2.7), if k % 2 == 0 then rgb(96, 186, 74) else rgb(80, 168, 70), DECO)
+			part(m, "Frond", 2, 0.5, 5.6, cf * at(1, 9, 0, k * 60) * CFrame.Angles(math.rad(-15), 0, 0) * CFrame.new(0, 0, -2.7), if k % 2 == 0 then rgb(196, 54, 58) else rgb(228, 84, 56), DECO)
 		end
-		for k = 0, 3 do part(m, "Sunfruit", 1.5, 1.5, 1.5, cf * at(1, 7.7, 0, k * 90 + 30) * CFrame.new(0, 0, -1.5), rgb(255, 170, 30), FRUIT) end
+		for k = 0, 3 do part(m, "Sunfruit", 1.5, 1.5, 1.5, cf * at(1, 7.7, 0, k * 90 + 30) * CFrame.new(0, 0, -1.5), rgb(255, 170, 50), GLOWFRUIT) end
 	end,
 	emberVent = function(m, cf, r)
-		part(m, "Crust", 6.4, 1.6, 5, cf * CFrame.new(0, 0.8, 0), rgb(112, 70, 70), { pat = "R" })
-		part(m, "Crust", 4.8, 2.2, 6.2, cf * at(0, 1.1, 0, 15), rgb(92, 58, 64), { pat = "R" })
-		part(m, "Crust", 3.6, 3, 3.6, cf * at(0, 1.5, 0, 45), rgb(126, 78, 72), { pat = "R" })
+		part(m, "Crust", 6.4, 1.6, 5, cf * CFrame.new(0, 0.8, 0), rgb(84, 52, 64), { pat = "R" })
+		part(m, "Crust", 4.8, 2.2, 6.2, cf * at(0, 1.1, 0, 15), rgb(66, 40, 54), { pat = "R" })
+		part(m, "Crust", 3.6, 3, 3.6, cf * at(0, 1.5, 0, 45), rgb(100, 60, 68), { pat = "R" })
 		part(m, "Lava", 2.4, 0.4, 2.4, cf * at(0, 3.02, 0, 45), rgb(255, 140, 40), { neon = true, deco = true })
 		for k = 0, 4 do
 			local p = cf * at(0, 1.6, 0, k * 72 + 10) * CFrame.new(0, 0, -2.9)
 			part(m, "Pepper", 0.9, 2, 0.9, p * CFrame.Angles(math.rad(-30), 0, 0) * CFrame.new(0, 1.2, 0), rgb(255, 84, 36), FRUIT)
-			part(m, "Stalk", 0.5, 0.7, 0.5, p * CFrame.Angles(math.rad(-30), 0, 0) * CFrame.new(0, 2.4, 0), rgb(110, 190, 80), FRUIT)
+			part(m, "Stalk", 0.5, 0.7, 0.5, p * CFrame.Angles(math.rad(-30), 0, 0) * CFrame.new(0, 2.4, 0), rgb(60, 36, 50), FRUIT)
 		end
 	end,
 	frostplumTree = function(m, cf, r)
-		part(m, "Trunk", 1.8, 6.6, 1.8, cf * CFrame.new(0, 3.3, 0), rgb(120, 98, 128), { pat = "W" })
-		part(m, "Branch", 0.9, 4, 0.9, cf * CFrame.new(1.4, 5.8, 0) * CFrame.Angles(0, 0, math.rad(-45)), rgb(120, 98, 128), DECO)
-		part(m, "Leaves", 8.4, 2.8, 6, cf * CFrame.new(0, 7.8, 0), rgb(116, 196, 214), DECO)
-		part(m, "Leaves", 6, 3, 8.2, cf * CFrame.new(0, 7.9, 0), rgb(116, 196, 214), DECO)
-		part(m, "Snow", 7, 1.5, 7, cf * at(0, 9.7, 0, 45), C.white, DECO)
-		part(m, "Snow", 4.4, 1.5, 4.4, cf * at(0.2, 10.9, 0, 15), C.white, DECO)
+		part(m, "Trunk", 1.8, 6.6, 1.8, cf * CFrame.new(0, 3.3, 0), rgb(214, 206, 226), { pat = "W" })
+		part(m, "Branch", 0.9, 4, 0.9, cf * CFrame.new(1.4, 5.8, 0) * CFrame.Angles(0, 0, math.rad(-45)), rgb(214, 206, 226), DECO)
+		part(m, "Leaves", 8.4, 2.8, 6, cf * CFrame.new(0, 7.8, 0), rgb(240, 190, 96), DECO)
+		part(m, "Leaves", 6, 3, 8.2, cf * CFrame.new(0, 7.9, 0), rgb(240, 190, 96), DECO)
+		part(m, "Crown", 7, 1.5, 7, cf * at(0, 9.7, 0, 45), rgb(255, 224, 150), DECO)
+		part(m, "Crown", 4.4, 1.5, 4.4, cf * at(0.2, 10.9, 0, 15), rgb(255, 224, 150), DECO)
 		for k, q in { { -2.8, -2.4 }, { 2.2, -3 }, { 3.2, 1.6 }, { -1.6, 3 }, { -3.6, 0.8 }, { 0.2, -3.4 } } do
-			part(m, "Plum", 1.4, 1.4, 1.4, cf * at(q[1], 5.9 + (k % 2) * 0.4, q[2], k * 15), rgb(84, 132, 255), FRUIT)
+			part(m, "Plum", 1.4, 1.4, 1.4, cf * at(q[1], 5.9 + (k % 2) * 0.4, q[2], k * 15), rgb(120, 220, 255), GLOWFRUIT)
 		end
 	end,
 	iceGeode = function(m, cf, r)
@@ -136,7 +136,7 @@ end
 function W.rune(parent, id, cf, color)
 	local m = model(parent, "Rune", "Model", "Atomic")
 	local tablet = part(m, "Tablet", 2.6, 3.6, 0.8, cf * CFrame.new(0, 3, 0), C.slate, { deco = true, pat = "S" })
-	S.mark(m, cf * CFrame.new(0, 3, -0.4), 1.9, "paw", color)
+	S.mark(m, cf * CFrame.new(0, 3, -0.4), 1.9, "eye", color)
 	S.mark(m, cf * CFrame.new(0, 3, 0.4) * CFrame.Angles(0, math.pi, 0), 1.6, "gems", color)
 	part(m, "Halo", 3.4, 0.3, 3.4, cf * at(0, 0.2, 0, 45), color, { neon = true, deco = true, t = 0.3 })
 	m.PrimaryPart = tablet
@@ -245,8 +245,8 @@ end
 
 -- Way back to the lobby. The server lands travellers 14 studs in front of it, on the line to the zone centre.
 function W.home(m, x, y, z, key, o)
-	S.portal(m, at(x, y, z, 0), { to = "lobby", r = 5.6, color = C.purple, color2 = rgb(240, 190, 255), signKey = "sign_to_lobby", stone = o.stone, stoneD = o.stoneD })
-	S.sign(m, at(x - 26, y + 7, z - 44, 210), 15, 3.4, key, { color = o.board or C.wood })
+	S.portal(m, at(x, y, z, 0), { to = "lobby", r = 5.6, color = C.purple, color2 = C.cream, signKey = "sign_to_lobby", trim = o.trim, stone = o.stone, stoneD = o.stoneD })
+	S.sign(m, at(x - 26, y + 7, z - 44, 210), 15, 3.4, key, { color = o.board or C.ink, frame = C.gold })
 	for _, s in { -1, 1 } do part(m, "SignPost", 1.2, 9, 1.2, at(x - 26.4, y + 4.5, z - 43.3, 30) * CFrame.new(s * 6, 0, 0), o.post or C.woodD, { pat = "W" }) end
 end
 

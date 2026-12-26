@@ -9,11 +9,11 @@ local rgb = Color3.fromRGB
 local BLEND = 2.6
 
 local looks: { [string]: Look } = {
-	forest = { clock = 15.2, bright = 1.5, ambient = rgb(73, 87, 90), outdoor = rgb(87, 102, 95), air = rgb(176, 222, 206), decay = rgb(84, 128, 132), density = 0.29, haze = 0.63, tint = rgb(240, 255, 240), saturation = 0.12, contrast = 0.05 },
-	desert = { clock = 16.4, bright = 2, ambient = rgb(104, 84, 77), outdoor = rgb(119, 99, 83), air = rgb(255, 220, 168), decay = rgb(226, 146, 92), density = 0.27, haze = 0.81, tint = rgb(255, 244, 224), saturation = 0.1, contrast = 0.06 },
-	frost = { clock = 11, bright = 1.6, ambient = rgb(84, 95, 118), outdoor = rgb(102, 115, 137), air = rgb(206, 232, 255), decay = rgb(132, 170, 224), density = 0.32, haze = 0.9, tint = rgb(232, 244, 255), saturation = 0.04, contrast = 0.03 },
-	arena = { clock = 18.05, bright = 1.3, ambient = rgb(88, 69, 111), outdoor = rgb(98, 76, 120), air = rgb(226, 156, 232), decay = rgb(122, 74, 176), density = 0.31, haze = 0.99, tint = rgb(255, 238, 255), saturation = 0.16, contrast = 0.08 },
-	secret = { clock = 13, bright = 1.4, ambient = rgb(64, 97, 105), outdoor = rgb(78, 112, 119), air = rgb(140, 240, 236), decay = rgb(62, 142, 168), density = 0.34, haze = 0.9, tint = rgb(226, 255, 252), saturation = 0.12, contrast = 0.07 },
+	forest = { clock = 16.6, bright = 1.5, ambient = rgb(84, 104, 104), outdoor = rgb(98, 118, 112), air = rgb(150, 206, 190), decay = rgb(60, 104, 110), density = 0.31, haze = 1, tint = rgb(238, 255, 247), saturation = 0.1, contrast = 0.05 },
+	desert = { clock = 17.7, bright = 1.5, ambient = rgb(124, 90, 90), outdoor = rgb(138, 100, 96), air = rgb(232, 134, 98), decay = rgb(150, 54, 52), density = 0.31, haze = 1.5, tint = rgb(255, 240, 228), saturation = 0.12, contrast = 0.06 },
+	frost = { clock = 8.4, bright = 1.45, ambient = rgb(106, 104, 134), outdoor = rgb(120, 118, 148), air = rgb(226, 220, 255), decay = rgb(188, 172, 224), density = 0.29, haze = 0.9, tint = rgb(252, 249, 255), saturation = 0.06, contrast = 0.03 },
+	arena = { clock = 18.05, bright = 1.4, ambient = rgb(112, 80, 104), outdoor = rgb(126, 90, 114), air = rgb(222, 112, 116), decay = rgb(112, 34, 74), density = 0.3, haze = 1.3, tint = rgb(255, 242, 240), saturation = 0.14, contrast = 0.08 },
+	secret = { clock = 23.4, bright = 1.3, ambient = rgb(104, 96, 158), outdoor = rgb(118, 108, 172), air = rgb(112, 92, 196), decay = rgb(48, 30, 108), density = 0.28, haze = 0.8, tint = rgb(244, 242, 255), saturation = 0.12, contrast = 0.07 },
 }
 
 local ZoneLight = { zone = "" }
