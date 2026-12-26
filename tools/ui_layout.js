@@ -162,7 +162,7 @@ window.renderTree = async ({ tree, w, h, touch, top }) => {
     if (seen(t) && t.size < 11.95) issues.push(`tiny text ${t.size.toFixed(1)}px  ${t.path} "${t.s}"`);
     if (seen(t) && (t.x < -1 || t.y < -1 || t.x + t.w > w + 1 || t.y + t.h > h + 1)) issues.push(`off-screen  ${t.path} "${t.s}"`);
   }
-  const vis = info.texts.filter(seen), top2 = p => p.split('/').slice(0, 4).join('/');
+  const vis = info.texts.filter(t => seen(t) && !t.path.includes('/Cartoon/')), top2 = p => p.split('/').slice(0, 4).join('/');
   for (let i = 0; i < vis.length; i++) for (let j = i + 1; j < vis.length; j++) if (top2(vis[i].path) === top2(vis[j].path) && hit(vis[i], vis[j], 4)) issues.push(`text overlap  ${vis[i].path} "${vis[i].s}" x ${vis[j].path} "${vis[j].s}"`);
   for (const b of info.buttons) {
     if (/Scrim/.test(b.path)) continue;

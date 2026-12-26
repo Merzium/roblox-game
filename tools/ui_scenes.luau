@@ -45,6 +45,17 @@ if filter == "icons" then scene("icons", function()
 	end)
 end, { raw = true }) end -- a sheet to check the drawings, not a screen
 
+if filter == "drawings" then scene("drawings", function() -- every cosmetic drawing, large
+	F.source = H.game.ReplicatedStorage.ClientSource
+	F.gui = H.env.Instance.new("ScreenGui")
+	F.client(function()
+		local Kit, Art = H.require(F.source.UI.Kit), H.require(F.source.UI.Art)
+		for i, c in H.require(H.game.ReplicatedStorage.Shared.Config.Cosmetics).list do
+			local box = Kit.group(F.gui, { Position = R.UDim2.fromOffset((i - 1) % 7 * 195, (i - 1) // 7 * 192), Size = R.UDim2.fromOffset(190, 187), ClipsDescendants = true })
+			Art.cosmetic(box, c, 178)
+		end
+	end)
+end) end
 if filter == "styleguide" then scene("styleguide", function() -- the visual system on one sheet (1366x1500)
 	F.source = H.game.ReplicatedStorage.ClientSource
 	F.gui = H.env.Instance.new("ScreenGui")

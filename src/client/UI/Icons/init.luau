@@ -28,8 +28,8 @@ local function cutGradient(cut: { number }, sizePx: number): UIGradient
 	return g
 end
 
-local function draw(root: Frame, shapes: { any }, px: number, tint: Color3)
-	for i, s in shapes do
+local function draw(root: Frame, shapes: { any }, px: number, tint: Color3, zindex: number?)
+	for i, s in ipairs(shapes) do
 		local kind = s[1]
 		local n = #s
 		local cut = if type(s[n]) == "table" then s[n] else nil
@@ -37,7 +37,7 @@ local function draw(root: Frame, shapes: { any }, px: number, tint: Color3)
 		local c: Color3 = if color == "tint" then tint else color
 		local f: any = Instance.new(if kind == "g" then "TextLabel" else "Frame")
 		f.BorderSizePixel = 0
-		f.ZIndex = i
+		f.ZIndex = zindex or i
 		f.Position = UDim2.fromScale(s[2] / 24, s[3] / 24)
 		f.Size = UDim2.fromScale(s[4] / 24, s[5] / 24)
 		local target: Instance = f
@@ -48,9 +48,11 @@ local function draw(root: Frame, shapes: { any }, px: number, tint: Color3)
 			f.TextScaled = true
 			f.TextColor3 = c
 		else
-			local corner = Instance.new("UICorner")
-			corner.CornerRadius = if kind == "o" then UDim.new(0.5, 0) else UDim.new(s[6] / math.min(s[4], s[5]), 0)
-			corner.Parent = f
+			if kind == "o" or s[6] > 0 then
+				local corner = Instance.new("UICorner")
+				corner.CornerRadius = if kind == "o" then UDim.new(0.5, 0) else UDim.new(s[6] / math.min(s[4], s[5]), 0)
+				corner.Parent = f
+			end
 			if kind == "s" then
 				f.BackgroundTransparency = 1
 				local stroke = Instance.new("UIStroke")
@@ -67,6 +69,61 @@ local function draw(root: Frame, shapes: { any }, px: number, tint: Color3)
 		end
 		f.Parent = root
 	end
+end
+
+-- The same shape grown by `t` on every side, in one colour: drawn behind, it becomes the outline.
+local function grown(s: any, t: number, ink: Color3): any
+	local n = table.clone(s)
+	local last = #n
+	local cut = if type(n[last]) == "table" then n[last] else nil
+	n[if cut then last - 1 else last] = ink
+	if s[1] == "s" then -- a stroke grows outwards from its frame
+		n[2], n[3], n[4], n[5], n[6], n[7] = s[2] + t, s[3] + t, s[4] - 2 * t, s[5] - 2 * t, math.max(s[6] - t, 0), s[7] + 2 * t
+	else
+		n[2], n[3], n[4], n[5] = s[2] - t, s[3] - t, s[4] + 2 * t, s[5] + 2 * t
+		if s[1] == "r" then
+			n[6] = s[6] + t
+		end
+	end
+	if cut then
+		-- length of the gradient line before and after growing; the cut edge moves out by t too
+		local a = math.rad(cut[1])
+		local cos, sin = math.abs(math.cos(a)), math.abs(math.sin(a))
+		local old, new = s[4] * cos + s[5] * sin, n[4] * cos + n[5] * sin
+		local function edge(at: number, out: number): number
+			return math.clamp(0.5 + ((at - 0.5) * old + out * t) / new, 0, 1)
+		end
+		n[last] = { cut[1], if cut[2] > 0 then edge(cut[2], -1) else 0, if cut[3] < 1 then edge(cut[3], 1) else 1 }
+	end
+	return n
+end
+
+-- A cartoon: groups of shapes (UI/Drawings), each with one ink line around it. No rotated frames, for the same reason as above.
+function Icons.cartoon(parent: Instance, groups: { any }, px: number, ink: Color3, line: number)
+	local root = Instance.new("Frame")
+	root.Name = "Cartoon"
+	root.BackgroundTransparency = 1
+	root.AnchorPoint = Vector2.new(0.5, 0.5)
+	root.Position = UDim2.fromScale(0.5, 0.5)
+	root.Size = UDim2.fromOffset(px, px)
+	root.ZIndex = 2
+	for i, g in groups do
+		local group: any = g
+		if not group.flat then
+			local outline = {}
+			for k, s: any in ipairs(group) do
+				if s[1] == "g" then
+					local x, y, w, h, t = s[2], s[3], s[4], s[5], line * 1.2
+					outline[k] = { "g", x - t, y - t, w + 2 * t, h + 2 * t, s[6], ink }
+				else
+					outline[k] = grown(s, line, ink)
+				end
+			end
+			draw(root, outline, px, ink, i * 2 - 1)
+		end
+		draw(root, group, px, ink, i * 2)
+	end
+	root.Parent = parent
 end
 
 function Icons.has(name: string): boolean

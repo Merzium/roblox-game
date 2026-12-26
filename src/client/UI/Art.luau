@@ -1,7 +1,9 @@
 --!strict
--- Small pictures drawn from primitives: floating islands for the map and themes, and cosmetic previews.
+-- Small pictures drawn from primitives: floating islands for the map, and cosmetic previews.
+local Drawings = require(script.Parent.Drawings)
 local Icons = require(script.Parent.Icons)
 local Kit = require(script.Parent.Kit)
+local Pen = require(script.Parent.Drawings.Pen)
 local Theme = require(script.Parent.Theme)
 local rgb = Color3.fromRGB
 
@@ -34,37 +36,12 @@ function Art.island(parent: Instance, scene: Scene, px: number)
 	Icons.new(land, scene.icon, px * 0.5, { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.fromScale(0.5, 0.62), ZIndex = 8 })
 end
 
-local DECOR_ICON = { decor_lantern = "lantern", decor_fountain = "fountain", decor_mushring = "mushring", decor_crystal = "crystal", decor_statue = "statue", decor_windmill = "windmill", decor_brazier = "flame", decor_obelisk = "crystal", decor_portal = "eclipse" }
-
--- Preview of a cosmetic (Config/Cosmetics) in its own colour.
+-- Cartoon of a cosmetic (Config/Cosmetics). px = side of the drawing; the sky fills the rest of `parent`.
 function Art.cosmetic(parent: Instance, c: any, px: number)
-	if c.kind == "theme" then
-		Art.island(parent, { sky = c.palette.roof:Lerp(Theme.ink, 0.35), top = c.palette.leaf, side = c.palette.stone, icon = "home" }, px)
-		return
-	end
-	Kit.box(parent, { Name = "Sky", BackgroundColor3 = c.color:Lerp(Theme.ink, 0.72), Size = UDim2.fromScale(1, 1), radius = 8 })
-	local g = Kit.group(parent, { ZIndex = 2, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(px, px) })
-	if c.kind == "decor" then
-		Icons.new(g, DECOR_ICON[c.id] or "gem", px * 0.72, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5) })
-	elseif c.kind == "trail" then
-		for i = 1, 6 do -- fading behind the runner
-			local d = 0.1 + i * 0.035
-			Kit.box(g, { BackgroundColor3 = c.color, BackgroundTransparency = 0.75 - i * 0.12, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(-0.12 + i * 0.13, 0.66 - math.sin(i * 0.9) * 0.1), Size = UDim2.fromScale(d, d), radius = 40 })
-		end
-		Icons.new(g, "user", px * 0.46, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.78, 0.5), tint = Theme.bone })
-	elseif c.kind == "arrival" then -- a pillar of light over the pedestal
-		for i, w in { 0.62, 0.36, 0.14 } do
-			Kit.box(g, { BackgroundColor3 = c.color:Lerp(Theme.white, (i - 1) * 0.4), BackgroundTransparency = 0.7 - i * 0.18, AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.fromScale(0.5, 0.74), Size = UDim2.fromScale(w, 0.92), radius = 10 })
-		end
-		Icons.new(g, "pedestal", px * 0.5, { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.fromScale(0.5, 1) })
-	else
-		for i = 1, 9 do
-			local a = i / 9 * math.pi * 2
-			local d = if i % 2 == 0 then 0.09 else 0.14
-			Kit.box(g, { BackgroundColor3 = if i % 3 == 0 then Theme.white else c.color, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5 + math.cos(a) * 0.4, 0.5 + math.sin(a) * 0.38), Size = UDim2.fromScale(d, d), radius = 40 })
-		end
-		Icons.new(g, "pedestal", px * 0.5, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5) })
-	end
+	local drawing = Drawings[c.id]
+	local sky = Kit.box(parent, { Name = "Sky", BackgroundColor3 = Theme.white, Size = UDim2.fromScale(1, 1), radius = 8 })
+	Kit.new("UIGradient", { Rotation = 90, Color = ColorSequence.new(drawing.sky[1], drawing.sky[2]) }, sky)
+	Icons.cartoon(parent, drawing.parts, px, Pen.INK, 0.42)
 end
 
 return Art

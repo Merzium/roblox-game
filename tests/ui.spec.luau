@@ -401,6 +401,22 @@ H.test("a slow or failing server: one request at a time and a readable toast", f
 	H.eq(#F.calls, 2, "usable again after the answer")
 end)
 
+H.test("every cosmetic has its own drawing, and closing halfway is safe", function()
+	F.boot({ w = 667, h = 375 })
+	local function drawn() local n = 0 for _, d in F.gui:GetDescendants() do n += if d.Name == "Cartoon" then 1 else 0 end return n end
+	local list = H.require(H.game.ReplicatedStorage.Shared.Config.Cosmetics).list
+	F.open("cosmetics")
+	assert(drawn() < #list, "all drawn in a single frame")
+	F.client(F.UI.close)
+	H.step(1)
+	H.eq(drawn(), 0)
+	F.open("cosmetics")
+	H.step(1)
+	H.eq(drawn(), #list + 1, "cards and the large preview")
+	F.client(F.UI.close)
+	H.step(1)
+	H.eq(#H.warnings, 0, table.concat(H.warnings, "\n"))
+end)
 H.test("numbers update in place, and opening panels leaves nothing behind", function()
 	F.boot()
 	F.open("bag")

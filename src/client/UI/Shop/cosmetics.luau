@@ -54,7 +54,7 @@ end
 local function detail(host: Frame, c: any, maid: Kit.Maid, compact: boolean)
 	local owned = owns(c)
 	local below = if c.kind == "decor" and owned then 200 else 128
-	local px = if compact then 110 else 200
+	local px = if compact then 150 else 290
 	local art = Kit.group(host, { Position = UDim2.fromOffset(8, 8), Size = UDim2.new(1, -16, 1, -below - 8), ClipsDescendants = true })
 	Art.cosmetic(art, c, if below > 150 then px * 0.8 else px)
 	Kit.text(host, T("cosmetic_" .. c.id), 24, { Name = "Name", center = true, AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 10, 1, -below + 32), Size = UDim2.new(1, -20, 0, 24) })
@@ -117,12 +117,13 @@ return function(ctx: any)
 			detail(host, selected, inner, ctx.compact)
 		end
 	end
+	local arts = {}
 	for i, c in Cosmetics.list do
 		local card = Kit.card(scroll, { Name = "Card_" .. c.id, LayoutOrder = i })
 		local art = Kit.group(card, { Position = UDim2.fromOffset(6, 6), Size = UDim2.new(1, -12, 1, -38), ClipsDescendants = true })
-		Art.cosmetic(art, c, cardH - 48)
+		arts[i] = art
 		Kit.text(card, T("cosmetic_" .. c.id), 17, { center = true, AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 3, 1, -8), Size = UDim2.new(1, -6, 0, 17) })
-		local mark = Kit.box(card, { ZIndex = 5, AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -10, 0, 10), Size = UDim2.fromOffset(26, 26), radius = 13, line = 2 })
+		local mark = Kit.box(card, { ZIndex = 5, Position = UDim2.fromOffset(10, 10), Size = UDim2.fromOffset(26, 26), radius = 13, line = 2 })
 		local icon = Icons.new(mark, "check", 18, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5) })
 		local hit = Kit.new("TextButton", { Name = "Pick_" .. c.id, Text = "", BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), ZIndex = 6 }, card)
 		hit.Activated:Connect(function()
@@ -133,6 +134,18 @@ return function(ctx: any)
 		rows[c.id] = { ring = card:FindFirstChildOfClass("UIStroke"), mark = mark, icon = icon }
 	end
 	refresh()
+	-- the drawings are thousands of small frames: two cards per frame keeps phones smooth
+	task.spawn(function()
+		for i, c in Cosmetics.list do
+			if not scroll.Parent then
+				return
+			end
+			Art.cosmetic(arts[i], c, cardH - 48)
+			if i % 2 == 0 then
+				task.wait()
+			end
+		end
+	end)
 	ctx.maid.add(Store.changed("cosmetics", refresh))
 	ctx.maid.add(Store.changed("passes", refresh))
 end
