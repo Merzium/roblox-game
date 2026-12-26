@@ -5,11 +5,13 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
 local Client = script.Parent.Parent
+local Art = require(Client.UI.Art)
 local Dressing = require(Client.Fx.Dressing)
 local Lang = require(Client.Fx.Lang)
 local Locale = require(ReplicatedStorage.Shared.Locale)
 local Quality = require(Client.Fx.Quality)
 local Tagged = require(Client.Fx.Tagged)
+local UI = require(Client.UI) :: any
 local Where = require(Client.Fx.Where)
 local ZoneLight = require(Client.Fx.ZoneLight)
 
@@ -17,10 +19,11 @@ type Mover = { inst: any, isModel: boolean, anim: string, speed: number, amount:
 local AmbientController = { near = 0 }
 
 local RANGE, LIMIT = { 70, 120, 170 }, { 60, 140, 260 } -- by quality tier
-local SCAN, SLOW = 0.5, 2 -- seconds
+local SCAN, SLOW, NAME_AGAIN = 0.5, 2, 90 -- seconds
 local movers: { [Instance]: Mover } = {}
 local near: { Mover } = {}
 local parts: { BasePart }, frames: { CFrame } = {}, {}
+local named: { [string]: number } = {}
 local clock = 0
 local rng = Random.new()
 
@@ -129,6 +132,19 @@ local function sign(label: any)
 	end
 end
 
+-- Crossing into another place: its light, and its name if it was not shown lately.
+local function enter(zone: string)
+	if zone == ZoneLight.zone then
+		return
+	end
+	local first = ZoneLight.zone == ""
+	ZoneLight.set(zone)
+	if not first and os.clock() >= (named[zone] or 0) then
+		named[zone] = os.clock() + NAME_AGAIN
+		UI.place(Locale.t("biome_" .. zone), Art.scenes[zone].top)
+	end
+end
+
 function AmbientController.start()
 	ZoneLight.start()
 	Dressing.start()
@@ -152,7 +168,7 @@ function AmbientController.start()
 			Dressing.update()
 			local position = Where.position()
 			if position then
-				ZoneLight.set(Where.zone(position))
+				enter(Where.zone(position))
 			end
 		end
 		if sinceSlow >= SLOW then

@@ -14,8 +14,11 @@ local Locale = require(ReplicatedStorage.Shared.Locale)
 local Client = script.Parent.Parent
 local Audio = require(Client.Controllers.AudioController)
 local AreaWalls = require(Client.Fx.AreaWalls)
+local Camera = require(Client.Fx.Camera)
+local Creatures = require(Client.Controllers.CreatureController) :: any
 local DropController = require(Client.Controllers.DropController)
 local Emit = require(Client.Fx.Emit)
+local Essence = require(Client.Fx.Essence)
 local Format = require(ReplicatedStorage.Shared.Format)
 local EventController = require(Client.Controllers.EventController)
 local Prompts = require(Client.Fx.Prompts)
@@ -33,7 +36,8 @@ type Wanted = { [any]: Prompts.Spec }
 
 local SCAN, TOUCH = 0.25, 0.1
 local REACH = 22 -- prompts are created a little before they become usable
-local PICK_HOLD = 0.15 -- seconds per rarity step
+local PICK_HOLD = 0.15 -- seconds per rarity step, up to Mythic
+local REVEAL = { Legendary = "reveal", Mythic = "reveal", Divine = "reveal_divine", Celestial = "reveal_divine", Forbidden = "reveal_forbidden", Secret = "reveal_secret" } :: { [string]: string }
 local TRAVEL_GAP, COLLECT_GAP, TAG_GAP = 3.2, 1.5, 0.4
 local PAD = Vector3.new(1, 6, 1) -- extra half size around pads
 local TAG_TOUCH = 6
@@ -97,11 +101,23 @@ local function travel(to: string)
 end
 
 local function pickUp(d: DropController.Drop)
+	Creatures.absorb(d.position)
 	local data = ask(nil, "PickUp", d.id)
 	if data then
 		local rarity = Economy.rarityOf(d.species)
 		Emit.play("stage", CFrame.new(d.position + Vector3.new(0, 1.5, 0)), { color = rarity.color, scale = 0.7 + 0.15 * rarity.order })
-		Audio.play(if rarity.order >= Rarities.byId.Rare.order then "discover" else "gather", { pitch = 0.95 + 0.05 * rarity.order })
+		local root = Where.root()
+		if root then
+			Emit.play("absorb", CFrame.new(root.Position), { color = rarity.color, follow = root })
+		end
+		Audio.play("absorb", { pitch = 0.95 + 0.03 * rarity.order })
+		if REVEAL[rarity.id] then
+			Audio.play(REVEAL[rarity.id])
+			Camera.shake(0.25 * rarity.order, 0.7)
+		elseif rarity.order >= Rarities.byId.Rare.order then
+			Audio.play("discover", { pitch = 0.95 + 0.05 * rarity.order })
+		end
+		Essence.speak(d.species)
 		UI.found(d.species, d.mutation)
 	end
 end
@@ -240,7 +256,7 @@ local function world(wanted: Wanted, from: Vector3)
 			local d = row.drop
 			if DropController.open(d) then
 				wanted[d.id] = {
-					parent = row.part, range = Balance.PICK_RANGE - 4, hold = PICK_HOLD * d.order, action = T("fx_pick"), object = T("species_" .. d.species),
+					parent = row.part, range = Balance.PICK_RANGE - 4, hold = PICK_HOLD * math.min(d.order, 6), action = T("fx_pick"), object = T("species_" .. d.species),
 					run = function()
 						pickUp(d)
 					end,

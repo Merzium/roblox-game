@@ -34,12 +34,12 @@ function Art.island(parent: Instance, scene: Scene, px: number)
 	Icons.new(land, scene.icon, px * 0.5, { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.fromScale(0.5, 0.62), ZIndex = 8 })
 end
 
-local DECOR_ICON = { decor_lantern = "lantern", decor_fountain = "fountain", decor_mushring = "mushring", decor_crystal = "crystal", decor_statue = "statue", decor_windmill = "windmill" }
+local DECOR_ICON = { decor_lantern = "lantern", decor_fountain = "fountain", decor_mushring = "mushring", decor_crystal = "crystal", decor_statue = "statue", decor_windmill = "windmill", decor_brazier = "flame", decor_obelisk = "crystal", decor_portal = "eclipse" }
 
 -- Preview of a cosmetic (Config/Cosmetics) in its own colour.
 function Art.cosmetic(parent: Instance, c: any, px: number)
 	if c.kind == "theme" then
-		Art.island(parent, { sky = c.color:Lerp(Theme.ink, 0.6), top = c.color, side = c.color:Lerp(rgb(70, 54, 90), 0.7), icon = "home" }, px)
+		Art.island(parent, { sky = c.palette.roof:Lerp(Theme.ink, 0.35), top = c.palette.leaf, side = c.palette.stone, icon = "home" }, px)
 		return
 	end
 	Kit.box(parent, { Name = "Sky", BackgroundColor3 = c.color:Lerp(Theme.ink, 0.72), Size = UDim2.fromScale(1, 1), radius = 8 })
@@ -52,6 +52,11 @@ function Art.cosmetic(parent: Instance, c: any, px: number)
 			Kit.box(g, { BackgroundColor3 = c.color, BackgroundTransparency = 0.75 - i * 0.12, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(-0.12 + i * 0.13, 0.66 - math.sin(i * 0.9) * 0.1), Size = UDim2.fromScale(d, d), radius = 40 })
 		end
 		Icons.new(g, "user", px * 0.46, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.78, 0.5), tint = Theme.bone })
+	elseif c.kind == "arrival" then -- a pillar of light over the pedestal
+		for i, w in { 0.62, 0.36, 0.14 } do
+			Kit.box(g, { BackgroundColor3 = c.color:Lerp(Theme.white, (i - 1) * 0.4), BackgroundTransparency = 0.7 - i * 0.18, AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.fromScale(0.5, 0.74), Size = UDim2.fromScale(w, 0.92), radius = 10 })
+		end
+		Icons.new(g, "pedestal", px * 0.5, { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.fromScale(0.5, 1) })
 	else
 		for i = 1, 9 do
 			local a = i / 9 * math.pi * 2

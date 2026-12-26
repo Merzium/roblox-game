@@ -7,9 +7,12 @@ local Shared = ReplicatedStorage.Shared
 local Economy = require(Shared.Logic.Economy)
 local Locale = require(Shared.Locale)
 local Mutations = require(Shared.Config.Mutations)
+local Origins = require(Shared.Config.Origins)
+local Species = require(Shared.Config.Species)
 
 local Client = script.Parent.Parent
 local Anim = require(Client.Fx.Anim)
+local Audio = require(Client.Controllers.AudioController)
 local Creatures = require(Client.Controllers.CreatureController) :: any
 local Emit = require(Client.Fx.Emit)
 local Kit = require(Client.UI.Kit)
@@ -122,6 +125,13 @@ local function added(node: Instance)
 	}
 	drops[d.id] = d
 	Creatures.addDrop(d.id, d.species, d.mutation, CFrame.new(d.position))
+	local from = Where.position()
+	if d.order >= LEGENDARY and from and (d.position - from).Magnitude < VIEW then -- the ground opens for the great ones
+		local origin = Species.byId[species].origin
+		Emit.play("evolveBurst", CFrame.new(d.position + Vector3.new(0, 1, 0)), { color = Economy.rarityOf(species).color, scale = 0.6 + 0.08 * d.order })
+		Emit.play("arrive_" .. origin, CFrame.new(d.position), { color = Origins.byId[origin].color, scale = 1.4 })
+		Audio.play("reveal", { at = d.position })
+	end
 end
 
 local function removed(node: Instance)

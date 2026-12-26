@@ -92,7 +92,10 @@ end
 local function run(p, to)
 	for _ = 1, 400 do
 		local d = to - p.Character.HumanoidRootPart.Position
-		if d.Magnitude < 1 then return end
+		if d.Magnitude < 1 then
+			if p == A then H.asClient(A, UI.close) end -- the straight line may cross a locked portal, which opens the map
+			return
+		end
 		go(p, p.Character.HumanoidRootPart.Position + d.Unit * math.min(d.Magnitude, 8))
 		H.step(0.5)
 	end
@@ -732,6 +735,29 @@ H.test("five minutes of walking around do not leak instances or connections", fu
 	assert(i1 - i0 <= 12, `instances grew from {i0} to {i1}`)
 	assert(c1 - c0 <= 6, `connections grew from {c0} to {c1}`)
 	clean()
+end)
+
+H.test("a theme repaints the sanctuary, land not yet bought included, and taking it off gives the colours back", function()
+	local island, d = ws.Islands:FindFirstChild("Island" .. A:GetAttribute("Island")), profileOf(A)
+	local function sample()
+		local out = {}
+		for _, x in island:GetDescendants() do if x:IsA("BasePart") and (x.Name == "Roof" or x.Name == "Leaves" or x.Name == "Leaf" or x.Name == "Lip") then table.insert(out, x.Color:ToHex()) end end
+		return out
+	end
+	local before = d.upgrades.land
+	d.upgrades.land = 0 touch(A, "upgrades")
+	local built, changed = sample(), 0
+	d.cosmetics.theme = "theme_infernal" touch(A, "cosmetics")
+	for i, hex in sample() do if hex ~= built[i] then changed += 1 end end
+	assert(#built > 20 and changed > #built * 0.9, changed .. " of " .. #built .. " repainted")
+	d.upgrades.land = 4 touch(A, "upgrades")
+	local greens = 0
+	for _, x in island.Lands:GetDescendants() do if x:IsA("BasePart") and x.Name == "Lip" and x.Color.G > x.Color.R then greens += 1 end end
+	H.eq(greens, 0, "a new piece of land came in the old colours")
+	d.cosmetics.theme = nil touch(A, "cosmetics")
+	d.upgrades.land = 0 touch(A, "upgrades")
+	for i, hex in sample() do H.eq(hex, built[i]) end
+	d.upgrades.land = before touch(A, "upgrades")
 end)
 
 H.finish()

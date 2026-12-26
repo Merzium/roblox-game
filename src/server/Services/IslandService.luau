@@ -9,6 +9,7 @@ local Cosmetics = require(Shared.Config.Cosmetics)
 local Economy = require(Shared.Logic.Economy)
 local World = require(Shared.Config.World)
 
+local PlotTheme = require(script.Parent.Parent.PlotTheme)
 local Replicator = require(script.Parent.Parent.Replicator)
 
 local IslandService = {}
@@ -25,6 +26,7 @@ type Island = {
 	owner: Player?,
 	pieces: { [string]: { Instance } }, -- by folder; kept out of the DataModel while locked
 	treeTier: number,
+	theme: string, -- cosmetic id it is painted with
 	decor: { [string]: string }, -- spot -> cosmetic id currently shown
 }
 
@@ -147,7 +149,22 @@ local function showTree(island: Island, level: number)
 		local tree = source:Clone() :: Model
 		tree.Name = "WorldTree"
 		tree:PivotTo(spot.CFrame)
+		PlotTheme(tree, island.theme)
 		tree.Parent = island.model
+	end
+end
+
+local function showTheme(island: Island, theme: string)
+	if island.theme ~= theme then
+		island.theme = theme
+		PlotTheme(island.model, theme)
+		for _, pieces in island.pieces do -- the ones still locked too
+			for _, piece in pieces do
+				if not piece.Parent then
+					PlotTheme(piece, theme)
+				end
+			end
+		end
 	end
 end
 
@@ -190,7 +207,7 @@ end
 local function reset(island: Island)
 	island.owner = nil
 	local model = island.model
-	for name, value in { OwnerId = 0, OwnerName = "", ShieldUntil = 0, Kudos = 0, TreeLevel = 0, Land = 0, Rebirths = 0, Theme = "", Aura = "", Income = 0 } :: { [string]: any } do
+	for name, value in { OwnerId = 0, OwnerName = "", ShieldUntil = 0, Kudos = 0, TreeLevel = 0, Land = 0, Rebirths = 0, Theme = "", Aura = "", Arrival = "", Income = 0 } :: { [string]: any } do
 		model:SetAttribute(name, value)
 	end
 	for i = 1, Economy.SLOTS do
@@ -203,6 +220,7 @@ local function reset(island: Island)
 	end
 	showPieces(island, 0, 0, 0, 0)
 	showTree(island, 0)
+	showTheme(island, "")
 	showDecor(island, {})
 	IslandService.setSign(island.model, "")
 end
@@ -230,8 +248,10 @@ function IslandService.refresh(player: Player, profile: any)
 	model:SetAttribute("ShieldUntil", profile.shield["until"])
 	model:SetAttribute("Theme", cosmetics.theme or "")
 	model:SetAttribute("Aura", cosmetics.aura or "")
+	model:SetAttribute("Arrival", cosmetics.arrival or "")
 	showPieces(island, profile.upgrades.land, profile.upgrades.fence, profile.upgrades.alarm, profile.stats.rebirths)
 	showTree(island, profile.upgrades.tree)
+	showTheme(island, cosmetics.theme or "")
 	showDecor(island, cosmetics.decor or {})
 end
 
@@ -308,7 +328,7 @@ function IslandService.init()
 		local model = if template then template:Clone() else Instance.new("Model")
 		model.Name = "Island" .. i
 		model:PivotTo(World.islandCFrame(i))
-		local island: Island = { index = i, model = model, pieces = {}, treeTier = 0, decor = {} }
+		local island: Island = { index = i, model = model, pieces = {}, treeTier = 0, theme = "", decor = {} }
 		for _, name in { "Nests", table.unpack(GROWS) } do
 			local source, pieces = model:FindFirstChild(name), {}
 			for n = 1, if source then #source:GetChildren() else 0 do

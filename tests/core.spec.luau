@@ -636,6 +636,21 @@ H.test("receipts: a failed save is not acknowledged and the retry does not doubl
 	for i = 1, 150 do buy(222, "f" .. i) end
 	H.eq(#d.purchases, 100) H.eq(d.purchases[100], "f150")
 end)
+H.test("gem packs give exactly what they say, once; the bundle opens its three passes", function()
+	local p, d, buy = receipts()
+	local C = H.require(Shared.Config.Products)
+	C.productByKey.gems1.robloxId, C.passByKey.looks.robloxId = 444, 555
+	local before = d.gems
+	buy(444, "g1") buy(444, "g1")
+	H.eq(d.gems, before + 150) H.eq(saved(1).data.gems, before + 150)
+	H.removePlayer(p) H.step(2)
+	H.ownedPasses[1] = { [555] = true }
+	local q, d2 = join(1)
+	H.step(1)
+	for _, key in { "themes", "effects", "decor" } do H.eq(d2.passes[key], true) end
+	H.eq(d2.passes.vip, nil)
+	H.ownedPasses = {}
+end)
 H.test("passes come from Roblox, not from the prompt", function()
 	local p, d = receipts()
 	local prompt = H.signal(H.game:GetService("MarketplaceService"), "PromptGamePassPurchaseFinished")

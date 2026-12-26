@@ -16,7 +16,7 @@ local Audio = { zone = "", track = "" }
 local MUSIC_LEVEL, FADE = 0.5, 1.6
 local DUCK, DUCK_IN, DUCK_OUT = 0.4, 0.15, 0.8
 local UI_SOUNDS = { click = true, open = true, close = true, error = true }
-local STINGERS = { evolve = 3, discover = 1.8, mutation = 1.8, unlock = 2.2, quest = 1.4, event = 2, recovered = 1.2, alarm = 1.3 } -- seconds of ducking
+local STINGERS = { evolve = 3, discover = 1.8, mutation = 1.8, unlock = 2.2, quest = 1.4, event = 2, recovered = 1.2, alarm = 1.3, reveal = 2.4, reveal_divine = 3, reveal_forbidden = 3, reveal_secret = 5 } -- seconds of ducking
 local TRACK_OF = { secret = "frost" } -- zones without a track of their own
 local REPEAT_GAP, POOL = 0.045, 24
 

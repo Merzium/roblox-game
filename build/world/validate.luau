@@ -6,7 +6,7 @@ local World = require("./worldconfig")
 
 local BUDGET = { map = 14000, island = 1120, biome = 3000 }
 local PANELS = { "map", "rebirth", "cosmetics", "boards", "trade", "upgrades", "quests" }
-local DECOR = { "decor_lantern", "decor_fountain", "decor_mushring", "decor_crystal", "decor_statue", "decor_windmill" }
+local DECOR = { "decor_lantern", "decor_fountain", "decor_mushring", "decor_crystal", "decor_statue", "decor_windmill", "decor_brazier", "decor_obelisk", "decor_portal" }
 local CLIMB, DROP, BODY, CELL = 2.1, 14, 5, 2 -- walking only: a step up, a survivable drop, headroom, grid
 
 local function yLine(p, x, z) -- the span [low, high] of a solid part on the vertical line at x, z

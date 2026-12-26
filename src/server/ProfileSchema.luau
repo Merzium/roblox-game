@@ -32,7 +32,7 @@ export type Profile = {
 	stats: { [string]: number },
 	quests: { tutorial: number, tutorialBase: number, daily: { day: number, list: { QuestRow } }, weekly: { week: number, list: { QuestRow } } },
 	achievements: { [string]: number },
-	cosmetics: { owned: { [string]: boolean }, trail: string?, aura: string?, theme: string?, decor: { [string]: string } },
+	cosmetics: { owned: { [string]: boolean }, trail: string?, aura: string?, theme: string?, arrival: string?, decor: { [string]: string } },
 	settings: { [string]: string },
 	shield: { [string]: number }, -- until, ready
 	passes: { [string]: boolean }, -- runtime only, read from Roblox on join
@@ -126,6 +126,7 @@ local function cosmetics(raw: any): any
 		trail = worn(raw.trail, "trail"),
 		aura = worn(raw.aura, "aura"),
 		theme = worn(raw.theme, "theme"),
+		arrival = worn(raw.arrival, "arrival"),
 		decor = decor,
 	}
 end

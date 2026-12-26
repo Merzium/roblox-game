@@ -1,5 +1,5 @@
 --!strict
--- Trails, auras, island themes and decor. Looks only. Pick on the left, preview and wear on the right.
+-- Trails, auras, arrivals, island themes and decor. Looks only. Pick on the left, preview and wear on the right.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage.Shared
 local UI = script.Parent.Parent

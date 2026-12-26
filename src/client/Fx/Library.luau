@@ -87,10 +87,94 @@ local Library: { [string]: { any } } = {
 	recovered = { gather(6, 0, 0.12), flash(10, 0.12), ring(16, 0.14, 0.5, -2.4), ring(10, 0.26, 0.4, -2.4), streaks(14, 55, 0.9, 0.14, 40), motes(24, 28, 1, 0.15, 1.4, -8) },
 	shieldUp = { ring(48, 0, 0.8, 0.6), motes(22, 34, 1.3, 0.05, 1.6, 4) },
 
+	-- a found entity turned into light that runs into the player
+	absorb = {
+		{ tex = "star", n = 34, life = { 0.35, 0.7 }, shell = 8, inward = true, speed = { 12, 18 }, size = { 0, 0, 0.3, 1, 1, 0.2 }, alpha = { 0, 1, 0.25, 0, 1, 0 }, color = { "main", "hot" }, light = 0.9, bright = 3, z = 1 },
+		{ tex = "ring", n = 1, life = { 0.6 }, y = -2.4, size = { 0, 14, 1, 1 }, alpha = { 0, 1, 0.3, 0.3, 1, 0 }, color = { "main", "hot" }, bright = 3, orient = RING },
+		flash(6, 0.66), ring(9, 0.68, 0.35), motes(12, 16, 0.8, 0.68, 0.9, 5),
+	},
+	-- taking shape on a pedestal, by origin
+	arrive_infernal = {
+		{ tex = "flame", n = 14, life = { 0.45, 0.8 }, speed = { 12, 24 }, spread = 24, drag = 3, size = { 0, 1.6, 0.4, 4.4, 1, 0.6 }, alpha = { 0, 0.1, 0.5, 0.35, 1, 1 }, color = { "hot", "main", "dark" }, bright = 4, rot = { -14, 14 } },
+		{ tex = "star", n = 22, at = 0.08, life = { 0.8, 1.6 }, speed = { 6, 16 }, spread = 70, drag = 2, lift = 7, size = { 0, 0.7, 1, 0 }, color = { "hot", "main" }, light = 1, bright = 4 },
+	},
+	arrive_celestial = {
+		{ tex = "glow", n = 5, life = { 0.5, 0.9 }, y = 9, speed = { 14, 20 }, spread = 8, lift = -60, size = { 0, 2.6, 1, 0.4 }, squash = { 0, 3, 1, 3 }, alpha = { 0, 0.4, 1, 1 }, color = { "white", "main" }, light = 1, bright = 3, orient = STREAK, rot = { -90, -90 } },
+		ring(15, 0.1, 0.7, 6), ring(12, 0.25, 0.7, 3), motes(22, 12, 0.9, 0.2, 1.8, -3),
+	},
+	arrive_void = {
+		{ tex = "smoke", n = 9, life = { 0.5, 0.8 }, shell = 6, inward = true, speed = { 7, 9 }, size = { 0, 3.4, 1, 0.6 }, alpha = { 0, 1, 0.3, 0.2, 1, 0.5 }, color = { "dark", "black" } },
+		{ tex = "star", n = 18, life = { 0.4, 0.6 }, shell = 7, inward = true, speed = { 11, 14 }, size = { 0, 0, 0.4, 0.8, 1, 0.1 }, color = { "main", "white" }, light = 1, bright = 3 },
+		ring(14, 0.5, 0.5, 2),
+	},
+	arrive_ancient = {
+		{ tex = "burst", n = 10, life = { 0.6, 1 }, speed = { 12, 22 }, spread = 60, drag = 2, lift = -45, size = { 0, 1.2, 1, 0.5 }, color = { "dark", "dark" }, bright = 1, spin = { -260, 260 } },
+		ring(14, 0.05, 0.6, 0.2), puffs(5, 16, 3, 0.05), motes(16, 14, 0.8, 0.1, 1.5, 4),
+	},
+	arrive_machine = {
+		{ tex = "glow", n = 18, life = { 0.3, 0.6 }, speed = { 20, 38 }, spread = 80, drag = 2, lift = -70, size = { 0, 0.5, 1, 0 }, squash = { 0, 2.6, 1, 1 }, color = { "white", "main" }, light = 1, bright = 5, orient = STREAK, rot = { -90, -90 } },
+		{ tex = "smoke", n = 6, at = 0.05, life = { 0.6, 1 }, speed = { 10, 16 }, spread = 85, drag = 4, lift = 6, size = { 0, 1.4, 1, 4 }, alpha = { 0, 0.4, 1, 1 }, color = { "white" }, lit = 1 },
+		ring(12, 0.12, 0.35, 1), ring(12, 0.26, 0.35, 3.5),
+	},
+	arrive_nightmare = {
+		{ tex = "smoke", n = 10, life = { 0.8, 1.3 }, speed = { 5, 10 }, spread = 85, drag = 3, size = { 0, 2, 1, 6 }, alpha = { 0, 0.25, 1, 1 }, color = { "dark", "black" }, spin = { -40, 40 } },
+		{ tex = "burst", n = 8, at = 0.1, life = { 0.5, 0.9 }, speed = { 8, 16 }, spread = 180, drag = 4, size = { 0, 0.4, 0.3, 1.6, 1, 0 }, color = { "hot", "main" }, bright = 3, spin = { -120, 120 } },
+	},
+
+	-- arrivals bought or earned (Config/Cosmetics, kind "arrival")
+	arrival_bloom = {
+		{ tex = "burst", n = 26, life = { 0.9, 1.6 }, speed = { 10, 20 }, spread = 70, drag = 3, lift = -5, size = { 0, 0.3, 0.2, 1.3, 1, 0.5 }, squash = { 0, -1, 0.5, 1, 1, -1 }, color = { "hot", "main" }, bright = 2, spin = { -200, 200 } },
+		ring(14, 0.05, 0.7, 0.3), motes(18, 10, 0.8, 0.2, 1.8, 3),
+	},
+	arrival_comet = {
+		{ tex = "glow", n = 8, life = { 0.24, 0.34 }, y = 26, speed = { 80, 95 }, spread = 4, lift = -120, size = { 0, 3, 1, 1.2 }, squash = { 0, 3, 1, 3 }, color = { "white", "main" }, light = 1, bright = 5, orient = STREAK, rot = { -90, -90 } },
+		flash(9, 0.3), ring(18, 0.32, 0.5, 0.3), motes(26, 24, 0.9, 0.32, 1.2, -20),
+	},
+	arrival_storm = {
+		{ tex = "star", n = 5, life = { 0.12, 0.3 }, size = { 0, 14, 0.4, 10, 1, 0 }, color = { "white", "main" }, light = 1, bright = 6, spin = { -300, 300 } },
+		{ tex = "glow", n = 26, life = { 0.25, 0.5 }, speed = { 30, 60 }, spread = 85, drag = 5, size = { 0, 0.7, 1, 0 }, squash = { 0, 3, 1, 2 }, color = { "white", "main" }, light = 1, bright = 6, orient = STREAK, rot = { -90, -90 } },
+		ring(20, 0.05, 0.35, 0.3), puffs(6, 14, 4, 0.1),
+	},
+	arrival_rift = {
+		{ tex = "ring", n = 3, life = { 0.5, 0.7 }, y = 3, size = { 0, 12, 1, 0.5 }, alpha = { 0, 1, 0.3, 0.1, 1, 0.2 }, color = { "main", "white" }, light = 1, bright = 4, spin = { -220, 220 } },
+		{ tex = "smoke", n = 10, life = { 0.5, 0.8 }, shell = 7, inward = true, speed = { 8, 10 }, size = { 0, 3, 1, 0.6 }, alpha = { 0, 1, 0.3, 0.2, 1, 0.5 }, color = { "dark", "black" } },
+		flash(8, 0.62), ring(16, 0.64, 0.45, 2.5), motes(20, 18, 0.9, 0.64, 1, 0),
+	},
+	arrival_crown = {
+		{ tex = "star", n = 30, life = { 0.8, 1.5 }, speed = { 12, 26 }, spread = 50, drag = 2, lift = -14, size = { 0, 1.2, 1, 0 }, color = { GOLD, "white" }, light = 1, bright = 4, spin = { -200, 200 } },
+		ring(10, 0.05, 0.8, 7), ring(15, 0.2, 0.8, 5), ring(20, 0.35, 0.8, 0.3),
+	},
+
 	-- held (rate) effects: parent is a part or an attachment
 	portal = {
 		{ tex = "star", rate = 10, life = { 0.9, 1.5 }, speed = { 1, 2.5 }, spread = 60, size = { 0, 0, 0.3, 0.8, 1, 0 }, color = { "hot", "main" }, light = 1, bright = 2 },
 		{ tex = "glow", rate = 3, life = { 1.2 }, speed = { 0.2 }, size = { 0, 3, 0.5, 5, 1, 3 }, alpha = { 0, 1, 0.5, 0.75, 1, 1 }, color = { "main" }, light = 1, z = -0.5, extra = true },
+	},
+	-- what rises from a standing entity, by origin (Fx/Essence.luau); crown = Divine and better
+	origin_infernal = {
+		{ tex = "star", rate = 5, life = { 0.8, 1.5 }, speed = { 1, 3 }, spread = 60, lift = 3, size = { 0, 0.5, 1, 0 }, color = { "hot", "main" }, light = 1, bright = 4 },
+		{ tex = "flame", rate = 2, life = { 0.5, 0.8 }, speed = { 1, 2.5 }, spread = 40, size = { 0, 0.6, 0.4, 1.3, 1, 0 }, alpha = { 0, 0.3, 1, 1 }, color = { "hot", "main", "dark" }, bright = 3, rot = { -12, 12 }, extra = true },
+	},
+	origin_celestial = {
+		{ tex = "star", rate = 3.5, life = { 1.4, 2.2 }, speed = { 0.4, 1.4 }, spread = 180, lift = -0.7, size = { 0, 0, 0.3, 0.7, 1, 0 }, color = { "white", "main" }, light = 1, bright = 3, spin = { -40, 40 } },
+	},
+	origin_void = {
+		{ tex = "smoke", rate = 3, life = { 0.9, 1.5 }, speed = { 0.5, 1.5 }, spread = 180, lift = 0.8, size = { 0, 0.8, 1, 2.2 }, alpha = { 0, 1, 0.3, 0.5, 1, 1 }, color = { "dark", "black" } },
+		{ tex = "star", rate = 2.5, life = { 0.5, 1 }, speed = { 0.5, 2 }, spread = 180, size = { 0, 0, 0.5, 0.6, 1, 0 }, color = { "main", "white" }, light = 1, bright = 3, extra = true },
+	},
+	origin_ancient = {
+		{ tex = "glow", rate = 3, life = { 1.3, 2.1 }, speed = { 0.6, 1.6 }, spread = 100, lift = 0.9, size = { 0, 0, 0.3, 0.45, 1, 0 }, color = { "hot", "main" }, light = 1, bright = 3 },
+	},
+	origin_machine = {
+		{ tex = "star", rate = 4, life = { 0.3, 0.6 }, speed = { 4, 9 }, spread = 180, lift = -24, size = { 0, 0.45, 1, 0 }, color = { "white", "main" }, light = 1, bright = 4 },
+		{ tex = "smoke", rate = 1.2, life = { 0.8, 1.2 }, speed = { 1.5, 3 }, spread = 25, lift = 2, size = { 0, 0.5, 1, 1.8 }, alpha = { 0, 0.6, 1, 1 }, color = { "white" }, lit = 1, extra = true },
+	},
+	origin_nightmare = {
+		{ tex = "smoke", rate = 3, life = { 1, 1.6 }, speed = { 0.6, 1.6 }, spread = 90, lift = -1, size = { 0, 0.8, 1, 2.4 }, alpha = { 0, 1, 0.3, 0.55, 1, 1 }, color = { "main", "black" } },
+	},
+	crown = {
+		{ tex = "ring", rate = 0.7, life = { 1.6 }, size = { 0, 2, 1, 8 }, alpha = { 0, 1, 0.3, 0.35, 1, 1 }, color = { "white", "main" }, light = 1, bright = 3, orient = RING },
+		{ tex = "star", rate = 3, life = { 1, 1.8 }, speed = { 1, 2.6 }, spread = 180, size = { 0, 0, 0.3, 0.9, 1, 0 }, color = { "hot", "main" }, light = 1, bright = 4, extra = true },
 	},
 	waterfall = {
 		{ tex = "smoke", rate = 7, life = { 1, 1.7 }, speed = { 2, 5 }, spread = 50, drag = 1, lift = 1, size = { 0, 2, 1, 6 }, alpha = { 0, 0.75, 0.5, 0.8, 1, 1 }, color = { "hot", "white" }, lit = 0.6, spin = { -20, 20 } },

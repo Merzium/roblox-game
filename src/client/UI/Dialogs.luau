@@ -9,6 +9,8 @@ local Locale = require(Shared.Locale)
 local Parts = require(script.Parent.Parts)
 local Portrait = require(script.Parent.Portrait)
 local Rarities = require(Shared.Config.Rarities)
+local Reveal = require(script.Parent.Reveal)
+local Screen = require(script.Parent.Screen)
 local Species = require(Shared.Config.Species)
 local Theme = require(script.Parent.Theme)
 local T = Locale.t
@@ -62,26 +64,32 @@ function Dialogs.confirm(o: { [string]: any })
 	end })
 end
 
--- What was just picked up: pops over the game, never blocks it, leaves by itself.
+-- What was just picked up: pops over the game, never blocks it, leaves by itself. Legendary and better: UI/Reveal.luau.
 local foundCard: Frame? = nil
 function Dialogs.found(id: string, mutation: string)
 	if foundCard then
 		foundCard:Destroy()
 	end
+	Reveal.close()
+	if Rarities.byId[Species.byId[id].rarity].order >= Reveal.FROM then
+		Reveal.show(root, id, mutation)
+		return
+	end
 	local species = Species.byId[id]
 	local rarity = Rarities.byId[species.rarity]
 	local o = { species = id, mutation = mutation, level = 1, echo = false }
-	local card = Kit.group(root, { Name = "FoundCard", ZIndex = 9, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.42), Size = UDim2.fromOffset(340, 244) })
+	local card = Kit.group(root, { Name = "FoundCard", ZIndex = 9, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, if Screen.compact then 0.575 else 0.45), Size = UDim2.fromOffset(340, 244) })
 	foundCard = card
 	local pop = Kit.new("UIScale", { Scale = 0.3 }, card)
-	local disc = Kit.box(card, { BackgroundColor3 = rarity.color, AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromScale(0.5, 0), Size = UDim2.fromOffset(140, 140), radius = 70, line = 5 })
-	Kit.box(disc, { BackgroundColor3 = Theme.white, BackgroundTransparency = 0.55, Position = UDim2.fromOffset(12, 12), Size = UDim2.new(1, -24, 1, -24), radius = 58 })
+	local disc = Kit.box(card, { BackgroundColor3 = Theme.white, AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromScale(0.5, 0), Size = UDim2.fromOffset(140, 140), radius = 70, line = 5 })
+	Kit.new("UIGradient", { Rotation = 90, Color = ColorSequence.new(rarity.deep, rarity.color:Lerp(Theme.white, 0.3)) }, disc)
+	Kit.stroke(Kit.box(disc, { BackgroundTransparency = 1, Position = UDim2.fromOffset(5, 5), Size = UDim2.new(1, -10, 1, -10), radius = 65 }), 3, rarity.color:Lerp(Theme.white, 0.35))
 	Portrait.set(Portrait.new(disc, { Size = UDim2.fromScale(1, 1), ZIndex = 2 }), id, 1, mutation)
 	if not Known(id) then
-		local tag = Kit.box(card, { Name = "New", BackgroundColor3 = Theme.ramp.red.face, ZIndex = 3, Rotation = -8, Position = UDim2.fromOffset(38, 6), Size = UDim2.fromOffset(96, 30), radius = 10, line = 3 })
+		local tag = Kit.box(card, { Name = "New", BackgroundColor3 = Theme.ramp.red.face, ZIndex = 3, Rotation = -8, Position = UDim2.fromOffset(38, 6), Size = UDim2.fromOffset(96, 30), radius = 7, line = 3 })
 		Kit.text(tag, T("ui_new"), 20, { outlined = true, center = true, AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 6, 0.5, 0), Size = UDim2.new(1, -12, 0, 20) })
 	end
-	Kit.text(card, Parts.name(o), 34, { Name = "Name", outlined = true, center = true, Position = UDim2.fromOffset(0, 144), Size = UDim2.new(1, 0, 0, 34) })
+	Kit.text(card, Parts.name(o), 34, { Name = "Name", title = true, outlined = true, center = true, Position = UDim2.fromOffset(0, 144), Size = UDim2.new(1, 0, 0, 34) })
 	Kit.text(card, T("rarity_" .. species.rarity), 26, { Name = "Rarity", outlined = true, center = true, TextColor3 = rarity.color, Position = UDim2.fromOffset(0, 180), Size = UDim2.new(1, 0, 0, 26) })
 	Kit.text(card, Parts.rate(Economy.objectIncome(o)), 28, { Name = "Rate", outlined = true, center = true, TextColor3 = Theme.money, Position = UDim2.fromOffset(0, 210), Size = UDim2.new(1, 0, 0, 28) })
 	Kit.tween(pop, 0.3, { Scale = 1 }, Enum.EasingStyle.Back)

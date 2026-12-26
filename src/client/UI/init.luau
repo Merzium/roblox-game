@@ -2,7 +2,7 @@
 -- The whole interface. Main.client calls UI.start(); other controllers use:
 --   UI.open(panel, args?)   nest {slot} (one pedestal), bag, codex, quests, shop, cosmetics, robux, upgrades,
 --                           map, players, boards, trade, rebirth, settings
---   UI.close()  UI.isOpen()  UI.toast(kind, text)  UI.found(species, mutation)  UI.clicked (signal: a button was pressed)
+--   UI.close()  UI.isOpen()  UI.toast(kind, text)  UI.found(species, mutation)  UI.place(name, color, above?)  UI.clicked (signal: a button was pressed)
 local GuiService = game:GetService("GuiService")
 local LocalizationService = game:GetService("LocalizationService")
 local Players = game:GetService("Players")
@@ -19,6 +19,7 @@ local Nav = require(script.Nav)
 local Remote = require(script.Parent.Remote)
 local Screen = require(script.Screen)
 local Store = require(script.Parent.Store)
+local Title = require(script.Title)
 local Toasts = require(script.Toasts)
 local Window = require(script.Window)
 
@@ -112,6 +113,25 @@ end
 
 function UI.found(species: string, mutation: string)
 	Dialogs.found(species, mutation)
+end
+
+-- The name of a place: just crossed into, or (above = a line over it) just opened, which also leaves any panel
+-- and comes back to the map if it was opened from there, where the button now travels.
+function UI.place(name: string, color: Color3, above: string?)
+	local map = if above and open and open.id == "map" then open.tab else nil
+	if above then
+		UI.close()
+	end
+	if not UI.isOpen() then
+		Title(root, name, color, above)
+	end
+	if map then
+		task.delay(3.3, function()
+			if not UI.isOpen() then
+				UI.open("map", { tab = map })
+			end
+		end)
+	end
 end
 
 -- "auto" follows the Roblox language of the account.

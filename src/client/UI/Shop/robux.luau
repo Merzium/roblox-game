@@ -15,7 +15,7 @@ local Theme = require(UI.Theme)
 local T = Locale.t
 
 local ROBUX = "\u{E002}" -- Robux glyph of the Roblox fonts
-local ICON = { vip = "crown", den = "den", themes = "home", effects = "star", decor = "statue", fireworks = "firework" }
+local ICON = { vip = "crown", den = "den", themes = "home", effects = "star", decor = "statue", fireworks = "firework", looks = "bag", gems1 = "gem", gems2 = "gem", gems3 = "gem" }
 local prices: { [string]: number } = {} -- what Roblox charges this player (regional prices)
 
 local function askPrice(key: string, id: number, kind: Enum.InfoType, done: (number) -> ())
@@ -36,7 +36,7 @@ return function(ctx: any)
 	Kit.text(ctx.body, T("ui_robux_note"), 17, { Name = "Note", wrap = true, TextYAlignment = Enum.TextYAlignment.Center, TextColor3 = Theme.soft, Position = UDim2.fromOffset(6, 4), Size = UDim2.new(1, -12, 0, 38) })
 	local holder = Kit.group(ctx.body, { Position = UDim2.fromOffset(0, 46), Size = UDim2.new(1, 0, 1, -46) })
 	local scroll = Kit.scroll(holder, {})
-	Kit.grid(scroll, 2, 112, 10)
+	Kit.grid(scroll, 2, if ctx.compact then 142 else 112, 10)
 	local owned = {}
 	local function card(p: any, order: number, pass: boolean)
 		local prefix = if pass then "pass" else "product"

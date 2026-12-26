@@ -62,6 +62,22 @@ scene("hud_found", function()
 	F.client(function() F.UI.found("BellPenitent", "golden") end)
 	H.step(0.6)
 end)
+local GREAT = {}
+for _, s in H.require(H.game.ReplicatedStorage.Shared.Config.Species).list do GREAT[s.rarity] = GREAT[s.rarity] or s.id end
+for _, r in { "Legendary", "Mythic", "Divine", "Celestial", "Forbidden", "Secret" } do
+	scene("reveal_" .. string.lower(r), function()
+		F.client(function() F.UI.found(GREAT[r], "none") end)
+		H.step(2.4, 1 / 30)
+	end)
+end
+scene("reveal_early", function()
+	F.client(function() F.UI.found(GREAT.Secret, "none") end)
+	H.step(1.2, 1 / 30)
+end)
+scene("place", function()
+	F.client(function() F.UI.place("Abismo de Ceniza", R.Color3.fromRGB(150, 90, 90), "Zona abierta") end)
+	H.step(1, 1 / 30)
+end)
 scene("hud_home", function()
 	H.moveTo(F.player, workspace.Islands.Island1:GetPivot().Position)
 	F.player:SetAttribute("Carrying", "Thornmaw|1|golden")

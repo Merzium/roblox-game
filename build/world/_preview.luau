@@ -15,13 +15,13 @@ end
 local islands = roblox.Instance.new("Folder")
 islands.Name = "Islands"
 islands.Parent = map
-local decorIds = { "decor_lantern", "decor_fountain", "decor_mushring", "decor_crystal", "decor_statue", "decor_windmill" }
+local decorIds = { "decor_lantern", "decor_fountain", "decor_mushring", "decor_crystal", "decor_statue", "decor_windmill", "decor_brazier", "decor_obelisk", "decor_portal" }
 for i = 1, 8 do
 	local a = (i - 0.5) / 8 * math.pi * 2
 	local pos = Vector3.new(math.sin(a) * 330, 0, math.cos(a) * 330)
 	local isl = put(assets.IslandTemplate, CFrame.lookAt(pos, Vector3.new(0, 0, 0)), islands, if i ~= 5 then { "Shield" } else nil)
 	put(assets["WorldTree" .. (i - 1) % 5 + 1], isl.TreeSpot.CFrame, isl)
-	if i % 2 == 1 then for k, id in decorIds do put(assets.Decor[id], isl.Decor["Decor" .. k].CFrame, isl) end end
+	if i % 2 == 1 then for k = 1, 6 do local id = decorIds[(k + i - 2) % #decorIds + 1] put(assets.Decor[id], isl.Decor["Decor" .. k].CFrame, isl) end end
 	isl.Name = "Island" .. i
 end
 fs.writeFile("out/world/all.rbxm", roblox.serializeModel({ map }))

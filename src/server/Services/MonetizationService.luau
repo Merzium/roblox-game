@@ -34,6 +34,9 @@ local function grant(player: Player, profile: Profile, product: any, receipt: an
 	while #profile.purchases > ProfileSchema.PURCHASE_LOG do
 		table.remove(profile.purchases, 1)
 	end
+	if product.gems then
+		Profiles.earn(player, product.gems, "product_" .. product.key, "gems")
+	end
 	if product.fireworks then
 		Replicator.fxAll("Fireworks", { from = player.DisplayName })
 	end
@@ -72,6 +75,9 @@ local function givePass(player: Player, key: string)
 	local profile = Profiles.get(player)
 	if profile and not profile.passes[key] then
 		profile.passes[key] = true
+		for _, inside in (Products.passByKey[key] :: any).includes or {} do
+			profile.passes[inside] = true
+		end
 		Replicator.touch(player, "passes")
 	end
 end

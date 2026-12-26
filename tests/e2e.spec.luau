@@ -242,7 +242,7 @@ H.test("the desert opens, its objects and rune work, and the forest rune too", f
 	K.readAll(A)
 	K.press(A, "Area_desert")
 	H.eq(pr(A).biomes.desert, true)
-	H.step(1)
+	H.step(4) -- the name of the new land takes the screen, then the map comes back
 	K.press(A, "Area_desert")
 	K.shut(A)
 	near(K.at(A) * V3.new(1, 0, 1), V3.new(1100, 0, 0), 330, "desert")

@@ -217,13 +217,16 @@ end)
 H.test("nothing for sale touches income, odds or stealing", function()
 	boot()
 	local C = H.require(Shared.Config.Products)
-	local allowed = { key = true, robloxId = true, robux = true, fireworks = true }
+	local allowed = { key = true, robloxId = true, robux = true, fireworks = true, gems = true, includes = true }
 	for _, list in { C.passes, C.products } do for _, x in list do for k in x do assert(allowed[k], x.key .. "." .. k) end end end
 	local p, d = join(1)
 	local Creatures = H.require(Server.Services.CreatureService)
 	local before = Creatures.income(p, d)
 	for _, pass in C.passes do d.passes[pass.key] = true end
 	H.eq(Creatures.income(p, d), before)
+	d.gems, d.coins = 1e6, 0 -- gems can be bought, so they must buy looks and nothing else
+	for _, u in H.require(Shared.Config.Upgrades).list do H.call(p, "BuyUpgrade", u.id) end
+	H.eq(d.gems, 1e6) H.eq(Creatures.income(p, d), before)
 end)
 H.test("two thieves taking turns leave time to raise the shield", function()
 	boot()

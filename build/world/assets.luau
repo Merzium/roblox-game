@@ -130,6 +130,32 @@ local decor = {
 		B.light(g, g.Color, 12, 1)
 	end,
 	decor_crystal = function(m) N.crystals(m, 0, 0, 0, B.rng(31), { h = 11, n = 6, colors = C.violet, glow = C.purple }) end,
+	decor_brazier = function(m)
+		N.oct(m, "Foot", at(0, 0.6, 0), 5.4, 1.2, C.stoneD, { pat = "U" })
+		for k = 0, 2 do part(m, "Leg", 0.8, 5, 0.8, at(0, 3.2, 0, k * 120) * CFrame.new(0, 0, -1.5) * CFrame.Angles(math.rad(-15), 0, 0), C.ink, DECO) end
+		N.oct(m, "Bowl", at(0, 6, 0), 5, 1.4, C.ink, { pat = "W" })
+		N.oct(m, "BowlRim", at(0, 6.9, 0), 5.8, 0.5, C.goldD, DECO)
+		for k = 0, 4 do part(m, "Fire", 1.3, 3 + k % 2 * 1.4, 1.3, at(0, 7.8, 0, k * 72) * CFrame.new(0, k % 2 * 0.6, -0.9) * CFrame.Angles(math.rad(15), 0, 0), if k % 2 == 0 then rgb(255, 120, 50) else C.gold, { neon = true, deco = true }) end
+		B.light(part(m, "FireCore", 1.4, 4.6, 1.4, at(0, 9, 0, 45), C.warm, { neon = true, deco = true }), rgb(255, 150, 80), 18, 1.4)
+	end,
+	decor_obelisk = function(m)
+		N.oct(m, "Foot", at(0, 0.6, 0), 6.6, 1.2, C.stoneD, { pat = "U" })
+		part(m, "Plinth", 4, 1.4, 4, at(0, 1.8, 0), C.stone, { pat = "S" })
+		for k = 0, 2 do part(m, "Shaft", 3 - k * 0.5, 4.2, 3 - k * 0.5, at(0, 4.4 + k * 4, 0), if k % 2 == 0 then C.slate else C.stoneD, { pat = "U" }) end
+		N.pyramid(m, "Tip", at(0, 14.4, 0), 2.2, 2.8, C.gold, DECO)
+		for k = 0, 3 do for j = 0, 2 do part(m, "Rune", 0.5 + (k + j) % 2 * 0.6, 1.5, 0.3, at(0, 4.6 + j * 4, 0, k * 90) * CFrame.new(0, 0, -1.5 + j * 0.25), C.cyan, { neon = true, deco = true }) end end
+		M.halo(m, at(0, 10.4, 0), 3.2, 10, C.cyan, { w = 0.35, d = 0.5, gaps = { [2] = true, [7] = true }, speed = 0.5 })
+	end,
+	decor_portal = function(m)
+		part(m, "Step", 9, 0.8, 4.6, at(0, 0.4, 0), C.stoneD, { pat = "U" })
+		part(m, "Step", 7, 0.8, 3.2, at(0, 1.2, 0), C.stone, { pat = "S" })
+		M.ring(m, "Frame", at(0, 6.2, 0), 4.4, 12, C.slate, { w = 1.5, d = 1.6 })
+		M.ring(m, "FrameEdge", at(0, 6.2, 0), 3.7, 12, C.purple, { w = 0.35, d = 1.9 })
+		N.oct(m, "Rift", at(0, 6.2, 0) * CFrame.Angles(math.rad(90), 0, 0), 6.8, 0.5, C.ink, DECO)
+		N.oct(m, "RiftGlow", at(0, 6.2, 0) * CFrame.Angles(math.rad(90), 0, 0), 4.2, 0.8, C.purple, { neon = true, deco = true })
+		N.oct(m, "RiftHeart", at(0, 6.2, 0) * CFrame.Angles(math.rad(90), 0, 0), 2, 1.1, rgb(226, 206, 255), { neon = true, deco = true })
+		for s = -1, 1, 2 do part(m, "Claw", 1.1, 5, 1.4, at(s * 4.4, 3, 0) * CFrame.Angles(0, 0, math.rad(s * 15)), C.stoneD, { pat = "U" }) end
+	end,
 	decor_statue = function(m) -- a golden guardian
 		M.colossus(m, at(0, 0, 0), 12, { stone = C.gold, stoneD = C.goldD, trim = C.cream, glow = C.red })
 	end,

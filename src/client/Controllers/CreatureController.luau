@@ -23,6 +23,7 @@ local LOOK = 28
 local SCAN_EVERY = 1
 local BUILDS_PER_FRAME = 2
 local LIFT = 0.45 -- seconds from the ground to over the head
+local ABSORB = 0.75 -- seconds of the spiral of what I just picked up
 local EVOLVE_SWAP = 1 -- the new body appears this long after the spin starts
 local DURATION = { eat = 1.1, happy = 1.3, evolve = 2, shake = 0.6, lift = 0.45, grow = 0.7 } -- "spawn" lasts longer for rarer entities
 
@@ -97,7 +98,7 @@ type Nest = {
 	swapAt: number?,
 	fresh: boolean, -- the next model pops in
 }
-type Carried = { key: string, load: { { rig: Rig, mood: Mood, born: number } } }
+type Carried = { key: string, load: { { rig: Rig, mood: Mood, born: number, from: Vector3? } } }
 
 local CreatureController = {}
 local nests: { [any]: Nest } = {} -- island * 100 + pedestal, or the name of a drop
@@ -106,6 +107,7 @@ local random = Random.new()
 local folder: Folder
 local moveParts: { BasePart } = {}
 local moveFrames: { CFrame } = {}
+local absorbFrom, absorbUntil = Vector3.zero, 0
 
 local function newMood(now: number): Mood
 	local seed = random:NextNumber(0, 100)
@@ -578,7 +580,8 @@ local function updateCarried(player: Player, now: number, eye: Vector3)
 				local mood = newMood(now)
 				mood.sleep = 0
 				act(mood, "lift", now)
-				table.insert(new.load, { rig = rig, mood = mood, born = now })
+				local from = if player == Players.LocalPlayer and now < absorbUntil then absorbFrom else nil
+				table.insert(new.load, { rig = rig, mood = mood, born = now, from = from })
 			end
 		end
 		carried[player] = new
@@ -592,7 +595,17 @@ local function updateCarried(player: Player, now: number, eye: Vector3)
 		local u = math.min(1, (now - item.born) / LIFT)
 		local e = 1 - (1 - u) ^ 2
 		local at = CFrame.new(0, -2.5 + (y + 2.5) * e + sin(u * math.pi) * 2, -4 * (1 - e))
-		pose(item.rig, item.mood, root.CFrame * at, now, false, nil, true, fit)
+		local where = root.CFrame * at
+		local t = (now - item.born) / ABSORB
+		if item.from and t < 1 then
+			-- drawn in: it leaves the ground, shrinks to a spark circling the player and takes shape again overhead
+			local k = t * t * (3 - 2 * t)
+			local turn, wide = k * 9, sin(k * math.pi) * 5
+			where = CFrame.new((item.from :: Vector3):Lerp((root.CFrame * CFrame.new(0, y, 0)).Position, k) + Vector3.new(math.cos(turn) * wide, sin(k * math.pi) * 2, sin(turn) * wide)) * CFrame.Angles(0, turn * 2, 0)
+			pose(item.rig, item.mood, where, now, false, nil, true, fit * (1 - 0.8 * sin(k * math.pi)))
+		else
+			pose(item.rig, item.mood, where, now, false, nil, true, fit)
+		end
 		y += item.rig.height * fit
 	end
 end
@@ -608,6 +621,23 @@ end
 
 function CreatureController.removeDrop(id: string)
 	dropNest(id)
+end
+
+-- The next thing I lift comes from here (InteractionController, while the server is asked).
+function CreatureController.absorb(from: Vector3)
+	absorbFrom, absorbUntil = from, os.clock() + 2
+end
+
+-- Entities standing within `reach`, on pedestals or on the map.
+function CreatureController.near(from: Vector3, reach: number): { { model: Model, species: string, height: number, distance: number } }
+	local out = {}
+	for _, nest in nests do
+		local distance = (nest.at.Position - from).Magnitude
+		if nest.rig and distance < reach then
+			table.insert(out, { model = nest.rig.model, species = nest.species, height = nest.rig.height, distance = distance })
+		end
+	end
+	return out
 end
 
 function CreatureController.getModel(island: number, slot: number): Model?

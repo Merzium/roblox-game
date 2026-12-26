@@ -28,6 +28,19 @@ local sfx: { [string]: Sfx } = {
 	event = { id = 0, volume = 0.8, fallback = WIN, pitch = 0.7 },
 	hit = { id = 0, volume = 0.6, fallback = SNAP, pitch = 0.8 },
 	travel = { id = 0, volume = 0.6, fallback = SLASH, pitch = 0.6 },
+	absorb = { id = 0, volume = 0.6, fallback = SLASH, pitch = 1.5 },
+	-- entrance of what was picked up, by rarity
+	reveal = { id = 0, volume = 0.9, fallback = WIN, pitch = 0.95 },
+	reveal_divine = { id = 0, volume = 0.9, fallback = WIN, pitch = 1.15 },
+	reveal_forbidden = { id = 0, volume = 0.9, fallback = WIN, pitch = 0.6 },
+	reveal_secret = { id = 0, volume = 1, fallback = WIN, pitch = 0.5 },
+	-- voices of the entities, by origin
+	voice_infernal = { id = 0, volume = 0.45, fallback = SPLAT, pitch = 0.5 },
+	voice_celestial = { id = 0, volume = 0.4, fallback = PING, pitch = 2 },
+	voice_void = { id = 0, volume = 0.45, fallback = SLASH, pitch = 0.35 },
+	voice_ancient = { id = 0, volume = 0.45, fallback = SNAP, pitch = 0.45 },
+	voice_machine = { id = 0, volume = 0.4, fallback = BUTTON, pitch = 0.55 },
+	voice_nightmare = { id = 0, volume = 0.45, fallback = SPLAT, pitch = 0.75 },
 	shield = { id = 0, volume = 0.6, fallback = PING, pitch = 0.5 },
 }
 local music: { [string]: number } = { lobby = 0, home = 0, forest = 0, desert = 0, frost = 0, arena = 0 }

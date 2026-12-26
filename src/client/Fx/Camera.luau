@@ -1,6 +1,7 @@
 --!strict
 -- Camera feel: shake, field-of-view punches and a held widening while carrying. Everything obeys the `shake` setting.
 local RunService = game:GetService("RunService")
+local Anim = require(script.Parent.Anim)
 local Store = require(script.Parent.Parent.Store)
 
 local Camera = {}
@@ -37,6 +38,27 @@ end
 -- Stays until set back to 0.
 function Camera.widen(degrees: number)
 	widen = if enabled() then degrees else 0
+end
+
+-- A short trip to `to` and back. Skipped with the shake setting off, like every other camera move.
+local cancel: (() -> ())?
+function Camera.flight(to: CFrame, seconds: number)
+	local camera = workspace.CurrentCamera
+	if not enabled() or not camera then
+		return
+	end
+	if cancel then
+		cancel()
+	end
+	local from = camera.CFrame
+	camera.CameraType = Enum.CameraType.Scriptable
+	cancel = Anim.run(seconds, function(u)
+		local out = math.min(1, u / 0.4, (1 - u) / 0.2) -- go, look, come back
+		camera.CFrame = from:Lerp(to, out * out * (3 - 2 * out))
+	end, function()
+		cancel = nil
+		camera.CameraType = Enum.CameraType.Custom
+	end)
 end
 
 function Camera.start()

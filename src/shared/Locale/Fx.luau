@@ -18,6 +18,7 @@ return {
 	fx_kudos_of = { es = "Santuario de {name}", en = "{name}'s sanctuary" },
 	fx_wisp_name = { es = "Sombra ladrona", en = "Thieving shadow" },
 	fx_boss = { es = "Lanzar luz", en = "Throw light" },
+	fx_area_open = { es = "Zona abierta", en = "Area opened" },
 	fx_travel = { es = "Viajar", en = "Travel" },
 	fx_unlock = { es = "Abrir por {coins}", en = "Open for {coins}" },
 	fx_locked = { es = "Ver requisitos", en = "See requirements" },

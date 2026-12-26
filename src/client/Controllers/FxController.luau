@@ -6,9 +6,11 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Client = script.Parent.Parent
 local Anim = require(Client.Fx.Anim)
 local Audio = require(Client.Controllers.AudioController)
+local Art = require(Client.UI.Art)
 local Camera = require(Client.Fx.Camera)
 local Creatures = require(Client.Controllers.CreatureController) :: any
 local Emit = require(Client.Fx.Emit)
+local Essence = require(Client.Fx.Essence)
 local EventController = require(Client.Controllers.EventController)
 local Fly = require(Client.Fx.Fly)
 local IncomeNumbers = require(Client.Fx.IncomeNumbers)
@@ -16,9 +18,14 @@ local Remote = require(Client.Remote)
 local Tagged = require(Client.Fx.Tagged)
 local Where = require(Client.Fx.Where)
 local Config = ReplicatedStorage.Shared.Config
+local Cosmetics = require(Config.Cosmetics)
 local Mutations = require(Config.Mutations)
+local Origins = require(Config.Origins)
+local Species = require(Config.Species)
+local UI = require(Client.UI) :: any
 local World = require(Config.World)
 local Economy = require(ReplicatedStorage.Shared.Logic.Economy)
+local Locale = require(ReplicatedStorage.Shared.Locale)
 
 local FxController = {}
 local handlers: { [string]: (any) -> () } = {}
@@ -66,6 +73,13 @@ function handlers.Placed(p)
 	if at and visible(at) then
 		Emit.play("stage", at * CFrame.new(0, 1.2, 0), { color = slotColor(p) })
 		Audio.play("grow", { at = at.Position })
+		local slot = Where.piece(Where.island(p.island), `Slots/Slot{p.slot}`)
+		local def = slot and Species.byId[slot:GetAttribute("Species")]
+		if def then -- it takes shape out of its own element
+			local worn = Cosmetics.byId[(Where.island(p.island) :: Instance):GetAttribute("Arrival") :: any] -- chosen by its owner
+			Emit.play(if worn then worn.id else "arrive_" .. def.origin, at, { color = if worn then worn.color else Origins.byId[def.origin].color, scale = 0.8 + 0.08 * Economy.rarityOf(def.id).order })
+			Essence.speak(def.id, at.Position)
+		end
 		Camera.shake(0.5, 0.25, at.Position)
 	end
 end
@@ -211,12 +225,17 @@ end
 
 function handlers.Unlock(p)
 	Audio.play("unlock")
-	Emit.play("unlock", me(), { color = BIOME[if World.areaById[p.biome] then World.areaById[p.biome].biome else p.biome] or GOLD })
-	Camera.widen(4)
-	task.delay(0.5, function()
-		Camera.widen(0)
+	local area = World.areaById[p.biome]
+	local biome = if area then area.biome else p.biome
+	UI.place(Locale.t("biome_" .. p.biome), Art.scenes[biome].top, Locale.t("fx_area_open"))
+	Emit.play("unlock", me(), { color = BIOME[biome] or GOLD })
+	local center = World.Biomes[biome].center
+	if (me().Position - center).Magnitude < 500 then -- it is on screen: fly over the wall that just fell
+		local wall = if area and area.after then World.AREA_Z[(tonumber(string.sub(p.biome, -1)) :: number) - 1] else 150
+		Camera.flight(CFrame.lookAt(center + Vector3.new(0, 48, wall + 34), center + Vector3.new(0, 4, wall - 60)), 3)
+	else
 		Camera.shake(1.6, 0.8)
-	end)
+	end
 end
 
 function handlers.Rune(p)
@@ -274,6 +293,7 @@ end
 function FxController.start()
 	Camera.start()
 	IncomeNumbers.start()
+	Essence.start()
 	Remote.on("Fx", function(name: string, payload: any)
 		local handler = handlers[name]
 		if handler then
