@@ -3,6 +3,7 @@
 local Config = script.Parent.Parent.Config
 local Balance = require(Config.Balance)
 local Mutations = require(Config.Mutations)
+local Origins = require(Config.Origins)
 local Rarities = require(Config.Rarities)
 local Species = require(Config.Species)
 local Upgrades = require(Config.Upgrades)
@@ -95,10 +96,26 @@ function Economy.sets(codex: { [string]: boolean }): number
 	return n
 end
 
+-- Entities of the same origin working together: origin -> how many, and the bonus those entities get.
+function Economy.resonance(objects: { read [number]: { read species: string } }): { [string]: { count: number, bonus: number } }
+	local out = {}
+	for _, o in objects do
+		local origin = Species.byId[o.species].origin
+		local row = out[origin] or { count = 0, bonus = 0 }
+		row.count += 1
+		for _, step in Origins.STEPS do
+			row.bonus = if row.count >= step.count then step.bonus else row.bonus
+		end
+		out[origin] = row
+	end
+	return out
+end
+
 function Economy.plotIncome(objects: { Object }, boosts: Boosts): number
 	local sum = 0
+	local resonance = Economy.resonance(objects)
 	for _, o in objects do
-		sum += Economy.objectIncome(o, boosts.prism)
+		sum += Economy.objectIncome(o, boosts.prism) * (1 + resonance[Species.byId[o.species].origin].bonus)
 	end
 	return sum
 		* Economy.upgradeValue("tree", boosts.tree)

@@ -1,5 +1,5 @@
 --!strict
--- Names used by every system. Object names are the same in both languages.
+-- Names used by every system. The entities have their own file.
 local out: { [string]: { es: string, en: string } } = {
 	rarity_Common = { es = "Común", en = "Common" },
 	rarity_Uncommon = { es = "Poco común", en = "Uncommon" },
@@ -7,6 +7,9 @@ local out: { [string]: { es: string, en: string } } = {
 	rarity_Epic = { es = "Épico", en = "Epic" },
 	rarity_Legendary = { es = "Legendario", en = "Legendary" },
 	rarity_Mythic = { es = "Mítico", en = "Mythic" },
+	rarity_Divine = { es = "Divino", en = "Divine" },
+	rarity_Celestial = { es = "Celestial", en = "Celestial" },
+	rarity_Forbidden = { es = "Prohibido", en = "Forbidden" },
 	rarity_Secret = { es = "Secreto", en = "Secret" },
 	mutation_none = { es = "Normal", en = "Plain" },
 	mutation_golden = { es = "Dorado", en = "Golden" },
@@ -15,23 +18,25 @@ local out: { [string]: { es: string, en: string } } = {
 	mutation_dark = { es = "Oscuro", en = "Dark" },
 	mutation_mutant = { es = "Mutado", en = "Mutant" },
 	mutation_rainbow = { es = "Arcoíris", en = "Rainbow" },
-	biome_lobby = { es = "Plaza Central", en = "Central Plaza" },
-	biome_home = { es = "Mi parcela", en = "My plot" },
-	biome_forest = { es = "Bosque Susurrante", en = "Whispering Woods" },
-	biome_forest2 = { es = "Claro de las Setas", en = "Mushroom Glade" },
-	biome_forest3 = { es = "Bosque Profundo", en = "Deep Woods" },
-	biome_desert2 = { es = "Dunas Altas", en = "High Dunes" },
-	biome_desert3 = { es = "Templo del Sol", en = "Sun Temple" },
-	biome_frost2 = { es = "Lago Helado", en = "Frozen Lake" },
-	biome_frost3 = { es = "Pico Nevado", en = "Snowy Peak" },
-	biome_desert = { es = "Ruinas del Sol", en = "Sun Ruins" },
-	biome_frost = { es = "Cumbres de Cristal", en = "Crystal Peaks" },
-	biome_arena = { es = "Círculo Astral", en = "Astral Circle" },
-	biome_secret = { es = "Santuario Olvidado", en = "Forgotten Sanctuary" },
+	origin_infernal = { es = "Infernal", en = "Infernal" },
+	origin_celestial = { es = "Celeste", en = "Heavenly" },
+	origin_void = { es = "Vacío", en = "Void" },
+	origin_ancient = { es = "Ancestral", en = "Ancient" },
+	origin_machine = { es = "Mecánico", en = "Machine" },
+	origin_nightmare = { es = "Pesadilla", en = "Nightmare" },
+	biome_lobby = { es = "El Umbral", en = "The Threshold" },
+	biome_home = { es = "Mi santuario", en = "My sanctuary" },
+	biome_forest = { es = "Ruinas Susurrantes", en = "Whispering Ruins" },
+	biome_forest2 = { es = "Jardín de los Ídolos", en = "Garden of Idols" },
+	biome_forest3 = { es = "Bosque Hueco", en = "Hollow Woods" },
+	biome_desert2 = { es = "Puentes de Brasa", en = "Ember Bridges" },
+	biome_desert3 = { es = "Corte de la Pira", en = "Court of the Pyre" },
+	biome_frost2 = { es = "Lago de los Espejos", en = "Mirror Lake" },
+	biome_frost3 = { es = "Templo del Alba", en = "Temple of Dawn" },
+	biome_desert = { es = "Abismo de Ceniza", en = "Ashen Abyss" },
+	biome_frost = { es = "Agujas Celestiales", en = "Celestial Spires" },
+	biome_arena = { es = "Coliseo del Eclipse", en = "Eclipse Colosseum" },
+	biome_secret = { es = "El Vacío", en = "The Void" },
 }
-
-for _, s in require(script.Parent.Parent.Config.Species).list do
-	out["species_" .. s.id] = { es = s.id, en = s.id }
-end
 
 return out

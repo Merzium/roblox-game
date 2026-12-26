@@ -13,17 +13,17 @@ local byArea: { [string]: Odds } = {
 	forest3 = { Uncommon = 65, Rare = 31, Epic = 3.9, Legendary = 0.1 },
 	desert = { Uncommon = 34, Rare = 58, Epic = 7.7, Legendary = 0.3 },
 	desert2 = { Rare = 80, Epic = 19, Legendary = 1 },
-	desert3 = { Rare = 56, Epic = 40, Legendary = 3.9, Mythic = 0.1 },
+	desert3 = { Rare = 56, Epic = 39.9, Legendary = 3.9, Mythic = 0.18, Divine = 0.02 },
 	frost = { Rare = 34, Epic = 60, Legendary = 5.8, Mythic = 0.2 },
 	frost2 = { Epic = 82, Legendary = 17.4, Mythic = 0.6 },
-	frost3 = { Epic = 63, Legendary = 35, Mythic = 1.95, Secret = 0.05 },
-	secret = { Legendary = 82, Mythic = 17.6, Secret = 0.4 },
+	frost3 = { Epic = 60, Legendary = 36, Mythic = 3.4, Divine = 0.5, Celestial = 0.08, Forbidden = 0.015, Secret = 0.005 },
+	secret = { Legendary = 70, Mythic = 24, Divine = 4.5, Celestial = 1.2, Forbidden = 0.25, Secret = 0.05 },
 	-- what events leave behind
 	rain = { Uncommon = 60, Rare = 33, Epic = 6.5, Legendary = 0.5 },
 	meteor = { Rare = 70, Epic = 27, Legendary = 3 },
 	invasion = { Uncommon = 45, Rare = 45, Epic = 9.5, Legendary = 0.5 },
-	boss = { Rare = 55, Epic = 38, Legendary = 6.8, Mythic = 0.2 },
-	apparition = { Legendary = 88, Mythic = 11.5, Secret = 0.5 },
+	boss = { Rare = 54.5, Epic = 38, Legendary = 6.9, Mythic = 0.5, Divine = 0.1 },
+	apparition = { Legendary = 84, Mythic = 13, Divine = 2.3, Celestial = 0.55, Forbidden = 0.1, Secret = 0.05 },
 }
 
 local Drops = {

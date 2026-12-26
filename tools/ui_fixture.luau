@@ -14,8 +14,8 @@ function F.state(empty)
 	if empty then
 		return {
 			coins = 50, gems = 0, income = 1, pot = 0,
-			creatures = { c1 = object("c1", "Mossbun") }, slots = { ["1"] = "c1" }, away = {},
-			upgrades = {}, biomes = { forest = true, arena = true }, runes = {}, codex = { ["Mossbun:none"] = true }, stats = { discovered = 1, rebirths = 0 },
+			creatures = { c1 = object("c1", "Rootshade") }, slots = { ["1"] = "c1" }, away = {},
+			upgrades = {}, biomes = { forest = true, arena = true }, runes = {}, codex = { ["Rootshade:none"] = true }, stats = { discovered = 1, rebirths = 0 },
 			quests = { tutorial = 1, tutorialBase = 0, daily = { day = 1, list = {} }, weekly = { week = 1, list = {} } }, achievements = {},
 			cosmetics = { owned = {}, decor = {} }, passes = {}, settings = { music = "7", sfx = "8", shake = "on", trades = "on", lang = "auto" },
 			shield = { ["until"] = 0, ready = 0 }, kudos = 5,
@@ -23,15 +23,15 @@ function F.state(empty)
 	end
 	local creatures, slots = {}, {}
 	for i, o in {
-		object("c1", "Honeyowl", 11, "golden"), object("c2", "Mossbun", 25), object("c3", "Twigfox", 13, "electric"),
-		object("c4", "Stagleaf", 4, "none", true), object("c5", "Puffcap", 7), object("c6", "Dunepup", 1),
+		object("c1", "Thornmaw", 11, "golden"), object("c2", "Rootshade", 25), object("c3", "Idol", 13, "electric"),
+		object("c4", "AbyssWalker", 4, "none", true), object("c5", "Weeper", 7), object("c6", "Emberscribe", 1),
 	} do
 		creatures[o.uid] = o
 		slots[tostring(i)] = o.uid
 	end
 	for _, o in {
-		object("d1", "Cactoad", 12, "mutant", true), object("d2", "Scarabit", 6), object("d3", "Pebblit", 2),
-		object("d4", "Bramblehog", 1, "none", false, true), object("d5", "Mossbun", 1, "rainbow"),
+		object("d1", "Shackle", 12, "mutant", true), object("d2", "FurnaceSaint", 6), object("d3", "Menhir", 2),
+		object("d4", "VeilOracle", 1, "none", false, true), object("d5", "Rootshade", 1, "rainbow"),
 	} do
 		creatures[o.uid] = o
 	end
@@ -40,7 +40,7 @@ function F.state(empty)
 		creatures = creatures, slots = slots, away = { c5 = now + 131 },
 		upgrades = { land = 1, hands = 1, den = 1, tree = 12, purse = 1, collector = 0, prism = 0, shield = 2, alarm = 1, fence = 1 },
 		biomes = { forest = true, forest2 = true, forest3 = true, desert = true, arena = true }, runes = { forest = true },
-		codex = { ["Mossbun:none"] = true, ["Mossbun:rainbow"] = true, ["Twigfox:none"] = true, ["Twigfox:electric"] = true, ["Honeyowl:none"] = true, ["Honeyowl:golden"] = true, ["Stagleaf:none"] = true, ["Puffcap:none"] = true, ["Dunepup:none"] = true, ["Cactoad:none"] = true, ["Cactoad:mutant"] = true, ["Scarabit:none"] = true, ["Pebblit:none"] = true, ["Lanternip:none"] = true, ["Bramblehog:none"] = true, ["Kettlebub:none"] = true, ["Coinkle:none"] = true },
+		codex = { ["Rootshade:none"] = true, ["Rootshade:rainbow"] = true, ["Idol:none"] = true, ["Idol:electric"] = true, ["Thornmaw:none"] = true, ["Thornmaw:golden"] = true, ["AbyssWalker:none"] = true, ["Weeper:none"] = true, ["Emberscribe:none"] = true, ["Shackle:none"] = true, ["Shackle:mutant"] = true, ["FurnaceSaint:none"] = true, ["Menhir:none"] = true, ["LanternWidow:none"] = true, ["VeilOracle:none"] = true, ["Cinderhusk:none"] = true, ["Keywarden:none"] = true },
 		stats = { picked = 512, placed = 60, collected = 88, leveled = 210, expanded = 1, rares = 14, discovered = 12, stealAttempts = 4, stolen = 2, snatched = 1, defended = 1, kudosGiven = 7, kudosReceived = 12, eventPoints = 23, runes = 1, rebirths = 0, lifetimeCoins = 912000, playtime = 14000, trades = 1 },
 		quests = {
 			tutorial = 7, tutorialBase = 0,

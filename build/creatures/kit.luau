@@ -1,5 +1,6 @@
--- Small modelling kit for the Wildlings. +X = the creature's right, -Z = front, y 0 = feet.
+-- Modelling kit for the entities. +X = the entity's right, -Z = front, y 0 = ground.
 -- Inside `pair` you model the right side only; the left one is mirrored for you.
+-- Everything belongs to a limb; `move` gives that limb a life of its own (Client CreatureController plays it).
 local roblox = require("@lune/roblox")
 local Instance, CFrame, Vector3, Color3, Enum = roblox.Instance, roblox.CFrame, roblox.Vector3, roblox.Color3, roblox.Enum
 
@@ -29,16 +30,49 @@ end
 
 local ROLES = { P = "Primary", S = "Secondary", A = "Accent", G = "Glow", E = "Eye" }
 
-local SIDED = { Ear = true, Wing = true, Arm = true, LegF = true, LegB = true }
+-- Wings and arms ("Wing", "MidWing", "Arm"...) get their own joint on each side; any other limb of a pair is shared.
+local function sided(name: string): boolean
+	return string.match(name, "Wing$") ~= nil or string.match(name, "Arm$") ~= nil
+end
 
 -- Current group of parts. The pivot is where it rotates (neck, shoulder, tail root...).
 function Kit:limb(name: string, x: number, y: number, z: number)
-	if self.side ~= 0 and SIDED[name] then
-		name ..= if self.side < 0 then "L" else "R"
-		x *= self.side
+	self.mirrored = false
+	if self.side ~= 0 then
+		if sided(name) then
+			self.mirrored = self.side < 0
+			name ..= if self.side < 0 then "L" else "R"
+			x *= self.side
+		else
+			x = 0
+		end
 	end
 	self.limbName = name
 	self.model:SetAttribute("Pivot_" .. name, Vector3.new(x, y, z))
+end
+-- Movements of the current limb, "kind,x,y,z,speed,amount,phase;...":
+--   spin (turns about the axis, `speed` rad/s) · tick (same, in steps of `amount` rad) · sway (`amount` rad to and fro)
+--   bob (`amount` studs along the axis) · beat (parts breathe away from the pivot by `amount`) · glitch (jumps, `amount` studs)
+--   gaze (turns to whoever is near) · blink (pulls back `amount` studs for a moment)
+function Kit:move(spec: string)
+	if self.mirrored then
+		local out = {}
+		for _, one in string.split(spec, ";") do
+			local f = string.split(one, ",")
+			if #f > 1 then
+				for _, i in if f[1] == "bob" or f[1] == "glitch" then { 2 } else { 3, 4 } do
+					f[i] = tostring(-(tonumber(f[i]) :: number))
+				end
+			end
+			table.insert(out, table.concat(f, ","))
+		end
+		spec = table.concat(out, ";")
+	end
+	self.model:SetAttribute("Move_" .. self.limbName, spec)
+end
+-- How high it hovers, in shares of its height.
+function Kit:float(amount: number)
+	self.model:SetAttribute("Float", amount)
 end
 function Kit:pair(fn)
 	local before = self.limbName
@@ -77,12 +111,12 @@ function Kit:part(class: string, role: string, size, cf, shape, name: string?)
 	if shape then
 		p.Shape = shape
 	end
+	if self.clear then
+		p.Transparency, p.CastShadow = self.clear, false
+	end
 	p:SetAttribute("Limb", self.limbName)
 	p:SetAttribute("Role", ROLES[r])
 	p:SetAttribute("MinStage", self.stage)
-	if self.spin then
-		p:SetAttribute("Spin", true)
-	end
 	p.Parent = self.model
 	self.count += 1
 	return p
@@ -144,50 +178,78 @@ function Kit:chain(role: string | { string }, points: { V }, width: number | { n
 	end
 end
 
--- The face all Wildlings share: glossy eyes that can close, blush, nose and mouth.
--- o: x, y, z (z = front plane of the head), d = eye size, iris, cheek, mouth = "cat"|"smile"|"open", my = mouth y, mz = mouth z
-function Kit:face(o)
-	self:pair(function(s)
-		local x, y, z, d = o.x, o.y, o.z, o.d
-		if o.white then
-			self:disc("E:FFFFFF", d * 1.3, { x, y, z }, "Sclera", 0.1)
-		end
-		self:box("E:" .. DARK, { d * 0.85, d * 0.13, 0.1 }, { x, y - d * 0.1, z - 0.02 }, { 0, 0, -8 }, "Lid")
-		self:disc("E:" .. (o.pupil or "1D1630"), d, { x, y, z - 0.05 }, "Pupil")
-		self:disc("E:" .. o.iris, d * 0.56, { x, y - d * 0.19, z - 0.1 }, "Iris")
-		-- both highlights sit on the same side of each eye, like a real light
-		self:disc("E:FFFFFF", d * 0.36, { x + s * -d * 0.17, y + d * 0.21, z - 0.15 }, "Shine")
-		if o.cheek then
-			self:box("E:" .. o.cheek, { d * 0.55, d * 0.3, 0.1 }, { (o.cx or x + d * 0.25), o.cy or y - d * 0.74, (o.cz or z) }, nil, "Cheek")
-		end
-	end)
-	local my, mz = o.my or o.y - o.d * 0.7, (o.mz or o.z) - 0.02
-	if o.mouth == "cat" then
-		self:pair(function()
-			self:box("E:" .. DARK, { 0.3, 0.09, 0.1 }, { 0.12, my, mz }, { 0, 0, 28 }, "Mouth")
-		end)
-	elseif o.mouth == "smile" then
-		self:box("E:" .. DARK, { 0.36, 0.09, 0.1 }, { 0, my, mz }, nil, "Mouth")
-		self:pair(function()
-			self:box("E:" .. DARK, { 0.2, 0.09, 0.1 }, { 0.23, my + 0.05, mz }, { 0, 0, 40 }, "Mouth")
-		end)
-	elseif o.mouth == "open" then
-		self:box("E:7A2438", { 0.5, 0.34, 0.1 }, { 0, my - 0.05, mz }, nil, "Mouth")
-		self:box("E:FF8FA3", { 0.3, 0.14, 0.1 }, { 0, my - 0.14, mz - 0.02 }, nil, "Tongue")
+-- Thin parts inside fn are see-through.
+function Kit:glass(clear: number, fn)
+	self.clear = clear
+	fn()
+	self.clear = nil
+end
+
+-- A tapering blade from its base to its tip: feathers, horns, claws, flames, rays.
+function Kit:blade(role: string, from: V, to: V, width: number, thick: number?, up: V?)
+	local s = if self.side < 0 then -1 else 1
+	local a, b = Vector3.new(from[1] * s, from[2], from[3]), Vector3.new(to[1] * s, to[2], to[3])
+	local u = if up then Vector3.new(up[1] * s, up[2], up[3]) elseif math.abs((b - a).Unit.Y) > 0.95 then Vector3.new(s, 0, 0) else Vector3.new(0, 1, 0)
+	return self:part("WedgePart", role, Vector3.new(thick or width * 0.6, width, (b - a).Magnitude), CFrame.lookAt((a + b) / 2, b, u))
+end
+
+-- Circle of `n` blocks that faces forward before rotating. from/to in degrees leave it broken (0 = right, 90 = top).
+function Kit:ring(role: string, r: number, wide: number, deep: number, n: number, pos: V, rot: V?, from: number?, to: number?)
+	local f, a, b = self:frame(pos, rot), from or 0, to or 360
+	local step = (b - a) / n
+	local length = 2 * (r + wide / 2) * math.tan(math.rad(math.abs(step) / 2)) + 0.02
+	for i = 0, n - 1 do
+		self:part("Part", role, Vector3.new(wide, length, deep), f * CFrame.Angles(0, 0, math.rad(a + step * (i + 0.5))) * CFrame.new(r, 0, 0))
 	end
-	if o.nose then
-		self:box("E:" .. o.nose, { 0.32, 0.2, 0.2 }, { 0, o.ny or my + 0.25, o.nz or mz }, nil, "Nose")
+end
+-- Blades pointing out of a circle.
+function Kit:rays(role: string, r: number, length: number, width: number, n: number, pos: V, rot: V?, first: number?, arc: number?, thick: number?)
+	local f = self:frame(pos, rot)
+	for i = 0, n - 1 do
+		local a = math.rad((first or 0) + (arc or 360) / (if arc then math.max(n - 1, 1) else n) * i)
+		local out = f * CFrame.Angles(0, 0, a)
+		self:part("WedgePart", role, Vector3.new(thick or 0.2, width, length), out * CFrame.lookAt(Vector3.new(r + length / 2, 0, 0), Vector3.new(r + length, 0, 0), Vector3.new(0, 1, 0)))
 	end
 end
 
--- Five-part flower facing `rot`; petals use the accent role.
-function Kit:flower(d: number, pos: V, rot: V?, petal: string?, center: string?)
-	local s = if self.side < 0 then -1 else 1
+-- An eye on a stalk of nothing: globe, iris and slit pupil, looking to -Z before rotating.
+function Kit:eye(d: number, pos: V, iris: string, rot: V?, white: string?)
 	local f = self:frame(pos, rot)
-	for i = 0, 1 do
-		self:part("Part", petal or "A", Vector3.new(d, d * 0.22, d * 0.42), f * CFrame.Angles(0, s * (i * math.pi / 2 + 0.4), 0) * CFrame.new(0, i * 0.01, 0))
+	self:part("Part", "E:" .. (white or "F6EFE2"), Vector3.new(d, d, d), f, Enum.PartType.Ball, "Globe")
+	self:part("Part", "E:" .. iris, Vector3.new(d * 0.22, d * 0.62, d * 0.62), f * CFrame.new(0, 0, -d * 0.42) * CFrame.Angles(0, math.pi / 2, 0), Enum.PartType.Cylinder, "Iris")
+	self:part("Part", "E:0B0812", Vector3.new(d * 0.16, d * 0.44, d * 0.1), f * CFrame.new(0, 0, -d * 0.53), nil, "Pupil")
+end
+-- A slanted slit of light.
+function Kit:slit(role: string, w: number, h: number, pos: V, tilt: number?)
+	return self:box(role, { w, h, 0.12 }, pos, { 0, 0, tilt or 0 })
+end
+
+-- Robe: slabs { y, width, depth } from the top down, each reaching the next one.
+function Kit:robe(role: string, levels: { V }, last: number)
+	for i, l in levels do
+		local below = if levels[i + 1] then levels[i + 1][1] else last
+		self:box(if i % 2 == 0 and self.palette.R then "P:" .. self.palette.R else role, { l[2], l[1] - below + 0.12, l[3] }, { 0, (l[1] + below) / 2, 0 })
 	end
-	self:part("Part", center or "S:FFE27A", Vector3.new(d * 0.36, d * 0.34, d * 0.36), f * CFrame.new(0, d * 0.05, 0))
+end
+-- Torn hem: tips hanging from the edge of a rectangle.
+function Kit:hem(role: string, y: number, w: number, d: number, long: number)
+	for i, x in { -0.36, 0, 0.36 } do
+		local drop = long * (if i == 2 then 1 else 0.7)
+		self:blade(role, { x * w, y, -d / 2 + 0.12 }, { x * w + 0.1, y - drop, -d / 2 }, w * 0.34, 0.2, { 1, 0, 0 })
+		self:blade(role, { x * w, y, d / 2 - 0.12 }, { x * w - 0.1, y - drop * 0.85, d / 2 + 0.1 }, w * 0.34, 0.2, { 1, 0, 0 })
+	end
+end
+
+-- Palm and three long fingers. `s` = size, fingers point to -Z before rotating.
+function Kit:hand(role: string, pos: V, rot: V?, s: number)
+	local side = if self.side < 0 then -1 else 1
+	local f = self:frame(pos, rot)
+	self:part("Part", role, Vector3.new(s * 0.8, s * 0.3, s * 0.8), f)
+	for i = -1, 1 do
+		local from = Vector3.new(side * i * s * 0.28, 0, -s * 0.35)
+		local tip = Vector3.new(side * i * s * 0.42, -s * 0.25, -s * (1.35 - math.abs(i) * 0.2))
+		self:part("WedgePart", role, Vector3.new(s * 0.2, s * 0.26, (tip - from).Magnitude), f * CFrame.lookAt((from + tip) / 2, tip, Vector3.new(0, 1, 0)))
+	end
 end
 -- Pointed prism: shaft + gable tip (three parts), base at pos.
 function Kit:crystal(role: string, w: number, h: number, pos: V, rot: V?)
@@ -203,14 +265,13 @@ function Kit:spike(role: string, w: number, h: number, pos: V, rot: V?)
 	self:part("WedgePart", role, Vector3.new(w * 0.8, h, w), f * CFrame.new(0, h / 2, 0))
 end
 
--- Feather fan from a shoulder. `feathers` = { { role, angle above the horizon, length, width }, ... }, swept back in degrees.
+-- Fan of blades from a shoulder. `feathers` = { { role, angle above the horizon, length, width }, ... }, swept back in degrees.
 function Kit:wing(root: V, sweep: number, feathers: { { any } })
-	local s = if self.side < 0 then -1 else 1
-	local f = self:frame(root) * CFrame.Angles(0, -s * math.rad(sweep), 0)
 	for i, o in feathers do
-		local length = o[3]
-		local thick = if string.sub(o[1], 1, 1) == "G" then 0.12 else 0.24
-		self:part("Part", o[1], Vector3.new(length, o[4], thick), f * CFrame.Angles(0, 0, s * math.rad(o[2])) * CFrame.new(s * length / 2, 0, i * 0.07))
+		local a, back = math.rad(o[2]), math.sin(math.rad(sweep)) * o[3]
+		local z = root[3] + i * 0.09
+		local flat = math.cos(math.rad(sweep))
+		self:blade(o[1], { root[1], root[2], z }, { root[1] + math.cos(a) * o[3] * flat, root[2] + math.sin(a) * o[3], z + back }, o[4], 0.18, { -math.sin(a), math.cos(a), 0 })
 	end
 end
 

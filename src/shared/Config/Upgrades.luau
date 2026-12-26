@@ -4,7 +4,7 @@
 export type Upgrade = { id: string, kind: string, base: number, mult: number, max: number, value: number, step: number, resets: boolean?, rebirth: number? }
 
 local list: { Upgrade } = {
-	{ id = "land", kind = "land", base = 500, mult = 30, max = 4, value = 6, step = 4, resets = true }, -- a new piece of land with 4 pedestals
+	{ id = "land", kind = "land", base = 250, mult = 45, max = 4, value = 6, step = 4, resets = true }, -- a new piece of land with 4 pedestals
 	{ id = "hands", kind = "capacity", base = 3000, mult = 50, max = 3, value = 1, step = 1 }, -- objects carried at once
 	{ id = "den", kind = "capacity", base = 500, mult = 3.2, max = 8, value = 12, step = 6 }, -- stored objects
 	{ id = "tree", kind = "production", base = 200, mult = 1.65, max = 50, value = 1, step = 0.08, resets = true }, -- World Tree, multiplies everything

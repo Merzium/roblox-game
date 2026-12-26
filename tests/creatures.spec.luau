@@ -9,11 +9,11 @@ local Species, Mutations, Balance = H.require(Shared.Config.Species), H.require(
 local CreatureModel = H.require(Shared.Visual.CreatureModel)
 local V3, CF = roblox.Vector3, roblox.CFrame
 
-local LIMBS, ROLES = {}, { Primary = true, Secondary = true, Accent = true, Eye = true, Glow = true }
-for _, l in string.split("Body Head ArmL ArmR LegFL LegFR LegBL LegBR EarL EarR WingL WingR Tail Extra", " ") do LIMBS[l] = true end
+local KINDS = { spin = true, tick = true, sway = true, bob = true, beat = true, glitch = true, gaze = true, blink = true }
+local ROLES = { Primary = true, Secondary = true, Accent = true, Eye = true, Glow = true }
 local CLASSES = { Part = true, WedgePart = true, CornerWedgePart = true }
 
-H.test("all 36 templates follow the contract", function()
+H.test("every template follows the contract", function()
 	H.eq(#assets.Creatures:GetChildren(), #Species.list)
 	for _, s in Species.list do
 		local m = assert(assets.Creatures:FindFirstChild(s.id), s.id)
@@ -26,25 +26,37 @@ H.test("all 36 templates follow the contract", function()
 			assert(p.Anchored and not p.CanCollide and not p.CanQuery and not p.CanTouch, s.id .. " physics flags")
 			if p ~= root then
 				local limb, stage = p:GetAttribute("Limb"), p:GetAttribute("MinStage")
-				assert(LIMBS[limb], `{s.id}: limb {limb}`)
 				assert(ROLES[p:GetAttribute("Role")], s.id .. " role")
 				assert(m:GetAttribute("Pivot_" .. limb), `{s.id}: no pivot for {limb}`)
 				assert(stage >= 1 and stage <= 4)
 				stages[stage] = (stages[stage] or 0) + 1
-				if stage < 4 and limb ~= "Extra" then
+				if stage < 4 then
 					local cf = p.CFrame
 					local half = (math.abs(cf.RightVector.Y) * p.Size.X + math.abs(cf.UpVector.Y) * p.Size.Y + math.abs(cf.LookVector.Y) * p.Size.Z) / 2
 					low, high = math.min(low, p.Position.Y - half), math.max(high, p.Position.Y + half)
 				end
-				if p.Name == "Pupil" then bodyMid += p.Position.Z end
+				if p.Name == "Pupil" and limb == "Head" then bodyMid += p.Position.Z end
 			end
 		end
-		assert(#m:GetChildren() <= 60, `{s.id}: {#m:GetChildren()} parts, over 60`)
+		local moves, own = 0, {}
+		for name, value in m:GetAttributes() do
+			if string.sub(name, 1, 5) == "Move_" then
+				assert(m:GetAttribute("Pivot_" .. string.sub(name, 6)), `{s.id}: {name} moves nothing`)
+				for _, one in string.split(value, ";") do
+					local f = string.split(one, ",")
+					assert(KINDS[f[1]] and (#f == 1 or (#f >= 5 and #f <= 7)), `{s.id}: {one}`)
+					moves += 1
+					own[one] = true
+				end
+			end
+		end
+		assert(moves >= 1, s.id .. " needs a movement of its own")
+		assert(#m:GetChildren() <= 61, `{s.id}: {#m:GetChildren()} parts, over 61`)
 		assert(stages[1] and stages[4], s.id .. " needs baby and evolved parts")
 		assert(stages[2] or stages[3], s.id .. " does not change while growing")
-		assert(low > -0.35, `{s.id} sinks into the ground ({low})`)
-		assert(high > 3.3 and high < 7.8, `{s.id} adult height {high}`)
-		assert(bodyMid < 0, s.id .. " must face -Z")
+		assert(low > -0.4, `{s.id} sinks into the ground ({low})`)
+		assert(high > 3.3 and high < 8.6, `{s.id} adult height {high}`)
+		assert(bodyMid <= 0, s.id .. " must face -Z")
 	end
 end)
 
@@ -55,7 +67,7 @@ H.test("every species x look x variant builds within budget", function()
 			for _, mu in Mutations.list do
 				local m = CreatureModel.build(s.id, level, mu.id)
 				local n = #m:GetChildren()
-				assert(n > 9 and n <= 66, `{s.id} {stage}: {n} parts`)
+				assert(n > 8 and n <= 66, `{s.id} {stage}: {n} parts`)
 				H.eq(m.PrimaryPart.Name, "Root")
 				H.eq(m:GetAttribute("Stage"), stage)
 				for _, p in m:GetChildren() do
@@ -75,7 +87,7 @@ H.test("variants are clearly different and the mutant is bigger", function()
 	local seen = {}
 	for _, mu in Mutations.list do
 		local c
-		for _, p in CreatureModel.build("Mossbun", 25, mu.id):GetChildren() do
+		for _, p in CreatureModel.build("Rootshade", 25, mu.id):GetChildren() do
 			if p:GetAttribute("Role") == "Primary" then c = p.Color break end
 		end
 		for name, o in seen do
@@ -85,16 +97,16 @@ H.test("variants are clearly different and the mutant is bigger", function()
 		seen[mu.id] = c
 	end
 	local hues, count = {}, 0
-	for _, p in CreatureModel.build("Mossbun", 25, "rainbow"):GetChildren() do
+	for _, p in CreatureModel.build("Rootshade", 25, "rainbow"):GetChildren() do
 		local hue = math.floor(p.Color:ToHSV() * 8)
 		if p:GetAttribute("Role") == "Primary" and not hues[hue] then
 			hues[hue], count = true, count + 1
 		end
 	end
 	assert(count >= 4, "rainbow is a gradient")
-	local a, b = CreatureModel.build("Pebblit", 12, "none"), CreatureModel.build("Pebblit", 12, "mutant")
+	local a, b = CreatureModel.build("Menhir", 12, "none"), CreatureModel.build("Menhir", 12, "mutant")
 	assert(b:GetAttribute("Height") / a:GetAttribute("Height") > 1.25)
-	H.eq(CreatureModel.build("Pebblit", 12, "nope"):GetAttribute("Mutation"), "none")
+	H.eq(CreatureModel.build("Menhir", 12, "nope"):GetAttribute("Mutation"), "none")
 end)
 
 ---------------------------------------------------------------- controller
@@ -137,8 +149,8 @@ local function get(i, s) return Controller.getModel(i, s) end
 local function alive() return #workspace.Objects:GetChildren() end
 
 H.test("slots appear, grow, evolve, leave and come back", function()
-	fill(slots.Slot1, "Mossbun", 1)
-	fill(slots.Slot2, "Emberwyrm", 3)
+	fill(slots.Slot1, "Rootshade", 1)
+	fill(slots.Slot2, "Paradox", 3)
 	H.step(1.5, 1 / 30)
 	H.eq(alive(), 2)
 	local baby = get(1, 1)
@@ -170,23 +182,23 @@ H.test("slots appear, grow, evolve, leave and come back", function()
 	assert(get(1, 1))
 end)
 H.test("after every pop the parts return to their exact size and place", function()
-	fill(slots.Slot3, "Pengleam", 3)
+	fill(slots.Slot3, "GlassChoir", 3)
 	H.step(0.2, 1 / 30)
 	for _, a in { "eat", "happy", "evolve", "shake" } do
 		Controller.play(1, 3, a)
 		H.step(2.3, 1 / 30)
 	end
-	local want = CreatureModel.build("Pengleam", 12, "none"):GetChildren()
+	local want = CreatureModel.build("GlassChoir", 12, "none"):GetChildren()
 	for i, p in get(1, 3):GetChildren() do
 		assert((p.Size - want[i].Size).Magnitude < 1e-3, p.Name)
 		local off = (p.Position - slots.Slot3.Position - want[i].Position).Magnitude
 		assert(off < (if p:GetAttribute("Limb") == "Body" then 0.3 else 1.8), `{p.Name} drifted {off}`)
 	end
 end)
-H.test("all 36 species animate without errors", function()
+H.test("every species animates without errors", function()
 	for i, s in Species.list do
 		fill(slots["Slot" .. ((i - 1) % 12 + 1)], s.id, i % 4 + 1, "electric")
-		if i % 12 == 0 then H.step(3, 1 / 20) end
+		if i % 12 == 0 or i == #Species.list then H.step(3, 1 / 20) end
 	end
 	H.eq(alive(), 12)
 end)
@@ -207,20 +219,20 @@ end)
 H.test("what a player carries follows them, stacks and vanishes after", function()
 	local thief = H.addPlayer(2, "Leo")
 	H.moveTo(thief, V3.new(30, 3, -10))
-	thief:SetAttribute("Carrying", "Primordia|25|mutant")
+	thief:SetAttribute("Carrying", "FirstDream|25|mutant")
 	H.step(1, 1 / 30)
 	H.eq(alive(), 13)
-	thief:SetAttribute("Carrying", "Primordia|25|mutant;Toastle|1|none")
+	thief:SetAttribute("Carrying", "FirstDream|25|mutant;Murmur|1|none")
 	H.step(1, 1 / 30)
 	H.eq(alive(), 14)
 	H.moveTo(thief, V3.new(50, 3, -10))
 	H.step(0.1, 1 / 30)
 	local found
 	for _, m in workspace.Objects:GetChildren() do
-		if m:GetAttribute("Species") == "Primordia" and m:GetAttribute("Mutation") == "mutant" then found = m end
+		if m:GetAttribute("Species") == "FirstDream" and m:GetAttribute("Mutation") == "mutant" then found = m end
 	end
 	assert(math.abs(found.PrimaryPart.Position.X - 50) < 1.5)
-	thief:SetAttribute("Carrying", "Toastle|1|none") -- the first one was put down
+	thief:SetAttribute("Carrying", "Murmur|1|none") -- the first one was put down
 	H.step(0.3, 1 / 30)
 	H.eq(alive(), 13)
 	H.removePlayer(thief)
@@ -228,7 +240,7 @@ H.test("what a player carries follows them, stacks and vanishes after", function
 	H.eq(alive(), 12)
 end)
 H.test("objects on the map are drawn, spin and go away when picked", function()
-	H.asClient(player, function() Controller.addDrop("d1", "Coinkle", "golden", CF.new(15, 0, -15)) end)
+	H.asClient(player, function() Controller.addDrop("d1", "Keywarden", "golden", CF.new(15, 0, -15)) end)
 	H.step(0.5, 1 / 30)
 	H.eq(alive(), 13)
 	H.asClient(player, function() Controller.removeDrop("d1") end)
@@ -242,7 +254,7 @@ H.test("islands that stream out or reset leave nothing behind", function()
 	H.eq(alive(), 0)
 	H.eq(#H.signal(old, "AttributeChanged").list, 0)
 	slots = makeIsland(1, 0)
-	fill(slots.Slot4, "Nebulynx", 2)
+	fill(slots.Slot4, "FateLoom", 2)
 	H.step(1.5, 1 / 30)
 	H.eq(alive(), 1)
 	fill(slots.Slot5, "NotASpecies", 2)

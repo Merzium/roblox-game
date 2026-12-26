@@ -138,7 +138,7 @@ H.test("a new player starts on their island, protected, with an object and a goa
 	Guide = K.mod(A, "Controllers/GuideController")
 	Events = K.mod(A, "Controllers/EventController")
 	H.eq(A:GetAttribute("Protected"), true)
-	H.eq(slot(A, 1):GetAttribute("Species"), "Mossbun")
+	H.eq(slot(A, 1):GetAttribute("Species"), "Rootshade")
 	assert(K.has(A, "GoalText") and K.text(A, "GoalText") ~= "", "no goal on screen")
 	assert(K.mod(A, "Controllers/CreatureController").getModel(A:GetAttribute("Island"), 1), "the object is not drawn")
 	K.clean()
@@ -363,7 +363,7 @@ H.test("the second theft is delivered: an echo, coins, and the victim is paid wh
 	local at, Species = nil, H.require(H.game.ReplicatedStorage.Shared.Config.Species) -- a kind Bo does not have yet
 	for i = 2, 6 do
 		local row = Species.byId[slot(A, i):GetAttribute("Species")]
-		if row and row.id ~= "Mossbun" and (row.rarity == "Common" or row.rarity == "Uncommon") then at = i end
+		if row and row.id ~= "Rootshade" and (row.rarity == "Common" or row.rarity == "Uncommon") then at = i end
 	end
 	assert(at, "nothing to steal")
 	local species = slot(A, at):GetAttribute("Species")

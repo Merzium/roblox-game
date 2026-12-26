@@ -29,7 +29,7 @@ local function sent(p, name, first)
 	return out
 end
 local function object(d, uid, slot, species)
-	local o = { uid = uid, species = species or "Stagleaf", level = 1, mutation = "none", locked = false, echo = false }
+	local o = { uid = uid, species = species or "AbyssWalker", level = 1, mutation = "none", locked = false, echo = false }
 	d.creatures[uid] = o
 	if slot then d.slots[slot] = uid end
 	return o

@@ -140,9 +140,9 @@ local function variants(ctx: any)
 		if m.chance > 0 then
 			local k = i - 2
 			local card = Kit.card(g, { Name = "Variant_" .. m.id, Position = UDim2.new(k % 3 / 3, 4, k // 3 / 2, 3), Size = UDim2.new(1 / 3, -8, 0.5, -6) })
-			local pic, view = Parts.picture(card, "Mossbun", { Position = UDim2.fromOffset(7, 7), Size = UDim2.new(0.5, -10, 1, -14) })
+			local pic, view = Parts.picture(card, "Rootshade", { Position = UDim2.fromOffset(7, 7), Size = UDim2.new(0.5, -10, 1, -14) })
 			pic.BackgroundColor3 = m.color:Lerp(Theme.white, 0.5)
-			Portrait.set(view, "Mossbun", 1, m.id)
+			Portrait.set(view, "Rootshade", 1, m.id)
 			local side = Kit.group(card, { AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -8, 0.5, 0), Size = UDim2.new(0.5, -12, 0, 92) })
 			Kit.text(side, T("mutation_" .. m.id), 22, { center = true, Size = UDim2.new(1, 0, 0, 22) })
 			Kit.text(side, T("ui_variant_income", { n = m.income }), 30, { center = true, TextColor3 = Theme.good, Position = UDim2.fromOffset(0, 26), Size = UDim2.new(1, 0, 0, 30) })

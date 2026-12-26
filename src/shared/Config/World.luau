@@ -15,7 +15,7 @@ local World = {
 	Biomes = {
 		forest = { center = Vector3.new(0, 0, -1100), cost = 0, discoveries = 0 },
 		desert = { center = Vector3.new(1100, 0, 0), cost = 50000, discoveries = 6 },
-		frost = { center = Vector3.new(-1100, 0, 0), cost = 8000000, discoveries = 10 },
+		frost = { center = Vector3.new(-1100, 0, 0), cost = 10000000, discoveries = 10 },
 		arena = { center = Vector3.new(0, 60, 1100), cost = 0, discoveries = 0 },
 		secret = { center = Vector3.new(900, 180, -1000), cost = 0, discoveries = 0, rebirths = 1 },
 	} :: { [string]: { center: Vector3, cost: number, discoveries: number, rebirths: number? } },

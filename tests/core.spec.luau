@@ -40,7 +40,7 @@ local function sent(p, name, first)
 end
 local function creature(profile, species, uid)
 	uid = uid or P.newUid()
-	profile.creatures[uid] = { uid = uid, species = species or "Twigfox", level = 1, mutation = "none", locked = false, echo = false }
+	profile.creatures[uid] = { uid = uid, species = species or "Idol", level = 1, mutation = "none", locked = false, echo = false }
 	return uid
 end
 
@@ -49,7 +49,7 @@ H.test("new player gets the starter kit and a full snapshot", function()
 	boot()
 	local p, d = join(1)
 	H.eq(d.coins, 50) H.eq(d.gems, 0)
-	H.eq(d.creatures[d.slots["1"]].species, "Mossbun")
+	H.eq(d.creatures[d.slots["1"]].species, "Rootshade")
 	H.eq(d.biomes.forest, true) H.eq(d.biomes.desert, nil)
 	for _, key in { "coins", "gems", "income", "pot", "creatures", "slots", "away", "upgrades", "biomes", "runes", "codex", "stats", "quests", "achievements", "cosmetics", "passes", "settings", "shield", "kudos" } do
 		assert(#sent(p, "State", key) > 0, "missing State " .. key)
@@ -61,13 +61,13 @@ H.test("save on leave, reload in another server", function()
 	boot()
 	local p, d = join(1)
 	P.earn(p, 1000, "test")
-	creature(d, "Honeyowl", "abc")
+	creature(d, "Thornmaw", "abc")
 	H.removePlayer(p)
 	H.step(1)
 	H.eq(saved(1).lock, nil) H.eq(saved(1).data.passes, nil)
 	boot({ keepStores = true, jobId = "job-2" })
 	local _, d2 = join(1)
-	H.eq(d2.coins, 1050) H.eq(d2.creatures.abc.species, "Honeyowl") H.eq(d2.stats.lifetimeCoins, 1000)
+	H.eq(d2.coins, 1050) H.eq(d2.creatures.abc.species, "Thornmaw") H.eq(d2.stats.lifetimeCoins, 1000)
 	assert(d2.stats.playtime >= 1, "playtime")
 end)
 H.test("autosave and BindToClose save everyone in parallel", function()
@@ -198,16 +198,16 @@ H.test("corrupt data is cleaned field by field", function()
 	boot()
 	local Schema = H.require(Server.ProfileSchema)
 	local d = Schema.sanitize({
-		coins = 0 / 0, gems = -5, pot = math.huge, items = { berry = 3 }, seeds = { s = { species = "Mossbun" } },
-		creatures = { a = { species = "Mossbun", level = 7.9, mutation = "golden", echo = true, stage = 3 }, b = { species = "Nope" }, c = 5, d = { species = "Twigfox", level = 1e9, mutation = "zz", locked = 1 }, e = { species = {} } },
+		coins = 0 / 0, gems = -5, pot = math.huge, items = { berry = 3 }, seeds = { s = { species = "Rootshade" } },
+		creatures = { a = { species = "Rootshade", level = 7.9, mutation = "golden", echo = true, stage = 3 }, b = { species = "Nope" }, c = 5, d = { species = "Idol", level = 1e9, mutation = "zz", locked = 1 }, e = { species = {} } },
 		slots = { ["1"] = "a", ["2"] = "a", ["3"] = "ghost", ["9"] = "d", ["23"] = "d", ["99"] = "d" }, away = { ghost = 5, a = 1e18 },
-		upgrades = { tree = 1e9, zz = 4 }, biomes = { zz = true, secret = 1 }, codex = { ["Mossbun:none"] = true, ["x:y"] = true, ["Mossbun:golden"] = true, ["mutation:golden"] = true },
+		upgrades = { tree = 1e9, zz = 4 }, biomes = { zz = true, secret = 1 }, codex = { ["Rootshade:none"] = true, ["x:y"] = true, ["Rootshade:golden"] = true, ["mutation:golden"] = true },
 		stats = { picked = 0 / 0, zz = 4, playtime = 10 }, quests = { tutorial = 99, daily = "x", weekly = { week = 1, list = { { id = "zz" }, { id = "w_event", base = 1 } } } },
 		cosmetics = { owned = { trail_leaf = true, zz = true }, trail = "aura_petal", decor = { ["1"] = "decor_lantern", ["2"] = "zz" } },
 		settings = { music = "11", lang = "es" }, achievements = { a_pick = 50 }, purchases = "x", shield = 4,
 	})
 	H.eq(d.coins, 0) H.eq(d.gems, 0) H.eq(d.pot, 0) H.eq(d.items, nil) H.eq(d.seeds, nil)
-	H.eq(count(d.creatures), 2) H.eq(dump(d.creatures.a), "{echo=true,level=7,locked=false,mutation=golden,species=Mossbun,uid=a}")
+	H.eq(count(d.creatures), 2) H.eq(dump(d.creatures.a), "{echo=true,level=7,locked=false,mutation=golden,species=Rootshade,uid=a}")
 	H.eq(d.creatures.d.level, 25) H.eq(d.creatures.d.mutation, "none") H.eq(d.creatures.d.locked, false) H.eq(dump(d.slots), "{1=a}", "closed pedestals hold nothing")
 	H.eq(d.away.ghost, nil) assert(d.away.a <= H.epoch + H.now + 180, "away clamp") H.eq(d.biomes.secret, nil)
 	H.eq(d.upgrades.tree, 50) H.eq(d.upgrades.zz, nil) H.eq(count(d.codex), 2) H.eq(d.stats.picked, 0) H.eq(d.stats.zz, nil)
@@ -300,7 +300,7 @@ H.test("upgrades cost exactly the config price, stop at the top and wait for a r
 	local p, d = join(1)
 	d.coins = 100000
 	ok(H.call(p, "BuyUpgrade", "collector")) H.eq(d.coins, 85000) err(H.call(p, "BuyUpgrade", "collector"), "err_max")
-	ok(H.call(p, "BuyUpgrade", "land")) H.eq(d.coins, 84500) H.eq(d.stats.expanded, 1) ok(H.call(p, "BuyUpgrade", "land")) H.eq(d.coins, 84500 - 15000) H.step(1)
+	ok(H.call(p, "BuyUpgrade", "land")) H.eq(d.coins, 84750) H.eq(d.stats.expanded, 1) ok(H.call(p, "BuyUpgrade", "land")) H.eq(d.coins, 84750 - 11250) H.step(1)
 	err(H.call(p, "BuyUpgrade", "land"), "err_no_coins") err(H.call(p, "BuyUpgrade", "nope"), "err_not_found") err(H.call(p, "BuyUpgrade", "prism"), "err_need_rebirth")
 	d.stats.rebirths = 1 d.coins = 1e8 ok(H.call(p, "BuyUpgrade", "prism")) H.eq(d.upgrades.prism, 1)
 	H.step(1) ok(H.call(p, "BuyUpgrade", "den")) H.eq(P.denCapacity(d), 18)
@@ -405,7 +405,7 @@ local function traders()
 	local a, da = join(1)
 	local b, db = join(2)
 	da.stats.playtime, db.stats.playtime = 5000, 5000
-	return a, da, b, db, creature(da, "Honeyowl"), creature(db, "Stagleaf")
+	return a, da, b, db, creature(da, "Thornmaw"), creature(db, "AbyssWalker")
 end
 local function openTrade(a, b)
 	ok(H.call(a, "TradeRequest", b)) ok(H.call(b, "TradeRespond", a, true))
@@ -420,7 +420,7 @@ H.test("trade: happy path swaps, counts and saves both", function()
 	openTrade(a, b)
 	ok(H.call(a, "TradeOffer", ua, true)) ok(H.call(b, "TradeOffer", ub, true))
 	local last = sent(a, "Trade") last = last[#last].args[1]
-	H.eq(last.with.id, 2) H.eq(last.mine[1], ua) H.eq(last.theirs[1].species, "Stagleaf")
+	H.eq(last.with.id, 2) H.eq(last.mine[1], ua) H.eq(last.theirs[1].species, "AbyssWalker")
 	ok(H.call(a, "TradeReady", true)) ok(H.call(b, "TradeReady", true))
 	H.step(4) assert(da.creatures[ua], "not yet")
 	H.step(2)

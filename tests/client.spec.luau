@@ -204,10 +204,10 @@ H.test("every Fx payload of the contract runs, is audible and settles", function
 	local list = {
 		{ "Placed", { island = island, slot = 1 } }, { "LevelUp", { island = island, slot = 1, level = 2, evolved = false, stage = 1 } }, { "LevelUp", { island = island, slot = 1, level = 5, evolved = true, stage = 2 } },
 		{ "LevelUp", { island = island, slot = 1, level = 25, evolved = true, stage = 4 } }, { "Expand", { land = 1 } }, { "Rebirth", { island = island, rebirths = 1 } }, { "Collect", { amount = 250 } }, { "Collect", { amount = 3 } },
-		{ "Snatch", { by = "Ana", from = "Bo", species = "Mossbun" } }, { "Snatch", { by = "Bo", from = "Ana", species = "Mossbun" } },
-		{ "StealStart", { island = island, slot = 1, thief = "Bo" } }, { "StealDone", { thief = "Ana", victim = "Bo", species = "Mossbun" } }, { "StealDone", { thief = "Bo", victim = "Ana", species = "Mossbun" } },
-		{ "Recovered", { thief = "Bo", by = "Ana", species = "Mossbun" } }, { "Recovered", { thief = "Ana", by = "Bo", species = "Mossbun" } },
-		{ "Unlock", { biome = "desert" } }, { "Rune", { id = "forest" } }, { "Fireworks", {} }, { "QuestDone", { id = "t_pick" } }, { "Discover", { species = "Mossbun", mutation = "golden", gems = 1 } },
+		{ "Snatch", { by = "Ana", from = "Bo", species = "Rootshade" } }, { "Snatch", { by = "Bo", from = "Ana", species = "Rootshade" } },
+		{ "StealStart", { island = island, slot = 1, thief = "Bo" } }, { "StealDone", { thief = "Ana", victim = "Bo", species = "Rootshade" } }, { "StealDone", { thief = "Bo", victim = "Ana", species = "Rootshade" } },
+		{ "Recovered", { thief = "Bo", by = "Ana", species = "Rootshade" } }, { "Recovered", { thief = "Ana", by = "Bo", species = "Rootshade" } },
+		{ "Unlock", { biome = "desert" } }, { "Rune", { id = "forest" } }, { "Fireworks", {} }, { "QuestDone", { id = "t_pick" } }, { "Discover", { species = "Rootshade", mutation = "golden", gems = 1 } },
 		{ "EventHit", { id = "none", position = V3.new(0, 3, 0) } }, { "Kudos", { from = "Bo" } },
 	}
 	for _, row in list do
@@ -302,7 +302,7 @@ H.test("a pedestal levels up with one press and opens its panel with the other",
 	end
 	local main
 	for _, d in slot(A, 1):GetDescendants() do if d:IsA("ProximityPrompt") and d ~= prompt then main = d end end
-	assert(main and string.find(main.ObjectText, "Mossbun"), "no prompt on my pedestal")
+	assert(main and string.find(main.ObjectText, "Sombra de Raíz"), "no prompt on my pedestal")
 	profileOf(A).coins = 1000
 	press(main)
 	local _, first = next(profileOf(A).creatures)
@@ -561,18 +561,18 @@ H.test("language change rewrites signs and prompts live", function()
 	label:SetAttribute("LocKey", "biome_forest")
 	label:AddTag("LocKey")
 	label.Parent = ws.Map
-	H.eq(label.Text, "Bosque Susurrante")
+	H.eq(label.Text, "Ruinas Susurrantes")
 	go(A, slot(A, 5).Position + V3.new(0, 3, 4))
 	H.step(1)
 	local prompt = promptOn(slot(A, 5))
 	H.eq(prompt.ActionText, "Elegir del almacén")
 	assert(H.call(A, "SetSetting", "lang", "en").ok)
 	H.step(1)
-	H.eq(label.Text, "Whispering Woods")
+	H.eq(label.Text, "Whispering Ruins")
 	H.eq(prompt.ActionText, "Choose from storage")
 	assert(H.call(A, "SetSetting", "lang", "es").ok)
 	H.step(1)
-	H.eq(label.Text, "Bosque Susurrante")
+	H.eq(label.Text, "Ruinas Susurrantes")
 	label:Destroy()
 end)
 

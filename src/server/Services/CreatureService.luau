@@ -23,7 +23,7 @@ local CreatureService = {
 	event = 1, -- income multiplier of the running world event
 }
 
-local DISCOVERY_GEMS = { 2, 5, 10, 20, 40, 80, 150 } -- by rarity order
+local DISCOVERY_GEMS = { 2, 5, 10, 20, 40, 80, 110, 150, 200, 300 } -- by rarity order
 local COLLECTOR_TICK = 5 -- seconds between automatic collections
 local WELCOME_MIN = 60 -- shorter absences are treated as a rejoin
 local RARE = 3 -- rarity order counted by the "rares" stat

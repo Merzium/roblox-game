@@ -43,7 +43,7 @@ for i, spec in specs do
 	for _, p in m:GetChildren() do p.CFrame = at * p.CFrame end
 	m.Parent = group
 	local tile = roblox.Instance.new("Part")
-	tile.Size, tile.CFrame, tile.Color = roblox.Vector3.new(GAP * 0.86, 0.3, 5.4), roblox.CFrame.new(-col * GAP, -row * GAP * ROW - 0.16, 0), roblox.Color3.fromRGB(150, 205, 120)
+	tile.Size, tile.CFrame, tile.Color = roblox.Vector3.new(GAP * 0.86, 0.3, 5.4), roblox.CFrame.new(-col * GAP, -row * GAP * ROW - 0.16, 0), roblox.Color3.fromRGB(58, 52, 84)
 	tile.Parent = group
 end
 fs.writeFile(out, roblox.serializeModel({ group }))

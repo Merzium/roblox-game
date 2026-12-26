@@ -1,5 +1,5 @@
 --!strict
--- Builds the finished look of an object: template -> level (four looks) -> variant.
+-- Builds the finished look of an entity: template -> level (four forms) -> variant.
 -- Pure function of its inputs. Used by the island renderer and by every ViewportFrame.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Config = script.Parent.Parent.Config
@@ -17,19 +17,10 @@ local MUTATIONS: { [string]: Palette } = {
 	dark = { Primary = rgb(52, 36, 78), Secondary = rgb(104, 78, 146), Accent = rgb(214, 60, 120), Glow = rgb(196, 90, 255), Iris = rgb(255, 60, 90) },
 	mutant = { Primary = rgb(128, 208, 58), Secondary = rgb(214, 255, 140), Accent = rgb(166, 74, 214), Glow = rgb(190, 255, 60), Iris = rgb(150, 40, 200) },
 }
--- Growth per limb group (baby, young, adult, evolved): babies are mostly head.
-local PROPORTION: { [string]: { number } } = {
-	Head = { 1.32, 1.15, 1, 1 },
-	Ear = { 0.8, 0.95, 1, 1 },
-	Tail = { 0.75, 0.9, 1, 1 },
-	Wing = { 0.7, 0.85, 1, 1.12 },
-}
-local BIG_EYES = { 1.22, 1.1, 1, 1 }
-local EYE_PARTS = { Sclera = true, Lid = true, Pupil = true, Iris = true, Shine = true }
 local SPARKS = 5
 local SPARKLY = { electric = true, dark = true, mutant = true, rainbow = true }
 
-local CreatureModel = { EYE_PARTS = EYE_PARTS }
+local CreatureModel = {}
 
 local function wrapHue(h: number): number
 	return h - math.floor(h)
@@ -96,15 +87,16 @@ local function addSparks(model: Model, mutation: string, height: number, radius:
 		spark.Color = if not look then Color3.fromHSV(i / SPARKS, 0.65, 1) elseif i % 2 == 0 then look.Accent else look.Glow
 		spark.Material = Enum.Material.Neon
 		spark.Anchored, spark.CanCollide, spark.CanQuery, spark.CanTouch, spark.CastShadow = true, false, false, false, false
-		spark:SetAttribute("Limb", "Extra")
+		spark:SetAttribute("Limb", "Spark")
 		spark:SetAttribute("Role", "Glow")
 		spark:SetAttribute("MinStage", 1)
-		spark:SetAttribute("Spin", true)
 		spark.Parent = model
 	end
+	model:SetAttribute("Pivot_Spark", Vector3.zero)
+	model:SetAttribute("Move_Spark", "spin,0,1,0,0.9")
 end
 
--- Attributes on the result: Species, Stage, Mutation, Height, and Pivot_<Limb> (relative to Root, already scaled).
+-- Attributes on the result: Species, Stage, Mutation, Height, Scale, Move_<Limb> and Pivot_<Limb> (relative to Root, already scaled).
 function CreatureModel.build(species: string, level: number, mutation: string?): Model
 	local mutationId = if mutation and Mutations.byId[mutation] then mutation else "none"
 	local stage = Economy.stage(level)
@@ -113,43 +105,14 @@ function CreatureModel.build(species: string, level: number, mutation: string?):
 	local root = model.PrimaryPart :: BasePart
 	local scale = Balance.STAGE_SCALE[stage] * Mutations.byId[mutationId].scale
 
-	local pivots: { [string]: Vector3 } = {}
-	for name, value in model:GetAttributes() do
-		if string.sub(name, 1, 6) == "Pivot_" then
-			pivots[string.sub(name, 7)] = value :: any
-		end
-	end
-	local neck = pivots.Head or Vector3.zero
-	local headScale = PROPORTION.Head[stage]
-	-- A limb grows around its own pivot; ears ride on the (bigger) head.
-	local function grow(limb: string, p: Vector3): (Vector3, number)
-		local group = string.gsub(limb, "[LR]$", "")
-		local own = if PROPORTION[group] then PROPORTION[group][stage] else 1
-		local pivot = pivots[limb] or Vector3.zero
-		local at = pivot + (p - pivot) * own
-		if group == "Ear" then
-			return neck + (at - neck) * headScale, own * headScale
-		end
-		return at, own
-	end
-
-	local eyes: { [number]: Vector3 } = {}
-	local parts: { BasePart } = {}
-	for _, child in model:GetChildren() do
-		if child:IsA("BasePart") and child ~= root then
-			if (child:GetAttribute("MinStage") :: number) > stage then
-				child:Destroy()
-			else
-				table.insert(parts, child)
-				if child.Name == "Pupil" then
-					eyes[math.sign(child.CFrame.Position.X)] = child.CFrame.Position
-				end
-			end
-		end
-	end
-
 	local height, radius = 0, 0
-	for _, part in parts do
+	for _, part in model:GetChildren() do
+		if not part:IsA("BasePart") or part == root then
+			continue
+		elseif (part:GetAttribute("MinStage") :: number) > stage then
+			part:Destroy()
+			continue
+		end
 		part.Color = colorOf(part, model, mutationId)
 		if part:GetAttribute("Role") ~= "Eye" then
 			if mutationId == "golden" then
@@ -158,21 +121,16 @@ function CreatureModel.build(species: string, level: number, mutation: string?):
 				part.Reflectance, part.Transparency = 0.12, math.max(part.Transparency, 0.28)
 			end
 		end
-		local at, size = part.CFrame.Position, 1
-		local eye = if EYE_PARTS[part.Name] then eyes[math.sign(at.X)] else nil
-		if eye then
-			size = BIG_EYES[stage]
-			at = eye + (at - eye) * size
-		end
-		local moved, grown = grow(part:GetAttribute("Limb") :: string, at)
-		size *= grown * scale
-		part.Size *= size
-		part.CFrame = part.CFrame.Rotation + moved * scale
-		height = math.max(height, moved.Y * scale + part.Size.Y / 2)
-		radius = math.max(radius, math.abs(moved.X) * scale + part.Size.X / 2)
+		local at = part.CFrame.Position * scale
+		part.Size *= scale
+		part.CFrame = part.CFrame.Rotation + at
+		height = math.max(height, at.Y + part.Size.Y / 2)
+		radius = math.max(radius, math.abs(at.X) + part.Size.X / 2)
 	end
-	for limb, pivot in pivots do
-		model:SetAttribute("Pivot_" .. limb, (grow(limb, pivot)) * scale)
+	for name, value in model:GetAttributes() do
+		if string.sub(name, 1, 6) == "Pivot_" then
+			model:SetAttribute(name, (value :: any) * scale)
+		end
 	end
 	if SPARKLY[mutationId] then
 		addSparks(model, mutationId, height, math.max(radius, 1) + 0.4)
@@ -182,6 +140,7 @@ function CreatureModel.build(species: string, level: number, mutation: string?):
 	model:SetAttribute("Stage", stage)
 	model:SetAttribute("Mutation", mutationId)
 	model:SetAttribute("Height", height)
+	model:SetAttribute("Scale", scale)
 	return model
 end
 

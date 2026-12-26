@@ -11,7 +11,7 @@ local function with(change) local b = table.clone(NONE) for k, v in change do b[
 local function near(a, b, msg) if math.abs(a - b) > 1e-9 * math.max(1, math.abs(b)) then error(`{msg or "near"}: expected {b}, got {a}`, 2) end end
 
 H.test("income per rarity is the one of the design", function()
-	local want = { Common = 1, Uncommon = 5, Rare = 20, Epic = 75, Legendary = 250, Mythic = 1000, Secret = 5000 }
+	local want = { Common = 1, Uncommon = 5, Rare = 20, Epic = 75, Legendary = 250, Mythic = 1000, Divine = 2500, Celestial = 5000, Forbidden = 10000, Secret = 25000 }
 	local seen = {}
 	for _, s in Species.list do
 		H.eq(Economy.objectIncome(object(s.id)), want[s.rarity], s.id)
@@ -20,12 +20,12 @@ H.test("income per rarity is the one of the design", function()
 	for rarity in want do assert(seen[rarity], "nothing is " .. rarity) end
 end)
 H.test("levels, variants, echoes and boosts multiply", function()
-	near(Economy.objectIncome(object("Mossbun", 25)), 1 + 24 * Balance.LEVEL_INCOME)
-	near(Economy.objectIncome(object("Mossbun", 1, "rainbow")), 8)
-	near(Economy.objectIncome(object("Mossbun", 1, "rainbow"), 5), 8 * 1.5)
-	near(Economy.objectIncome(object("Mossbun"), 5), 1, "the prism only helps variants")
-	near(Economy.objectIncome(object("Mossbun", 1, "none", true)), Balance.ECHO_INCOME)
-	local list = { object("Mossbun"), object("Honeyowl") }
+	near(Economy.objectIncome(object("Rootshade", 25)), 1 + 24 * Balance.LEVEL_INCOME)
+	near(Economy.objectIncome(object("Rootshade", 1, "rainbow")), 8)
+	near(Economy.objectIncome(object("Rootshade", 1, "rainbow"), 5), 8 * 1.5)
+	near(Economy.objectIncome(object("Rootshade"), 5), 1, "the prism only helps variants")
+	near(Economy.objectIncome(object("Rootshade", 1, "none", true)), Balance.ECHO_INCOME)
+	local list = { object("Rootshade"), object("Thornmaw") }
 	near(Economy.plotIncome(list, NONE), 21)
 	near(Economy.plotIncome(list, with({ tree = 50 })), 21 * 5)
 	near(Economy.plotIncome(list, with({ rebirths = 2, event = 2 })), 21 * 2 * 2)
@@ -65,7 +65,7 @@ H.test("upgrade and rebirth costs rise and end", function()
 	assert(Economy.rebirthCost(1) > Economy.rebirthCost(0))
 	H.eq(Economy.rebirthCost(Balance.REBIRTH_MAX), nil)
 	assert(Balance.STEAL_CARRY_SPEED - Economy.upgradeValue("fence", 99) > 0.4, "a thief can always walk")
-	assert(Economy.carrySpeed({ "Voidonut" }) >= 0.75)
+	assert(Economy.carrySpeed({ "Zero" }) >= 0.75)
 end)
 H.test("number format truncates", function()
 	H.eq(Format.number(999.9), "999")
@@ -82,7 +82,7 @@ H.test("configs reference things that exist", function()
 		assert(table.find(Economy.ZONES, s.zone), s.id)
 		rarest[s.zone] = math.max(rarest[s.zone] or 0, Rarities.byId[s.rarity].order)
 	end
-	H.eq(#Species.list, 36)
+	H.eq(#Species.list, 45)
 	assert(Species.byId[Balance.STARTER_SPECIES])
 	H.eq(#Balance.STAGE_LEVELS, #Balance.STAGE_SCALE)
 	local Schema = H.require(H.game:GetService("ServerScriptService").Server.ProfileSchema)

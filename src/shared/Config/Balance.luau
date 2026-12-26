@@ -2,7 +2,7 @@
 -- Every tunable constant that is not a list. tests/economy_sim.luau checks the pacing.
 return {
 	START_COINS = 50,
-	STARTER_SPECIES = "Mossbun", -- already on its pedestal, so a new player sees at once what pedestals are for
+	STARTER_SPECIES = "Rootshade", -- already on its pedestal, so a new player sees at once what pedestals are for
 
 	-- Objects. Income = rarity * variant * level.
 	LEVEL_MAX = 25,
@@ -23,7 +23,7 @@ return {
 
 	-- Carrying found objects home
 	PICK_RANGE = 14,
-	CARRY_SLOW = 0.03, -- speed lost per rarity step of the best object carried
+	CARRY_SLOW = 0.022, -- speed lost per rarity step of the best object carried
 
 	-- Snatching from the hands of whoever carries a found object
 	SNATCH_RANGE = 10,
@@ -51,7 +51,7 @@ return {
 
 	-- Rebirth: coins, object levels and the land and production upgrades start over
 	REBIRTH_COST = 5e8,
-	REBIRTH_COST_MULT = 2.2,
+	REBIRTH_COST_MULT = 2.7,
 	REBIRTH_INCOME = 0.5, -- permanent, per rebirth
 	REBIRTH_GEMS = 50,
 	REBIRTH_MAX = 10,

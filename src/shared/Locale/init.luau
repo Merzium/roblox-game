@@ -24,7 +24,7 @@ function Locale.t(key: string, args: { [string]: any }?): string
 			if v == nil then
 				return "{" .. k .. "}"
 			end
-			-- args may be Locale keys themselves (species_Mossbun, quest_d_feed...), filled from the same args
+			-- args may be Locale keys themselves (species_Menhir, quest_d_feed...), filled from the same args
 			if type(v) == "string" and string.find(v, "^%l+_") and strings[v] then
 				local rest = table.clone(args)
 				rest[k] = nil

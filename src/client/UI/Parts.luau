@@ -53,7 +53,7 @@ function Parts.rarityText(rarityId: string): Color3
 	return Rarities.byId[rarityId].color:Lerp(Theme.ink, 0.45)
 end
 
--- "Golden Mossbun": the name of an object with its variant.
+-- "Golden Rootshade": the name of an object with its variant.
 function Parts.name(o: { read species: string, read mutation: string? }): string
 	local variant = o.mutation or "none"
 	return if variant == "none" then T("species_" .. o.species) else T("ui_variant_name", { species = T("species_" .. o.species), variant = T("mutation_" .. variant) })
