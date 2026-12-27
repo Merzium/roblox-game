@@ -955,6 +955,18 @@ H.test("a trial shows two rings, moves on with each one and celebrates", functio
 	H.eq(named("TrialRing"), 0, "rings stay after the race")
 	fx("TrialDone", { id = id, time = 30, medal = 3, best = 30, first = true })
 	H.step(5, 1 / 30)
+	-- the cue of the end can arrive before the last attributes: the clock must not start again
+	local Race = mod("UI/Adventure/Race")
+	A:SetAttribute("Trial", id) A:SetAttribute("TrialRing", 4)
+	H.step(0.3, 1 / 30)
+	assert(H.asClient(A, Race.running), "the clock runs")
+	fx("TrialDone", { id = id, time = 30, medal = 3, best = 30, first = false })
+	A:SetAttribute("TrialRing", 5)
+	H.step(0.3, 1 / 30)
+	A:SetAttribute("Trial", "") A:SetAttribute("TrialRing", 0)
+	H.step(0.3, 1 / 30)
+	assert(not H.asClient(A, Race.running), "the clock stays after the race")
+	H.step(6, 1 / 30)
 	clean()
 end)
 

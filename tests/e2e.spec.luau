@@ -70,7 +70,7 @@ end
 -- Walks to the nearest object it may take, holds the prompt and has it in the hands.
 local function pickNearest(p, wanted)
 	local Drops = K.mod(p, "Controllers/DropController")
-	for _ = 1, 25 do
+	for _ = 1, 75 do -- by chance everything in an area may have to be won for a minute
 		local best, d, at = nil, math.huge, K.at(p)
 		for _, node in H.game.ReplicatedStorage.Drops:GetChildren() do
 			local spot, area = node:GetAttribute("Position"), node:GetAttribute("Area")

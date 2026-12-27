@@ -42,15 +42,21 @@ local function pump()
 		if tap then
 			tap:Disconnect()
 		end
-		if close then
-			close()
-		end
-		task.delay(GAP, function()
+		task.delay(GAP, function() -- before anything that could fail: a broken card must not hold back the others
 			busy = false
 			pump()
 		end)
+		if close then
+			close()
+		end
 	end
-	close = moment.show(finish)
+	local ok, result = pcall(moment.show, finish)
+	if not ok then
+		warn(`[Moments] {result}`)
+		finish()
+		return
+	end
+	close = result
 	if close then
 		skip = finish
 		task.delay(moment.stay or 2, finish)

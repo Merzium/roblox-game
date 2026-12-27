@@ -15,7 +15,7 @@ Todo lo de aquí se ejecuta sin Roblox Studio, con un simulador propio que corre
 | Guardado, intercambios con caídas del servidor en cada paso, compras (paquetes de gemas y colección incluidos), límites | `core` | 45 bien |
 | Aparición, transporte, pedestales, dinero, santuario, robo, defensa, renacer y los 7 eventos | `gameplay` | 43 bien |
 | Trampas: posiciones falsas, cuentas compinchadas, reconexiones, vender ecos | `security` | 18 bien |
-| Interfaz en español e inglés, sin textos a medias | `ui`, `e2e` | 27 bien, más la partida completa; 91 pantallas en dos tamaños y dos idiomas sin textos cortados |
+| Interfaz en español e inglés, sin textos a medias | `ui`, `e2e` | 28 bien, más la partida completa; 91 pantallas en dos tamaños y dos idiomas sin textos cortados |
 | Efectos, sonido, guía, interacciones y temas que repintan el santuario | `client` | 33 bien |
 | Las 45 entidades en sus 4 aspectos y todas las variantes | `creatures` | 10 bien |
 | Ritmo de la economía y reglas puras | `economy_sim`, `logic` | 38 bien |
