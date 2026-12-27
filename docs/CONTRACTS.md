@@ -30,6 +30,29 @@ passes:    { [passKey]: true } (derived)           settings: { music, sfx: "0"..
 shield:    { until: unixTime, ready: unixTime }    kudos: number (left today)
 ```
 
+Growth keys (Config/Keeper, Secrets, Trials, Tasks):
+```
+xp: number                          -- Keeper.progress(xp) -> level, xp in it, xp it asks for
+talents: { [talentId]: points }     fragments: { ["forest3"]: true }       trials: { [trialId]: { best, medal, paid } }
+task: { id, base, goal, count }     -- the job on the HUD; progress = stats[task.stat] - base; id "" during the tutorial
+gift: number (unix day of the last one)      charm: number (lucky finds left)
+stats also: tamed chests fragments trials tasks powers
+```
+
+## Adventure (challenges, powers, secrets)
+Everything is decided by the server from positions it sees; clients only draw it.
+- **Drops** gain attributes: `Temper` ("" calm | restless | sealed | watching), `Tier` 1..4, `Phase` (number), `Won` (user id, 0 = nobody), `WonUntil` (server time).
+  restless: `Hops` left, `HopAt` (server time of its next jump, 0 = calm now), and `Position` changes when it jumps. sealed: `Stones` (how many), `Lit` (bit mask, bit i-1 = stone i), `SealEnd` (server time, 0 = nobody started); stone places = `Tempers.stone(Position, i, Stones, Phase)`.
+  watching: open eye = `Tempers.looking(serverTime, Phase, Tier)`; seen = it moves to another spot. Not won yet -> `PickUp` answers `err_untamed`; won by another -> `err_not_yours`.
+- `ReplicatedStorage.Secrets`: one Configuration per chest: `Chest` (Config/Secrets id), `Zone`, `Area`, `Position`, `Yaw`.
+- **Player attributes**: `Level`, `Rank` (1..7), `Chain`, `ChainUntil` (server time), `Veil` (server time until), `Trial` ("" or id), `TrialRing` (next ring, 1-based; 0 = countdown), `TrialStart` (server time the clock starts).
+- **Replies**: `OpenChest -> { coins, gems, xp }`, `TakeFragment -> { zone, found, total }`, `UsePower -> { cooldown }`, `StartTrial -> { starts, rings }`, `ClaimGift -> { id, coins?, gems?, finds? }`, `SpendTalent -> { points }`.
+- **Fx**: `Xp {amount, chain, at?}`, `KeeperLevel {level, rank, rankUp, powers = {ids}}` (to the player) and `KeeperUp {player, level}` (to all), `Won {id, position, temper, species}`, `Hop {id, from, to}`, `Seal {id, stone, lit, stones}`, `SealLost {id}`, `Seen {id, position}`,
+  `Chest {chest, position, coins, gems}`, `Fragment {id, zone, found, total, complete}`, `TrialRing {id, ring, rings}`, `TrialDone {id, time, medal, best, first}`, `TrialLost {id}`, `Power {player, id}` (to the others), `TaskDone {id, coins, gems, xp}`.
+- Server API: `KeeperService.xp(player, kind, amount, at?)`, `.level(player)`, `.talent(player, id) -> share`, `.veiled(player)`; `TaskService`, `GiftService`, `TemperService`, `SecretsService`, `TrialService`.
+- **Map tags**: `ChestSpot` (Attachment; its LookVector = front of the chest; at least 9 per zone lobby/forest/desert/frost, at least a third of them up high or out of sight), `Fragment` (invisible anchored Part, attribute `FragmentId`), `TrialAltar` (Model with PrimaryPart, `TrialId`), `TrialRing` (invisible Part whose -Z is the way through; `TrialId`, `Order` 1..n, n = 9..12), `Vista` (Part at a lookout; `Name` = Locale key; first visit is celebrated by the client).
+- **MeshProp** (Model): PrimaryPart `Root`, attributes `Mesh` (file in assets/meshes) and `MeshScale`, child Model `Fallback` (the same thing in Parts, no collisions) and invisible collider Parts. `Fx/MeshProps` swaps Fallback for the sculpted mesh.
+
 ## World instances
 `Workspace.Map` (built by `build/`, saved to `assets/Map.rbxm`): `Lobby`, `Forest`, `Desert`, `Frost`, `Arena`, `Secret`, `Sky`.
 `Workspace.Islands` (created by the server): `Island1..8`, clones of `ServerStorage.Assets.IslandTemplate` pivoted to `World.islandCFrame(i)`.
@@ -94,6 +117,17 @@ Notify args may be Locale keys (`species_*`, `quest_*`...): `Locale.t` translate
 Trade requests arrive as `Notify("info", "toast_trade_request", { name, userId, seconds })`; the client answers with `TradeRespond(player, bool)`.
 Names are `<kind>_<id>`, descriptions `<kind>_desc_<id>` (upgrade, achievement, product, pass, cosmetic); quest and achievement texts use `{goal}`.
 Helpers: `CreatureService.give`, `DropService.add`, `Replicator.{notify, notifyAll, fx, fxAll, eventState, derive, observe}`, `SocialService.hasFriend`, `AnalyticsService.custom`. `onLoad` must not yield.
+
+## Lanes of the overhaul
+Shared configs (`Keeper, Tempers, Secrets, Trials, Tasks`), `Net`, `ProfileSchema`, `Visual/MeshLibrary`, `Fx/MeshProps`, `build/blender/{forge,run}.py`, `tests/{harness,mesh.spec}.luau`: director. Ask before changing a name or a signature; tuning numbers is fine for the lane that owns the system.
+| Lane | Owns |
+|---|---|
+| Gameplay | `Services/{Temper,Secrets,Trial,Drop,Carry,Biome,Event,Steal}Service.luau`, power checks in `Services/PowerService.luau`, `Locale/Adventure.luau`, `tests/adventure.spec.luau`, `tests/gameplay.spec.luau` |
+| Progression | `Services/{Keeper,Task,Gift,Quests,Creature,Plot}Service.luau`, `Config/{Quests,Achievements,Balance}.luau`, `Logic/Economy.luau`, `Locale/Keeper.luau`, `tests/{progress,core}.spec.luau`, `tests/economy_sim.luau` |
+| Sculptors | `build/blender/creatures/<their file>.py`, `build/blender/props/*.py`, and what they generate in `assets/{meshes,blender}` |
+| Map | `build/world/**`, `build/lib/**`, `assets/{Map,ServerAssets,Lighting}.rbxm`, `Locale/World.luau` |
+| UI | `src/client/UI/**`, `Locale/UI.luau`, `tools/ui_*`, `tests/ui.spec.luau` |
+| Motion | `src/client/Controllers/**`, `src/client/Fx/**` (but MeshProps), `build/audio/**`, `assets/audio/**`, `Locale/Fx.luau`, `tests/client.spec.luau` |
 
 ## File ownership
 | Lane | Owns |

@@ -723,6 +723,51 @@ class("CollectionService", {
 	HasTag = function(_, i, t) return i:HasTag(t) end, AddTag = function(_, i, t) i:AddTag(t) end, RemoveTag = function(_, i, t) i:RemoveTag(t) end,
 })
 class("Debris", { AddItem = function(_, i, t) task.delay(t or 10, function() if raw[i].parent then i:Destroy() end end) end })
+-- EditableMesh as its documentation describes it: ids, errors on unknown ids, unusable once destroyed. H.noMeshes = refused by the game settings.
+local function editable(self)
+	local m = raw[self].mesh
+	assert(m and not m.dead, "EditableMesh was destroyed")
+	return m
+end
+local function newId(m, kind, v)
+	m.n += 1
+	m[kind][m.n] = v
+	return m.n
+end
+class("EditableMesh", {
+	AddVertex = function(self, p) assert(typeof(p) == "Vector3") return newId(editable(self), "vertices", p) end,
+	AddColor = function(self, c, a) assert(typeof(c) == "Color3" and type(a) == "number") return newId(editable(self), "colors", c) end,
+	AddTriangle = function(self, a, b, c)
+		local m = editable(self)
+		assert(m.vertices[a] and m.vertices[b] and m.vertices[c], "unknown vertex id")
+		m.count += 1
+		assert(m.count <= 20000, "too many triangles")
+		return newId(m, "faces", { a, b, c })
+	end,
+	SetFaceColors = function(self, f, ids)
+		local m = editable(self)
+		assert(m.faces[f] and #ids == 3 and m.colors[ids[1]] and m.colors[ids[2]] and m.colors[ids[3]], "bad face colours")
+	end,
+	Destroy = function(self) raw[self].mesh.dead = true end,
+})
+class("AssetService", {
+	CreateEditableMesh = function()
+		assert(not H.noMeshes, "EditableMesh is not enabled for this experience")
+		local m = wrap("EditableMesh")
+		raw[m].mesh = { n = 0, count = 0, vertices = {}, colors = {}, faces = {} }
+		return m
+	end,
+	CreateDataModelContentAsync = function(_, content)
+		task.wait()
+		return "Success", { frozen = table.clone(editable(content.object)) }
+	end,
+	CreateMeshPartAsync = function(_, content)
+		task.wait()
+		local p = wrap("MeshPart")
+		raw[p].mesh = content.frozen or editable(content.object)
+		return p
+	end,
+})
 class("Workspace", { BulkMoveTo = function(_, parts, frames) assert(#parts == #frames, "BulkMoveTo: list sizes differ"); for i, p in parts do p.CFrame = frames[i] end end, GetServerTimeNow = function() return H.epoch + H.now end, Raycast = function() return nil end, GetPartBoundsInRadius = function() return {} end, GetPartBoundsInBox = function() return {} end })
 class("Camera", { WorldToViewportPoint = function() return roblox.Vector3.new(640, 360, 10), true end, WorldToScreenPoint = function() return roblox.Vector3.new(640, 360, 10), true end })
 class("SoundService", { PlayLocalSound = noop })
@@ -798,6 +843,7 @@ for _, n in { "Vector3", "Vector2", "CFrame", "Color3", "UDim", "UDim2", "Rect",
 	env[n] = if ok then v else nil
 end
 env.TweenInfo = { new = function(t, ...) return { Time = t or 1, extra = { ... } } end }
+env.Content = { fromObject = function(object) return { object = object } end }
 env.RaycastParams = { new = function() return {} end }
 env.OverlapParams = { new = function() return {} end }
 env.Random = { new = function(seed)
@@ -831,6 +877,9 @@ end
 env.shared, env._G = {}, {}
 
 local function loadSource(inst)
+	if raw[inst].json then
+		return function() return serde.decode("json", fs.readFile(raw[inst].json)) end
+	end
 	local src = raw[inst].source
 	local e = table.clone(env) -- luau.load ignores metatables on the environment
 	e.script = inst
@@ -981,6 +1030,17 @@ function H.boot(opts)
 	local rAssets, sAssets = wrap("Folder"), wrap("Folder")
 	rAssets.Name, sAssets.Name = "Assets", "Assets"
 	setParent(rAssets, svc("ReplicatedStorage")) setParent(sAssets, svc("ServerStorage"))
+	if opts.assets or opts.meshes then
+		local meshes = wrap("Folder")
+		meshes.Name = "Meshes"
+		setParent(meshes, rAssets)
+		for _, file in fs.readDir("assets/meshes") do
+			local module = wrap("ModuleScript")
+			module.Name = string.gsub(file, "%.json$", "")
+			raw[module].json = "assets/meshes/" .. file
+			setParent(module, meshes)
+		end
+	end
 	if opts.assets then
 		local function import(file, parent, name)
 			for _, r in roblox.deserializeModel(fs.readFile(file)) do

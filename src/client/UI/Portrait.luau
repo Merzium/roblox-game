@@ -5,6 +5,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local Economy = require(ReplicatedStorage.Shared.Logic.Economy)
 local Icons = require(script.Parent.Icons)
+local MeshLibrary = require(ReplicatedStorage.Shared.Visual.MeshLibrary)
 local Theme = require(script.Parent.Theme)
 
 local PER_FRAME = 2
@@ -54,6 +55,24 @@ local function pump()
 	end
 end
 
+local function ask(view: ViewportFrame)
+	if not view:GetAttribute("Queued") then
+		view:SetAttribute("Queued", true)
+		table.insert(queue, view)
+		running = running or RunService.Heartbeat:Connect(pump)
+	end
+end
+
+-- Pictures taken of the Part model while the sculpted one was on its way are taken again.
+local shown: { [ViewportFrame]: true } = setmetatable({}, { __mode = "k" }) :: any
+MeshLibrary.onReady(function(species)
+	for view in shown do
+		if view.Parent and view:GetAttribute("Species") == species then
+			ask(view)
+		end
+	end
+end)
+
 -- Changes who is shown. Does nothing when it is already the same picture.
 function Portrait.set(view: ViewportFrame, species: string, level: number, mutation: string?, hidden: boolean?)
 	local key = `{species}|{Economy.stage(level)}|{mutation}`
@@ -67,11 +86,7 @@ function Portrait.set(view: ViewportFrame, species: string, level: number, mutat
 	view:SetAttribute("Species", species)
 	view:SetAttribute("Level", level)
 	view:SetAttribute("Mutation", mutation or "none")
-	if not view:GetAttribute("Queued") then
-		view:SetAttribute("Queued", true)
-		table.insert(queue, view)
-		running = running or RunService.Heartbeat:Connect(pump)
-	end
+	ask(view)
 end
 
 function Portrait.new(parent: Instance, props: { [string]: any }): ViewportFrame
@@ -83,6 +98,7 @@ function Portrait.new(parent: Instance, props: { [string]: any }): ViewportFrame
 		(view :: any)[k] = v
 	end
 	view.Parent = parent
+	shown[view] = true
 	return view
 end
 

@@ -5,6 +5,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Config = script.Parent.Parent.Config
 local Balance = require(Config.Balance)
 local Economy = require(script.Parent.Parent.Logic.Economy)
+local MeshLibrary = require(script.Parent.MeshLibrary)
 local Mutations = require(Config.Mutations)
 
 type Palette = { Primary: Color3, Secondary: Color3, Accent: Color3, Glow: Color3, Iris: Color3 }
@@ -68,7 +69,12 @@ local function colorOf(part: BasePart, model: Model, mutation: string): Color3
 	return if eye then tone else retint(part.Color, (model:GetAttribute("Base_" .. role) :: Color3?) or part.Color, tone)
 end
 
+-- The sculpted model when it is ready, else the one made of Parts (MeshLibrary.onReady tells when to build again).
 local function template(species: string): Model
+	local sculpted = MeshLibrary.template(species)
+	if sculpted then
+		return sculpted
+	end
 	local assets = ReplicatedStorage:WaitForChild("Assets")
 	return assert(assets:WaitForChild("Creatures"):FindFirstChild(species), "Unknown object " .. species) :: Model
 end

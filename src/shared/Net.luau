@@ -28,6 +28,17 @@ local actions: { [string]: Action } = {
 	UnlockBiome = { args = { "id" }, rate = 1 }, -- biome or area id
 	TouchRune = { args = { "id" }, rate = 2 },
 	EventAction = { args = { "id" }, rate = 6 }, -- target id of the running event
+	-- adventure: challenges are won by moving, the server watches; these are only the things that need a button
+	UsePower = { args = { "id" }, rate = 3 }, -- Config/Keeper.powers; the movement itself happens on the client
+	OpenChest = { args = { "id" }, rate = 3 }, -- name of a chest in ReplicatedStorage.Secrets
+	TakeFragment = { args = { "id" }, rate = 3 }, -- FragmentId
+	StartTrial = { args = { "id" }, rate = 1 },
+	LeaveTrial = { args = {}, rate = 1 },
+	-- the player's own growth
+	SpendTalent = { args = { "id" }, rate = 5 },
+	ResetTalents = { args = {}, rate = 1 },
+	SwapTask = { args = {}, rate = 1 },
+	ClaimGift = { args = { "id" }, rate = 1 }, -- Config/Tasks.GIFTS
 	-- shop
 	BuyCosmetic = { args = { "id" }, rate = 2 },
 	EquipCosmetic = { args = { "id", "bool" }, rate = 4 },

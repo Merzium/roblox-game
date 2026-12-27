@@ -11,6 +11,7 @@ local Economy = require(ReplicatedStorage.Shared.Logic.Economy)
 local Species = require(ReplicatedStorage.Shared.Config.Species)
 local Rarities = require(ReplicatedStorage.Shared.Config.Rarities)
 local CreatureModel = require(ReplicatedStorage.Shared.Visual.CreatureModel)
+local MeshLibrary = require(ReplicatedStorage.Shared.Visual.MeshLibrary)
 local Quality = require(script.Parent.Parent.Fx.Quality)
 
 local EVERY_FRAME = { 22, 40, 60 } -- studs, by device tier
@@ -695,6 +696,13 @@ function CreatureController.start()
 	folder.Parent = workspace
 
 	Players.PlayerRemoving:Connect(dropCarried)
+	MeshLibrary.onReady(function(species) -- its sculpted model just arrived: swap it in where it stands
+		for _, nest in nests do
+			if nest.species == species and nest.rig then
+				dropRig(nest)
+			end
+		end
+	end)
 	task.spawn(function()
 		ReplicatedStorage:WaitForChild("Assets"):WaitForChild("Creatures") -- the render loop below must never yield
 		RunService.PreRender:Connect(update)

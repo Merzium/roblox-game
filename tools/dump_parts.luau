@@ -24,8 +24,17 @@ local function add(p)
 	if mesh and mesh.MeshType.Name == "Sphere" then kind = "Block" end
 	table.insert(out, { k = kind, s = { size.X, size.Y, size.Z }, c = { p.CFrame:GetComponents() }, rgb = { p.Color.R, p.Color.G, p.Color.B }, t = p.Transparency, n = p.Material == roblox.Enum.Material.Neon })
 end
-for _, r in roots do
-	add(r)
-	for _, d in r:GetDescendants() do add(d) end
+-- A map prop with a sculpted mesh (tag MeshProp) shows the mesh, not the Parts that stand in for it.
+local function walk(i)
+	add(i)
+	local mesh = i:GetAttribute("Mesh")
+	local sculpted = mesh and i:HasTag("MeshProp") and fs.isFile(`assets/meshes/{mesh}.json`)
+	if sculpted then
+		table.insert(out, { mesh = mesh, k = "Mesh", c = { i.PrimaryPart.CFrame:GetComponents() }, z = i:GetAttribute("MeshScale") or 1 })
+	end
+	for _, d in i:GetChildren() do
+		if not (sculpted and d.Name == "Fallback") then walk(d) end
+	end
 end
+for _, r in roots do walk(r) end
 stdio.write(serde.encode("json", out))

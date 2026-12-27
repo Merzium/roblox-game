@@ -27,13 +27,15 @@ page.on('console', m => m.type() === 'error' && console.error(m.text()));
 page.on('pageerror', e => console.error(e));
 await page.route('http://r.local/**', r => {
   const u = new URL(r.request().url()).pathname;
-  const body = u === '/three.module.js' ? readFileSync(three, 'utf8') : u === '/three.core.js' ? core : u === '/parts.json' ? json : '<body style="margin:0"></body>';
+  const body = u.startsWith('/mesh/') ? readFileSync(resolve(here, '../assets/meshes', u.slice(6)), 'utf8') : u === '/three.module.js' ? readFileSync(three, 'utf8') : u === '/three.core.js' ? core : u === '/parts.json' ? json : '<body style="margin:0"></body>';
   r.fulfill({ body, contentType: u.endsWith('.js') ? 'text/javascript' : u.endsWith('.json') ? 'application/json' : 'text/html' });
 });
 await page.goto('http://r.local/');
 const stats = await page.evaluate(async ({ w, h, sky, fog }) => {
   const T = await import('http://r.local/three.module.js');
-  const parts = await (await fetch('http://r.local/parts.json')).json();
+  const all = await (await fetch('http://r.local/parts.json')).json();
+  const parts = all.filter(p => !p.mesh), props = {};
+  for (const p of all) if (p.mesh) (props[p.mesh] ??= []).push(p);
   const scene = new T.Scene(); scene.background = new T.Color(sky); if (fog > 0) scene.fog = new T.FogExp2(sky, fog);
   scene.add(new T.HemisphereLight(0xdfefff, 0x8a7f9a, 1.7));
   const sun = new T.DirectionalLight(0xfff2d8, 2.6); scene.add(sun, sun.target);
@@ -59,6 +61,22 @@ const stats = await page.evaluate(async ({ w, h, sky, fog }) => {
       m.multiply(s.makeScale(x, y, z)); mesh.setMatrixAt(i, m); mesh.setColorAt(i, c.setRGB(...p.rgb, T.SRGBColorSpace)); box.expandByPoint(new T.Vector3(f[0], f[1], f[2])); });
     mesh.castShadow = +t < .5 && neon !== '1'; mesh.receiveShadow = true; mesh.frustumCulled = false; scene.add(mesh);
   }
+  for (const [name, list] of Object.entries(props)) { // sculpted meshes, same layout as MeshLibrary.luau
+    const doc = await (await fetch(`http://r.local/mesh/${name}.json`)).json();
+    for (const p of doc.pieces) {
+      const raw = Uint8Array.from(atob(p.data), ch => ch.charCodeAt(0)), d = new DataView(raw.buffer), nv = d.getUint16(0, true), nt = d.getUint16(2, true);
+      const at = new Float32Array(nv * 3), col = new Float32Array(nv * 3), idx = new Uint16Array(nt * 3); let o = 4;
+      for (let i = 0; i < nv * 3; i++, o += 2) at[i] = p.pos[i % 3] + (d.getUint16(o, true) / 65535 - .5) * p.size[i % 3];
+      const base = new T.Color('#' + p.color), cc = new T.Color();
+      for (let i = 0; i < nv; i++, o += 3) { cc.setRGB(raw[o] / 255, raw[o + 1] / 255, raw[o + 2] / 255, T.SRGBColorSpace).multiply(base); col.set([cc.r, cc.g, cc.b], i * 3); }
+      for (let i = 0; i < nt * 3; i++, o += 2) idx[i] = d.getUint16(o, true);
+      const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(at, 3)); g.setAttribute('color', new T.BufferAttribute(col, 3)); g.setIndex(new T.BufferAttribute(idx, 1)); g.computeVertexNormals();
+      const op = { vertexColors: true, transparent: p.alpha > 0, opacity: 1 - p.alpha };
+      const mesh = new T.InstancedMesh(g, p.neon ? new T.MeshBasicMaterial(op) : new T.MeshLambertMaterial(op), list.length);
+      list.forEach((q, i) => { const f = q.c; m.set(f[3], f[4], f[5], f[0], f[6], f[7], f[8], f[1], f[9], f[10], f[11], f[2], 0, 0, 0, 1); m.multiply(s.makeScale(q.z, q.z, q.z)); mesh.setMatrixAt(i, m); box.expandByPoint(new T.Vector3(f[0], f[1], f[2])); });
+      mesh.castShadow = !p.neon; mesh.receiveShadow = true; mesh.frustumCulled = false; scene.add(mesh);
+    }
+  }
   const r = new T.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true }); r.setSize(w, h); r.shadowMap.enabled = true; r.shadowMap.type = T.PCFShadowMap;
   document.body.append(r.domElement);
   window.shot = ({ cam, at, fov }) => {
@@ -69,7 +87,7 @@ const stats = await page.evaluate(async ({ w, h, sky, fog }) => {
     Object.assign(sun.shadow.camera, { left: -d, right: d, top: d, bottom: -d, near: 1, far: d * 4 }); sun.shadow.camera.updateProjectionMatrix(); r.shadowMap.needsUpdate = true;
     const camera = new T.PerspectiveCamera(fov ?? 50, w / h, .1, 8000); camera.position.copy(C); camera.lookAt(A); r.render(scene, camera);
   };
-  const q = parts.length; return { parts: q, min: box.min.toArray(), max: box.max.toArray() };
+  const q = parts.length; return { parts: q, meshes: all.length - q, min: box.min.toArray(), max: box.max.toArray() };
 }, { w, h, sky: opt.sky ?? '#8fd0ff', fog: +(opt.fog ?? 0) });
 console.log(JSON.stringify(stats));
 for (const s of shots) {

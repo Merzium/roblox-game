@@ -10,9 +10,13 @@ local Achievements = require(Config.Achievements)
 local Balance = require(Config.Balance)
 local Cosmetics = require(Config.Cosmetics)
 local Economy = require(Shared.Logic.Economy)
+local Keeper = require(Config.Keeper)
 local Mutations = require(Config.Mutations)
 local Quests = require(Config.Quests)
+local Secrets = require(Config.Secrets)
 local Species = require(Config.Species)
+local Tasks = require(Config.Tasks)
+local Trials = require(Config.Trials)
 local Upgrades = require(Config.Upgrades)
 local World = require(Config.World)
 
@@ -32,6 +36,13 @@ export type Profile = {
 	stats: { [string]: number },
 	quests: { tutorial: number, tutorialBase: number, daily: { day: number, list: { QuestRow } }, weekly: { week: number, list: { QuestRow } } },
 	achievements: { [string]: number },
+	xp: number,
+	talents: { [string]: number },
+	fragments: { [string]: boolean },
+	trials: { [string]: { best: number, medal: number, paid: number } }, -- best time in seconds, medal 0..3, unix time of the last coins
+	task: { id: string, base: number, goal: number, count: number }, -- id "" = none yet; count = done so far
+	gift: number, -- unix day of the last gift
+	charm: number, -- finds left with extra luck
 	cosmetics: { owned: { [string]: boolean }, trail: string?, aura: string?, theme: string?, arrival: string?, decor: { [string]: string } },
 	settings: { [string]: string },
 	shield: { [string]: number }, -- until, ready
@@ -49,6 +60,7 @@ local Schema = {
 	STATS = {
 		"picked", "placed", "collected", "leveled", "expanded", "rares", "discovered", "stealAttempts", "stolen", "snatched",
 		"defended", "kudosGiven", "kudosReceived", "eventPoints", "runes", "rebirths", "lifetimeCoins", "playtime", "trades",
+		"tamed", "chests", "fragments", "trials", "tasks", "powers",
 	},
 	-- key -> { default, allowed values }
 	SETTINGS = {
@@ -162,6 +174,16 @@ function Schema.sanitize(input: any): Profile
 			weekly = { week = int(tbl(tbl(raw.quests).weekly).week, 0, 0, 1e9), list = questRows(tbl(tbl(raw.quests).weekly).list, Quests.weekly) },
 		},
 		achievements = {},
+		xp = int(raw.xp, 0, 0, Schema.MAX_COINS),
+		talents = {},
+		fragments = set(raw.fragments, function(k)
+			local zone, n = string.match(k, "^(%l+)(%d+)$")
+			return zone ~= nil and tonumber(n) :: number >= 1 and tonumber(n) :: number <= (Secrets.FRAGMENTS[zone :: string] or 0)
+		end),
+		trials = {},
+		task = { id = "", base = 0, goal = 1, count = int(tbl(raw.task).count, 0, 0, 1e9) },
+		gift = int(raw.gift, 0, 0, 1e9),
+		charm = int(raw.charm, 0, 0, 1000),
 		cosmetics = cosmetics(raw.cosmetics),
 		settings = {},
 		shield = { ["until"] = num(tbl(raw.shield)["until"], 0, 0, os.time() + 86400), ready = num(tbl(raw.shield).ready, 0, 0, os.time() + 86400) },
@@ -204,6 +226,19 @@ function Schema.sanitize(input: any): Profile
 	end
 	for _, a in Achievements do
 		p.achievements[a.id] = int(tbl(raw.achievements)[a.id], 0, 0, #a.tiers)
+	end
+	local points = Keeper.level(p.xp) - 1
+	for _, t in Keeper.talents do -- never more points than the level gives
+		p.talents[t.id] = math.min(int(tbl(raw.talents)[t.id], 0, 0, t.max), points)
+		points -= p.talents[t.id]
+	end
+	for _, t in Trials.list do
+		local row = tbl(tbl(raw.trials)[t.id])
+		p.trials[t.id] = { best = num(row.best, 0, 0, 3600), medal = int(row.medal, 0, 0, 3), paid = num(row.paid, 0, 0, os.time()) }
+	end
+	local job = tbl(raw.task)
+	if Tasks.byId[job.id] then
+		p.task.id, p.task.base, p.task.goal = job.id, num(job.base, 0, 0, Schema.MAX_COINS), int(job.goal, 1, 1, 1000)
 	end
 	for key, values in Schema.SETTINGS do
 		local v = tbl(raw.settings)[key]
