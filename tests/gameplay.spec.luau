@@ -1,73 +1,11 @@
 -- Gameplay services on the real server code: objects on the map, carrying, plots, money, stealing and events.
 local fs = require("@lune/fs")
 local H = require("./harness")
-local V3, CF = H.roblox.Vector3, H.roblox.CFrame
+local buildWorld = require("./gameplay_kit")
+local V3 = H.roblox.Vector3
 
 local S, World, Balance, Economy, Drops, Species, Locale
 local Profiles, Creatures, Events, Islands, DropService
-
----------------------------------------------------------------- a minimal world that follows docs/CONTRACTS.md
-local new = H.env.Instance.new
-local function part(name, parent, at, attributes, tag)
-	local p = new("Part")
-	p.Name, p.Anchored, p.CFrame = name, true, if typeof(at) == "CFrame" then at else CF.new(at)
-	for k, v in attributes or {} do p:SetAttribute(k, v) end
-	if tag then p:AddTag(tag) end
-	p.Parent = parent
-	return p
-end
-local function group(class, name, parent)
-	local g = new(class)
-	g.Name = name
-	g.Parent = parent
-	return g
-end
-local function buildWorld()
-	local assets = H.game:GetService("ServerStorage").Assets
-	local t = group("Model", "IslandTemplate", assets)
-	t.PrimaryPart = part("Origin", t, V3.new(0, 0, 0))
-	local folders = {}
-	for _, name in { "Slots", "Nests", "Decor", "Lands", "Fences", "Alarms" } do folders[name] = group("Folder", name, t) end
-	for i = 1, 24 do
-		local at = V3.new((i - 12.5) * 6, 2, 10)
-		part("Slot" .. i, folders.Slots, at)
-		part("Pad", group("Model", "Nest" .. i, folders.Nests), at)
-	end
-	for name, n in { Lands = 4, Fences = 3, Alarms = 3 } do
-		for i = 1, n do part("Piece", group("Model", string.sub(name, 1, -2) .. i, folders[name]), V3.new(i * 5, 0, 60)) end
-	end
-	for i = 1, 6 do part("Decor" .. i, folders.Decor, V3.new(i * 4, 0, 30)) end
-	for name, at in { TreeSpot = V3.new(0, 0, 35), Gate = V3.new(0, 4, -44), CollectPad = V3.new(-20, 0, -20), SpawnPad = V3.new(0, 1, -10), Shield = V3.new(0, 0, 0) } do
-		part(name, t, at)
-	end
-	group("TextLabel", "Label", group("SurfaceGui", "Gui", part("NameSign", t, V3.new(0, 10, -40))))
-	for i = 1, 5 do
-		local tree = group("Model", "WorldTree" .. i, assets)
-		tree.PrimaryPart = part("Trunk", tree, V3.new(0, 0, 0))
-		tree:SetAttribute("Tier", i)
-	end
-	part("Base", group("Model", "decor_lantern", group("Folder", "Decor", assets)), V3.new(0, 0, 0))
-
-	local map = group("Folder", "Map", H.game:GetService("Workspace"))
-	local function drops(center, zs, n)
-		for _, z in zs do
-			for i = 1, n do group("Attachment", "Spot", part("DropSpots", map, center + V3.new(-60 + i * 6, 0, z))):AddTag("DropSpot") end
-		end
-	end
-	drops(V3.new(0, 0, 0), { 0 }, 20)
-	drops(World.Biomes.secret.center, { 20 }, 10)
-	for _, id in { "forest", "desert", "frost" } do
-		drops(World.Biomes[id].center, { 110, 0, -90 }, 8)
-		part("Rune", map, World.Biomes[id].center + V3.new(0, 0, 100), { RuneId = id }, "Rune")
-		part("Return", map, World.Biomes[id].center + V3.new(0, 6, 40), { To = "lobby" }, "Portal")
-	end
-	part("Boss", map, World.Biomes.arena.center, nil, "BossSpot")
-	for zone, center in { lobby = V3.new(0, 3, 0), forest = World.Biomes.forest.center + V3.new(0, 0, 115), arena = World.Biomes.arena.center } do
-		for i = 1, 24 do
-			part("Spot", map, center + V3.new(math.cos(i / 12 * math.pi) * 50, 3, math.sin(i / 12 * math.pi) * 50), { Zone = zone }, "EventSpot")
-		end
-	end
-end
 
 local function start(opts)
 	H.boot(opts)
@@ -267,7 +205,7 @@ H.test("find, carry, place, earn and level up: the first minute", function()
 	pr.coins = 720
 	local uid = pr.slots["2"]
 	H.eq(ok(H.call(p, "LevelUp", uid, 9)).level, 3, "as many as the coins allow: 300 + 405")
-	H.eq(pr.coins, 15)
+	H.eq(pr.coins, 15 + 40, "and the reward of that step")
 	refused(H.call(p, "LevelUp", uid, 1), "err_no_coins")
 	assert(math.abs(Creatures.income(p, pr) - 8) < 1e-9, "level 3 earns 40 % more")
 	H.eq(slotAt(p, 2):GetAttribute("Level"), 3)
@@ -278,7 +216,7 @@ H.test("the map starts full, refills, expires and respects closed areas", functi
 	local p, pr = join("Ana")
 	local function inArea(area)
 		local list = {}
-		for _, node in H.game:GetService("ReplicatedStorage").Drops:GetChildren() do if node:GetAttribute("Area") == area then table.insert(list, node) end end
+		for _, node in H.game:GetService("ReplicatedStorage").Drops:GetChildren() do if node:GetAttribute("Area") == area and not DropService.get(node.Name).extra then table.insert(list, node) end end
 		return list
 	end
 	local function full(area, cap) -- some may have expired together: each place takes Drops.EVERY to fill again
@@ -305,7 +243,54 @@ H.test("the map starts full, refills, expires and respects closed areas", functi
 	local node = inArea("forest2")[1]
 	H.moveTo(p, node:GetAttribute("Position"))
 	H.step(0.5)
-	ok(H.call(p, "PickUp", node.Name))
+	ok(H.call(p, "PickUp", dropAt("Weeper", node:GetAttribute("Position"))))
+	quiet()
+end)
+H.test("a newcomer finds one at the door until they pick it up", function()
+	start()
+	local p, pr = join("Ana")
+	local function door()
+		local list = {}
+		for _, node in H.game:GetService("ReplicatedStorage").Drops:GetChildren() do if DropService.get(node.Name).extra then table.insert(list, node) end end
+		return list
+	end
+	local node = door()[1]
+	H.eq(#door(), 1)
+	local d = DropService.get(node.Name)
+	H.eq(d.area, "lobby") H.eq(d.temper, "") H.eq(Economy.rarityOf(d.species).order, 1)
+	local pad = Islands.position(p, "SpawnPad")
+	assert(math.abs(((d.position - pad) * V3.new(1, 0, 1)).Magnitude - 14) < 0.01, "in front of the pad")
+	H.moveTo(p, d.position + UP)
+	local thief = join("Bea", true)
+	Profiles.get(thief).stats.picked = 1
+	H.moveTo(thief, d.position)
+	H.step(0.5)
+	ok(H.call(thief, "PickUp", node.Name))
+	H.step(0.5)
+	H.eq(#door(), 1 + 1, "another one for Ana; the one of Bea still waits")
+	for _, other in door() do
+		local at = DropService.get(other.Name).position
+		if (at - d.position).Magnitude < 1 then ok(H.call(p, "PickUp", other.Name)) end
+	end
+	H.step(1)
+	H.eq(#door(), 1, "only once")
+	H.removePlayer(thief)
+	H.step(0.5)
+	H.eq(#door(), 0)
+	H.eq(pr.stats.picked, 1)
+	quiet()
+end)
+H.test("whoever falls off is put back on that land", function()
+	start()
+	local p = join("Ana")
+	ok(H.call(p, "Travel", "forest"))
+	H.moveTo(p, World.Biomes.forest.center + V3.new(200, -120, 0))
+	H.step(0.6)
+	assert((root(p).Position - (World.Biomes.forest.center + V3.new(0, 4, 26))).Magnitude < 1, "at the way back")
+	H.moveTo(p, V3.new(100, -200, 0))
+	H.step(0.6)
+	assert((root(p).Position - World.LOBBY_SPAWN).Magnitude < 8, "at the plaza")
+	H.eq(p.Character.Humanoid.Health, 100)
 	quiet()
 end)
 H.test("published odds add up to 100 and are what the roll uses", function()
@@ -982,6 +967,11 @@ H.test("event rain: better objects all over the plaza", function()
 end)
 H.test("event apparition: one Legendary for whoever gets there", function()
 	local e = runEvent("apparition", function(s)
+		H.eq(left("apparition"), 0, "hidden behind the wisps")
+		H.eq(s.state(s.a).maxHp, 14)
+		hitSome(s.b, s.state, 5)
+		hitSome(s.a, s.state, 9)
+		H.step(0.5)
 		H.eq(left("apparition"), 1)
 		pickSome(s.a, "apparition", 1)
 		H.step(0.5)
@@ -1003,9 +993,14 @@ end)
 H.test("event double: every plot earns twice, then not", function()
 	local e = runEvent("double", function(s)
 		H.eq(Creatures.income(s.a, s.ap), 2)
+		H.step(10)
+		H.eq(count(s.state(s.a).targets), 6, "two wisps in every plot")
+		hitSome(s.a, s.state, 4)
 		H.step(121)
 	end)
 	H.eq(e.state(e.a), nil)
+	assert(got(e.a, "Notify", "toast_event_reward"))
+	H.eq(got(e.idle, "Notify", "toast_event_reward"), nil)
 	H.eq(Creatures.income(e.a, e.ap), 1)
 	quiet()
 end)
@@ -1097,8 +1092,9 @@ if fs.isFile("assets/Map.rbxm") and fs.isFile("assets/ServerAssets.rbxm") then
 		local areas = {}
 		for _, node in H.game:GetService("ReplicatedStorage").Drops:GetChildren() do
 			local area = node:GetAttribute("Area")
-			areas[area] = (areas[area] or 0) + 1
+			areas[area] = (areas[area] or 0) + (if DropService.get(node.Name).extra then 0 else 1)
 			if areas[area] == 1 then
+				DropService.get(node.Name).won = p.UserId -- tests/adventure.spec has the ones that must be won
 				H.moveTo(p, node:GetAttribute("Position") + UP)
 				H.step(0.3)
 				ok(H.call(p, "PickUp", node.Name), area)

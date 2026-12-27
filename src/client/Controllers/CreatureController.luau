@@ -12,6 +12,7 @@ local Species = require(ReplicatedStorage.Shared.Config.Species)
 local Rarities = require(ReplicatedStorage.Shared.Config.Rarities)
 local CreatureModel = require(ReplicatedStorage.Shared.Visual.CreatureModel)
 local MeshLibrary = require(ReplicatedStorage.Shared.Visual.MeshLibrary)
+local Limbs = require(script.Parent.Parent.Fx.Limbs)
 local Quality = require(script.Parent.Parent.Fx.Quality)
 
 local EVERY_FRAME = { 22, 40, 60 } -- studs, by device tier
@@ -26,7 +27,8 @@ local BUILDS_PER_FRAME = 2
 local LIFT = 0.45 -- seconds from the ground to over the head
 local ABSORB = 0.75 -- seconds of the spiral of what I just picked up
 local EVOLVE_SWAP = 1 -- the new body appears this long after the spin starts
-local DURATION = { eat = 1.1, happy = 1.3, evolve = 2, shake = 0.6, lift = 0.45, grow = 0.7 } -- "spawn" lasts longer for rarer entities
+local HOP = { hop = 0.55, vanish = 0.7 } -- seconds of a jump and of melting away and coming back somewhere else
+local DURATION = { eat = 1.1, happy = 1.3, evolve = 2, shake = 0.6, lift = 0.45, grow = 0.7, squash = 0.35 } -- "spawn" lasts longer for rarer entities
 
 
 -- How each origin comes into the world. rise: heights above (+) or below (-) the ground where it starts; swirl: radians;
@@ -49,8 +51,9 @@ local DEFAULT = {
 	ArmR = "sway,1,0,0.7,1.5,0.07,1",
 }
 
-export type Action = "eat" | "happy" | "evolve" | "shake"
-type Move = { kind: string, axis: Vector3, speed: number, amount: number, phase: number }
+export type Action = "eat" | "happy" | "evolve" | "shake" | "squash"
+-- How an entity that has to be won first (Config/Tempers) behaves on the ground: "" stands there turning; the others face you.
+export type Feel = "" | "calm" | "nervous" | "tired" | "bound"
 type Rig = {
 	model: Model,
 	parts: { BasePart },
@@ -59,7 +62,7 @@ type Rig = {
 	limbs: { string }, -- key into the pose table
 	rank: { number }, -- 0 feet .. 1 top: when each part arrives
 	pivots: { [string]: Vector3 },
-	moves: { [string]: { Move } },
+	moves: { [string]: { Limbs.Move } },
 	height: number,
 	scale: number, -- studs of the model per stud of its template
 	float: number,
@@ -98,8 +101,10 @@ type Nest = {
 	frozen: boolean,
 	swapAt: number?,
 	fresh: boolean, -- the next model pops in
+	feel: Feel,
+	trip: { from: Vector3, at: number, style: string }?, -- on its way to another place
 }
-type Carried = { key: string, load: { { rig: Rig, mood: Mood, born: number, from: Vector3? } } }
+type Carried = { key: string, load: { { rig: Rig, mood: Mood, born: number, from: Vector3?, weight: number } } }
 
 local CreatureController = {}
 local nests: { [any]: Nest } = {} -- island * 100 + pedestal, or the name of a drop
@@ -134,28 +139,6 @@ local function act(mood: Mood, action: string, now: number)
 end
 
 ---------------------------------------------------------------- rigs
-local parsed: { [string]: { Move } } = {}
-local function parse(spec: string): { Move }
-	local out = parsed[spec]
-	if not out then
-		out = {}
-		for _, one in string.split(spec, ";") do
-			local f = string.split(one, ",")
-			local n = {}
-			for i = 2, 7 do
-				n[i - 1] = tonumber(f[i]) or 0
-			end
-			local axis = Vector3.new(n[1], n[2], n[3])
-			if f[1] ~= "bob" and f[1] ~= "glitch" and f[1] ~= "blink" and axis.Magnitude > 0 then
-				axis = axis.Unit
-			end
-			table.insert(out, { kind = f[1], axis = axis, speed = n[4], amount = n[5], phase = n[6] })
-		end
-		parsed[spec] = out
-	end
-	return out
-end
-
 local function newRig(species: string, level: number, mutation: string): Rig?
 	local ok, model = pcall(CreatureModel.build, species, level, mutation)
 	if not ok then
@@ -185,7 +168,7 @@ local function newRig(species: string, level: number, mutation: string): Rig?
 		if string.sub(name, 1, 6) == "Pivot_" then
 			local limb = string.sub(name, 7)
 			rig.pivots[limb] = value :: any
-			rig.moves[limb] = parse((model:GetAttribute("Move_" .. limb) :: string?) or (DEFAULT :: any)[limb] or "")
+			rig.moves[limb] = Limbs.parse((model:GetAttribute("Move_" .. limb) :: string?) or (DEFAULT :: any)[limb] or "")
 		end
 	end
 	local origin = root.CFrame:Inverse()
@@ -210,49 +193,9 @@ local function dropRig(nest: Nest)
 end
 
 ---------------------------------------------------------------- pose
-local sin, floor = math.sin, math.floor
+local sin = math.sin
 
-local function backOut(t: number): number -- 0 -> 1 with overshoot
-	local u = math.clamp(t, 0, 1) - 1
-	return 1 + 2.7 * u ^ 3 + 1.7 * u ^ 2
-end
-
-local function noise(n: number): number -- repeatable, -1 .. 1
-	local x = sin(n * 127.1) * 43758.5453
-	return (x - floor(x)) * 2 - 1
-end
-
--- One limb, in the space of the model. Movements that turn do it about the pivot.
-local function limbFrame(rig: Rig, limb: string, t: number, energy: number, yaw: number, pitch: number, blink: boolean): (CFrame, number)
-	local turn, shift, breathe = CFrame.identity, Vector3.zero, 0
-	for _, m in rig.moves[limb] do
-		local kind, amount = m.kind, m.amount
-		if kind == "sway" then
-			turn *= CFrame.fromAxisAngle(m.axis, sin(t * m.speed + m.phase) * amount * energy)
-		elseif kind == "spin" then
-			turn *= CFrame.fromAxisAngle(m.axis, t * m.speed)
-		elseif kind == "gaze" then
-			turn *= CFrame.Angles(0, yaw, 0) * CFrame.Angles(pitch, 0, 0)
-		elseif kind == "bob" then
-			shift += m.axis * (sin(t * m.speed + m.phase) * amount * energy * rig.scale)
-		elseif kind == "tick" then
-			local u = t * math.abs(m.speed) + m.phase
-			turn *= CFrame.fromAxisAngle(m.axis, math.sign(m.speed) * amount * (floor(u) + backOut((u - floor(u)) * 4)))
-		elseif kind == "beat" then -- two quick pulses, like a heart
-			breathe = math.max(0, sin(t * m.speed)) ^ 6 * amount * 2 * energy
-			turn *= CFrame.Angles(0, breathe, 0)
-		elseif kind == "glitch" then
-			local step = floor(t * m.speed * 3 + m.phase)
-			if noise(step) > 0.45 then
-				shift += m.axis * (noise(step + 0.5) * amount * energy * rig.scale)
-			end
-		elseif kind == "blink" and blink then
-			shift += m.axis * (amount * rig.scale)
-		end
-	end
-	local pivot = rig.pivots[limb]
-	return CFrame.new(pivot + shift) * turn * CFrame.new(-pivot), breathe
-end
+local backOut, noise = Limbs.backOut, Limbs.noise
 
 -- target: world point to look at. held: carried or being lifted (restless, wide awake).
 local function pose(rig: Rig, mood: Mood, base: CFrame, now: number, sleepy: boolean, target: Vector3?, held: boolean, fit: number)
@@ -318,6 +261,8 @@ local function pose(rig: Rig, mood: Mood, base: CFrame, now: number, sleepy: boo
 			energy = 3
 		elseif action == "shake" then
 			roll = sin(e * 45) * 0.12 * (1 - p)
+		elseif action == "squash" then -- somebody's hands close on it
+			squash = 1 - sin(p * math.pi) * 0.3
 		elseif action == "evolve" then
 			if e < EVOLVE_SWAP then -- wind up: rise, come apart, spin faster and faster
 				local q = e / EVOLVE_SWAP
@@ -352,8 +297,8 @@ local function pose(rig: Rig, mood: Mood, base: CFrame, now: number, sleepy: boo
 	local body = CFrame.new(0, (breath * 0.3 + 1) * height * rig.float * (1 - sleep * 0.5) + breath * height * 0.004, 0)
 	local frames: { [string]: CFrame } = { Root = CFrame.identity }
 	local swell: { [string]: number } = {}
-	for limb in rig.moves do
-		local frame, breathe = limbFrame(rig, limb, t, mood.energy, mood.yaw, mood.pitch, blink)
+	for limb, moves in rig.moves do
+		local frame, breathe = Limbs.frame(moves, rig.pivots[limb], rig.scale, t, mood.energy, mood.yaw, mood.pitch, blink)
 		frames[limb] = body * frame
 		if breathe > 0 then
 			swell[limb] = breathe
@@ -472,6 +417,7 @@ local function scan(now: number)
 					frozen = false,
 					swapAt = nil,
 					fresh = false,
+					feel = "",
 				}
 				new.connection = slot.AttributeChanged:Connect(function()
 					new.dirty = true
@@ -482,6 +428,41 @@ local function scan(now: number)
 			end
 		end
 	end
+end
+
+-- Where an entity of the map is right now, how it moves and how big it is drawn.
+local function lying(nest: Nest, now: number, character: Vector3?): (CFrame, number)
+	local at, fit, feel = nest.at.Position, 1, nest.feel
+	local trip = nest.trip
+	if trip then
+		local u = (now - trip.at) / (HOP :: any)[trip.style]
+		if u >= 1 then
+			nest.trip = nil
+		elseif trip.style == "hop" then
+			local e = u * u * (3 - 2 * u)
+			at = trip.from:Lerp(at, e) + Vector3.new(0, sin(u * math.pi) * math.min(16, 5 + (at - trip.from).Magnitude * 0.16), 0)
+			fit = 1 - 0.35 * sin(u * math.pi)
+			return CFrame.new(at) * CFrame.Angles(0, u * math.pi * 6, 0), fit
+		else
+			at = if u < 0.5 then trip.from else at
+			fit = math.max(math.abs(1 - 2 * u), 0.02)
+			return CFrame.new(at) * CFrame.Angles(0, (1 - fit) * 9, 0), fit
+		end
+	end
+	if feel == "" then
+		return CFrame.new(at) * CFrame.Angles(0, now * 0.8 + nest.mood.seed, 0), 1
+	end
+	local flat = if character then (character - at) * Vector3.new(1, 0, 1) else Vector3.zero
+	local base = if flat.Magnitude > 0.5 then CFrame.lookAt(at, at + flat) else CFrame.new(at)
+	if feel == "nervous" then -- about to jump: trembles and leans away from you
+		return base * CFrame.new(sin(now * 71) * 0.14, math.abs(sin(now * 26)) * 0.25, 0.2) * CFrame.Angles(math.rad(8), sin(now * 53) * 0.05, sin(now * 47) * 0.07), 1
+	elseif feel == "tired" then -- dizzy: sways in a slow circle, half sitting
+		return base * CFrame.new(0, -0.15, 0) * CFrame.Angles(sin(now * 2.4) * 0.17 + 0.1, sin(now * 1.2) * 0.4, math.cos(now * 2.4) * 0.17), 0.94
+	elseif feel == "bound" then -- pulls at its chains now and then
+		local pull = math.max(0, sin(now * 1.9 + nest.mood.seed)) ^ 8
+		return base * CFrame.new(sin(now * 40) * 0.1 * pull, 0, 0) * CFrame.Angles(0, sin(now * 33) * 0.12 * pull, 0), 1
+	end
+	return base, 1
 end
 
 local function updateNest(nest: Nest, now: number, eye: Vector3, character: Vector3?, budget: number): number
@@ -538,8 +519,12 @@ local function updateNest(nest: Nest, now: number, eye: Vector3, character: Vect
 	nest.drawn = now
 	local near = if character then (nest.at.Position - character).Magnitude else math.huge
 	local held = nest.status == "held"
-	local base = if nest.slot then nest.at * CFrame.new(0, if held then 0.6 else 0, 0) else nest.at * CFrame.Angles(0, now * 0.8 + nest.mood.seed, 0)
-	pose(rig :: Rig, nest.mood, base, now, near > AWAKE and not held and not nest.mood.action, if near < LOOK and nest.slot then character else nil, held, 1)
+	local base, fit = nest.at * CFrame.new(0, if held then 0.6 else 0, 0), 1
+	if not nest.slot then
+		base, fit = lying(nest, now, character)
+	end
+	local restless = held or nest.feel == "nervous" or nest.feel == "bound"
+	pose(rig :: Rig, nest.mood, base, now, near > AWAKE and not held and not nest.mood.action, if near < LOOK and (nest.slot or nest.feel ~= "") then character else nil, restless, fit)
 	return budget
 end
 
@@ -582,21 +567,28 @@ local function updateCarried(player: Player, now: number, eye: Vector3)
 				mood.sleep = 0
 				act(mood, "lift", now)
 				local from = if player == Players.LocalPlayer and now < absorbUntil then absorbFrom else nil
-				table.insert(new.load, { rig = rig, mood = mood, born = now, from = from })
+				table.insert(new.load, { rig = rig, mood = mood, born = now, from = from, weight = Rarities.byId[Species.byId[f[1]].rarity].order })
 			end
 		end
 		carried[player] = new
 		c = new
 	end
-	-- stacked over the head; big ones are shown smaller so they do not cover the camera
-	local y = 2.7 + sin(now * 7) * 0.12
+	-- stacked over the head; big ones are shown smaller so they do not cover the camera. The heavier (rarer) the slower and
+	-- deeper the bounce, and only as fast as the legs
+	local weight = 1
+	for _, item in c.load do
+		weight = math.max(weight, item.weight)
+	end
+	local pace = math.min((root.AssemblyLinearVelocity * Vector3.new(1, 0, 1)).Magnitude / 16, 1.2)
+	local swing = sin(now * (13 - weight * 0.7))
+	local y = 2.7 + sin(now * 2) * 0.08 + math.abs(swing) * pace * (0.12 + weight * 0.045)
 	for i, item in c.load do
 		local fit = math.min(1, (if i == 1 then 3.6 else 2.4) / item.rig.height)
 		-- swings up from the ground in front of the player
 		local u = math.min(1, (now - item.born) / LIFT)
 		local e = 1 - (1 - u) ^ 2
 		local at = CFrame.new(0, -2.5 + (y + 2.5) * e + sin(u * math.pi) * 2, -4 * (1 - e))
-		local where = root.CFrame * at
+		local where = root.CFrame * at * CFrame.Angles(0, 0, swing * pace * 0.012 * weight * i)
 		local t = (now - item.born) / ABSORB
 		if item.from and t < 1 then
 			-- drawn in: it leaves the ground, shrinks to a spark circling the player and takes shape again overhead
@@ -616,12 +608,42 @@ end
 function CreatureController.addDrop(id: string, species: string, mutation: string, at: CFrame)
 	nests[id] = {
 		at = at, slot = nil, connection = nil, dirty = false, uid = id, species = species, level = 1, mutation = mutation, status = "home",
-		rig = nil, mood = newMood(os.clock()), drawn = 0, frozen = false, swapAt = nil, fresh = true,
+		rig = nil, mood = newMood(os.clock()), drawn = 0, frozen = false, swapAt = nil, fresh = true, feel = "",
 	}
 end
 
 function CreatureController.removeDrop(id: string)
 	dropNest(id)
+end
+
+-- It jumps ("hop") or melts away ("vanish") to another place.
+function CreatureController.moveDrop(id: string, to: Vector3, style: string)
+	local nest = nests[id]
+	if nest then
+		nest.trip = { from = nest.at.Position, at = os.clock(), style = style }
+		nest.at = CFrame.new(to)
+		nest.frozen = false
+	end
+end
+
+function CreatureController.feel(id: string, feel: Feel)
+	local nest = nests[id]
+	if nest then
+		nest.feel = feel
+	end
+end
+
+-- Height of an entity of the map as it is drawn; a guess while it is not.
+function CreatureController.height(id: string): number
+	local nest = nests[id]
+	return if nest and nest.rig then nest.rig.height else 5
+end
+
+function CreatureController.playDrop(id: string, action: Action)
+	local nest = nests[id]
+	if nest and nest.rig then
+		act(nest.mood, action, os.clock())
+	end
 end
 
 -- The next thing I lift comes from here (InteractionController, while the server is asked).

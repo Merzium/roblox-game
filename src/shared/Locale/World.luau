@@ -37,4 +37,12 @@ return {
 	sign_icecave = { es = "Templo del Alba", en = "Temple of Dawn" },
 	sign_sungate = { es = "Ojo de la Pira", en = "Eye of the Pyre" },
 	sign_runes_hint = { es = "Busca un sello en cada dimensión", en = "Find a seal in each dimension" },
+	vista_lobby_hill = { es = "Colina del Árbol Solo", en = "Lone Tree Hill" },
+	vista_lobby_cliff = { es = "Balcón de las Tres Cascadas", en = "Three Falls Balcony" },
+	vista_forest_tower = { es = "Atalaya Rota", en = "Broken Watchtower" },
+	vista_forest_falls = { es = "Mirador del Rey Dormido", en = "Sleeping King Lookout" },
+	vista_desert_mesa = { es = "Mesa de las Brasas", en = "Ember Mesa" },
+	vista_desert_citadel = { es = "Hombro de la Ciudadela", en = "Citadel Shoulder" },
+	vista_frost_clouds = { es = "Isla sobre las Nubes", en = "Isle Above the Clouds" },
+	vista_frost_peak = { es = "Repisa del Alba", en = "Dawn Ledge" },
 } :: { [string]: { es: string, en: string } }

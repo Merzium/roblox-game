@@ -97,4 +97,8 @@ I.statue = { { r(3.4, 10, 4, 8.6, 1.6, GOLD2) }, { r(16.6, 10, 4, 8.6, 1.6, GOLD
 I.sun = { { r(10, 0.4, 4, 23.2, 1.8, ORANGE), r(0.4, 10, 23.2, 4, 1.8, ORANGE), up(1, 1, 22, 0.08, ORANGE), down(1, 1, 22, 0.08, ORANGE) }, { o(3.8, 3.8, 16.4, 16.4, GOLD) }, flat({ o(6.4, 5.4, 5, 2.2, GOLD3) }), face(12, 12, 1.1) }
 I.crystal = { { br(1.4, 9.6, 3.05, PURPLE3), bl(4.4, 9.6, 3.05, PURPLE2), r(1.4, 12.6, 3, 9, 0, PURPLE3), r(4.4, 12.6, 3, 9, 0, PURPLE2) }, { br(16.6, 7.6, 3.05, PURPLE3), bl(19.6, 7.6, 3.05, PURPLE2), r(16.6, 10.6, 3, 11, 0, PURPLE3), r(19.6, 10.6, 3, 11, 0, PURPLE2) }, { br(7, 0.8, 5.05, PURPLE3), bl(12, 0.8, 5.05, PURPLE), r(7, 5.8, 5, 16, 0, PURPLE3), r(12, 5.8, 5, 16, 0, PURPLE) }, flat({ r(8.4, 7, 1.5, 8, 0.75, W) }), { r(0.8, 19.6, 22.4, 3.4, 1.6, PURPLE2) } }
 
+for name, drawing in require(script.Parent.Adventure) :: any do
+	I[name] = drawing
+end
+
 return I

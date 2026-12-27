@@ -9,6 +9,7 @@ local Economy = require(ReplicatedStorage.Shared.Logic.Economy)
 local Anim = require(script.Parent.Anim)
 local Audio = require(script.Parent.Parent.Controllers.AudioController)
 local Emit = require(script.Parent.Emit)
+local PowerLooks = require(script.Parent.PowerLooks)
 local Quality = require(script.Parent.Quality)
 local Tagged = require(script.Parent.Tagged)
 local Textures = require(script.Parent.Textures)
@@ -103,7 +104,7 @@ end
 
 ---------------------------------------------------------------- trail ribbon (cosmetic)
 local function ribbon(player: Player)
-	local root, id = Where.root(player), player:GetAttribute("Trail") or ""
+	local root, id = Where.root(player), if PowerLooks.veiled(player) then "" else player:GetAttribute("Trail") or ""
 	local row = ribbons[player]
 	if row and (row.id ~= id or row.root ~= root) then
 		row.trail:Destroy()
@@ -186,7 +187,7 @@ local function collect(eye: Vector3): { [any]: Want }
 		ribbon(player)
 		local trail, root = Cosmetics.byId[player:GetAttribute("Trail") :: any], Where.root(player)
 		local d = root and near(root.Position, eye, VIEW)
-		if trail and root and d then
+		if trail and root and d and not PowerLooks.veiled(player) then
 			wanted["trail" .. player.UserId] = { parent = root, effect = trail.id, color = trail.color, distance = d }
 		end
 	end

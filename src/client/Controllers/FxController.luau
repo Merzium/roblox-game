@@ -15,7 +15,9 @@ local EventController = require(Client.Controllers.EventController)
 local Fly = require(Client.Fx.Fly)
 local IncomeNumbers = require(Client.Fx.IncomeNumbers)
 local Remote = require(Client.Remote)
+local Store = require(Client.Store)
 local Tagged = require(Client.Fx.Tagged)
+local Vignette = require(Client.Fx.Vignette)
 local Where = require(Client.Fx.Where)
 local Config = ReplicatedStorage.Shared.Config
 local Cosmetics = require(Config.Cosmetics)
@@ -71,8 +73,13 @@ end
 function handlers.Placed(p)
 	local at = slotCFrame(p)
 	if at and visible(at) then
-		Emit.play("stage", at * CFrame.new(0, 1.2, 0), { color = slotColor(p) })
-		Audio.play("grow", { at = at.Position })
+		Emit.play("thump", at, { color = slotColor(p) })
+		Audio.play("plant", { at = at.Position })
+		if mine(p) then
+			Emit.play("coins", at * CFrame.new(0, 2.5, 0), { color = GOLD, scale = 0.7 })
+			Audio.play("grow")
+			Creatures.play(p.island, p.slot, "happy")
+		end
 		local slot = Where.piece(Where.island(p.island), `Slots/Slot{p.slot}`)
 		local def = slot and Species.byId[slot:GetAttribute("Species")]
 		if def then -- it takes shape out of its own element
@@ -137,7 +144,7 @@ function handlers.LevelUp(p)
 		Emit.play("mutation", at * CFrame.new(0, 2, 0), { color = slotColor(p) })
 		Audio.play("mutation", { at = if mine(p) then nil else at.Position })
 	elseif mine(p) then
-		Creatures.play(p.island, p.slot, "happy")
+		Creatures.play(p.island, p.slot, "squash")
 		Emit.play("gather", at * CFrame.new(0, 2, 0), { color = GREEN })
 		Audio.play("grow", { pitch = 1.25, volume = 0.7 })
 	end
@@ -179,18 +186,25 @@ end
 function handlers.Collect(p)
 	local pad = Where.piece(Where.myIsland(), "CollectPad")
 	local position = pad and Tagged.position(pad) or me().Position
-	local big = (p.amount or 0) >= 100
+	-- measured in minutes of income, so that a good haul feels like one at any point of the game
+	local minutes = (p.amount or 0) / math.max((Store.get("income") or 0) * 60, 1)
+	local share = math.clamp(minutes / 5, 0, 1) ^ 0.5
+	local big = share > 0.55
 	if visible(CFrame.new(position)) then
-		Emit.play("coins", CFrame.new(position + Vector3.new(0, 0.6, 0)), { color = GOLD, scale = if big then 1.2 else 0.8 })
+		Emit.play("coins", CFrame.new(position + Vector3.new(0, 0.6, 0)), { color = GOLD, scale = 0.7 + 0.7 * share })
+	end
+	if big then
+		Camera.punch(-4, 0.25)
 	end
 	Audio.play(if big then "coins" else "coin")
-	Fly.coins(position + Vector3.new(0, 2, 0), function(i)
+	Fly.coins(position + Vector3.new(0, 2, 0), share, function(i)
 		Audio.play("coin", { pitch = 0.9 + i * 0.045, volume = 0.45 })
 	end)
 end
 
 function handlers.StealStart(p)
 	Audio.play("alarm")
+	Vignette.flash(RED, 1.2, 0.6)
 	Camera.shake(0.9, 0.5)
 	local at = slotCFrame(p)
 	if at then
@@ -205,7 +219,7 @@ function handlers.StealDone(p)
 		Emit.play("steal", me(), { color = GOLD, follow = Where.root() })
 		task.delay(0.25, function()
 			Emit.play("coins", me(), { color = GOLD })
-			Fly.coins(me().Position)
+			Fly.coins(me().Position, 0.8)
 		end)
 	else
 		Emit.play("steal", me() * CFrame.new(0, 3, 0), { color = RED, scale = 0.8 })

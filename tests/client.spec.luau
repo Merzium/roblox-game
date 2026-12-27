@@ -685,13 +685,13 @@ end)
 H.test("the guide points somewhere for every tutorial step and leaves when it is done", function()
 	local profile = profileOf(A)
 	go(A, V3.new(0, 5, 60))
-	for step = 1, 6 do
+	for step, def in shared("Config/Quests").tutorial do
 		profile.quests.tutorial = step
 		touch(A, "quests")
 		H.step(1)
-		assert(Guide.target, "no target for step " .. step)
+		assert(not def.target or Guide.target, "no target for step " .. step)
 	end
-	profile.quests.tutorial = 7
+	profile.quests.tutorial = #shared("Config/Quests").tutorial + 1
 	touch(A, "quests")
 	H.step(1)
 	H.eq(Guide.target, nil)

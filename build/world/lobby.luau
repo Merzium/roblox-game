@@ -4,7 +4,9 @@ local N = require("../lib/nature")
 local S = require("../lib/structures")
 local M = require("../lib/mythic")
 local T = require("../lib/terrain")
+local P = require("../lib/props")
 local Common = require("./common")
+local X = require("./explore")
 local title = require("../lib/title")
 local roblox = require("@lune/roblox")
 local CFrame, Vector3 = roblox.CFrame, roblox.Vector3
@@ -13,6 +15,7 @@ local DECO = { deco = true, pat = "U" }
 
 local ORIGIN = Vector3.new(0, 0, 0)
 local TERRACE = 5
+local LAMP = rgb(255, 196, 107)
 local MEET = 250 -- the player island's own bridge starts at this distance from the centre
 
 local function polar(a, r) return math.sin(math.rad(a)) * r, math.cos(math.rad(a)) * r end
@@ -36,6 +39,7 @@ local function height(x, z)
 	if z < -88 and math.abs(x) < 46 then -- Worlds terrace and the cliff behind it
 		if z < -130 then
 			local n = B.noise(x, z, 20, 9) * 3
+			if math.abs(x) < 6 and z > -138 then return TERRACE end -- a hollow behind the great fall
 			if math.abs(x) < 15 then return 27 end
 			return if math.abs(x) + n < 30 then 21 else 14
 		end
@@ -68,7 +72,7 @@ local function plaza(m, r)
 		local a = 11.25 + k * 22.5
 		local x, z = polar(a, 47.5)
 		local cf = face(x, 0, z, 0, 0)
-		if k % 2 == 0 then S.lantern(p, cf, { h = 9.5, light = k % 4 == 0 }) else
+		if k % 2 == 0 then P.place(p, "UmbralLantern", cf, 1.1, { light = if k % 4 == 0 then { LAMP, 20, 1.2 } else nil }) else
 			local pl = model(p, "Planter")
 			part(pl, "Box", 6, 1.8, 3.4, cf * CFrame.new(0, 0.9, 0), C.curb, { pat = "W" })
 			part(pl, "Rim", 6.6, 0.5, 4, cf * CFrame.new(0, 1.9, 0), C.stone, { pat = "S" })
@@ -148,7 +152,7 @@ local function bridges(m, r)
 		N.islet(b, "MidIslet", ix, -1.35, iz, 25, r, { yaw = a + 15 }, function(im, cf)
 			for _, s in { -1, 1 } do part(im, "Pier", 2.6, 1.6, 9, face(ix, 0, iz, 0, 0) * CFrame.new(s * 4.4, -0.96, 0), C.stoneD, { pat = "U", deco = true }) end
 			local sx, sz = polar(a + (if k % 2 == 0 then 2.9 else -2.9), 198)
-			if k % 3 == 0 then N.crystals(im, sx, -1.35, sz, r, { h = 7 }) elseif k % 3 == 1 then N.pine(im, sx, -1.35, sz, r, { h = 15, tiers = 3 }) else N.tree(im, sx, -1.35, sz, r, { h = 13 }) end
+			if k % 3 == 0 then N.crystals(im, sx, -1.35, sz, r, { h = 7 }) else P.put(im, "UmbralTree", sx, -1.35, sz, k * 45, 0.8) end
 		end)
 	end
 end
@@ -252,7 +256,7 @@ local function shops(m, r)
 	S.roof(qu, cf * CFrame.new(0, 12.2, 0.6), 14, 4, 2, rgb(38, 96, 92), rgb(52, 118, 108), { ridge = C.gold })
 	S.sign(qu, cf * CFrame.new(0, 12.2, -2.6), 10, 2.6, "sign_quests", { frame = C.gold, color = rgb(24, 66, 66) })
 	S.pixels(qu, "Icon", cf * CFrame.new(0, 18, -1.6), S.icons.scroll, 0.62, 0.8, { G = C.cream, D = C.goldD })
-	S.lantern(g, cf * CFrame.new(9.6, 0, -1), { h = 8 })
+	P.place(g, "UmbralLantern", cf * CFrame.new(9.6, 0, -1), 0.95, { light = { LAMP, 18, 1.1 } })
 	qu.PrimaryPart = B.ghost(qu, "Stand_quests", 12, 6, 5, cf * CFrame.new(0, 3.8, -2.8), { tag = "Stand", attr = { Panel = "quests" } })
 end
 
@@ -292,7 +296,7 @@ local function trade(m, r)
 	g.PrimaryPart = B.ghost(g, "Stand_trade", 12, 6, 12, cf * CFrame.new(0, 4.3, -2), { tag = "Stand", attr = { Panel = "trade" } })
 	for k, q in { { -21, 6, 21 }, { 21, 7, 23 }, { -15, 19, 19 }, { 15, 20, 22 } } do
 		local p = cf * CFrame.new(q[1], 0, q[2])
-		N.tree(m, p.Position.X, 0, p.Position.Z, r, { h = q[3], leaf = C.leaf[k], leaf2 = C.leaf[k % 4 + 1] })
+		P.put(m, "UmbralTree", p.Position.X, 0, p.Position.Z, k * 75, q[3] / 18)
 	end
 end
 
@@ -305,19 +309,12 @@ local function worlds(m, r)
 		part(w, "Wall", 21, TERRACE + 1.6, 2.4, at(s * 23.6, (TERRACE + 1.6) / 2, -88.6), C.stone, { pat = "U" })
 		part(w, "Coping", 21.6, 0.7, 3.2, at(s * 23.6, TERRACE + 1.8, -88.6), C.stoneD, { pat = "S" })
 		for k = 0, 2 do part(w, "Inset", 3.6, 2.4, 0.5, at(s * (16.4 + k * 6.8), 2.8, -87.3), C.pave[1], DECO) end
-		local pil = model(g, "GatePillar")
-		local p = at(s * 14.2, 0, -88.6)
-		part(pil, "Foot", 5, 3, 5, p * CFrame.new(0, 1.5, 0), C.stoneD, { pat = "U" })
-		part(pil, "Shaft", 3.4, 20, 3.4, p * CFrame.new(0, 12, 0), C.stone, { pat = "S" })
-		part(pil, "Band", 4.2, 1.2, 4.2, p * CFrame.new(0, 14, 0), C.stoneD, DECO)
-		part(pil, "Cap", 5, 1.6, 5, p * CFrame.new(0, 22.6, 0), C.stoneD, { pat = "U" })
-		part(pil, "Gem", 1.6, 1.6, 0.8, p * CFrame.new(0, 18, 1.8) * CFrame.Angles(0, 0, math.rad(45)), C.purple, { neon = true, deco = true })
-		N.crystal(pil, p * CFrame.new(0, 23.3, 0), 2, 5, C.violet[1], { deco = true, pat = "N" })
-		S.banner(g, face(s * 17.5, TERRACE, -93, s * 17.5, 0), C.purple, { h = 13 })
+		S.banner(g, face(s * 23.5, TERRACE, -93, s * 23.5, 0), C.purple, { h = 13 })
+		P.put(g, "UmbralStatue", s * 40, TERRACE, -99, 180 + s * 20, 2, { streaming = "Persistent" })
 	end
-	part(g, "Arch", 28, 2.4, 3, at(0, 20.4, -88.6), C.stone, { pat = "U" })
-	part(g, "Arch", 31, 1.1, 4.2, at(0, 22, -88.6), C.stoneD, DECO)
-	S.sign(g, at(0, 20.6, -86.4, 180), 18, 4.4, "sign_worlds", { frame = C.gold, color = C.ink })
+	-- the landmark: the gate of the Threshold at the head of the stair
+	P.put(g, "UmbralGate", 0, TERRACE + 0.3, -95.6, 180, 1.6, { streaming = "Persistent", light = { LAMP, 50, 1.8 } })
+	S.sign(g, at(0, 27.6, -91.6, 180), 13, 3.8, "sign_worlds", { frame = C.gold, color = C.ink })
 	-- terrace floor
 	local fl = model(g, "Floor")
 	for k = 0, 8 do
@@ -335,10 +332,10 @@ local function worlds(m, r)
 	for _, p in gate do
 		S.portal(g, at(p.x, TERRACE, p.z, p.yaw), { to = p.to, style = p.style, r = 4.9, color = p.color, color2 = p.color2, signKey = p.key, stone = p.stone, stoneD = p.stoneD, signColor = p.stoneD })
 	end
-	-- two hooded giants watch whoever climbs the stair
-	for _, q in { -1, 1 } do M.colossus(g, face(q * 40.5, TERRACE, -97, q * 14, -40), 25, { glow = C.cyan, broken = q > 0 }) end
 	-- waterfalls down the back cliff into a pool behind the portals
-	N.waterfall(g, at(0, 27.4, -128.6, 180), 9, 22, r, { streaks = 5 })
+	N.waterfall(g, at(0, 27.4, -128.6, 180), 13, 22, r, { streaks = 6 })
+	part(g, "HollowRoof", 12.6, 11, 9, at(0, 21.52, -134), rgb(96, 84, 128), { pat = "R" })
+	B.light(part(g, "HollowGlow", 6, 0.6, 0.6, at(0, 13, -137.6), C.cyan, { neon = true, deco = true }), C.cyan, 22, 1.6)
 	N.waterfall(g, at(-22, 21.4, -128.8, 180), 5, 16, r)
 	N.waterfall(g, at(22, 21.4, -128.8, 180), 5, 16, r)
 	part(g, "Pool", 62, 0.5, 4.6, at(0, TERRACE + 0.3, -127), C.water, { pat = "N", t = 0.15, deco = true })
@@ -382,15 +379,49 @@ return function(map)
 	local sec = model(m, "SecretLedge")
 	S.portal(sec, at(0, 0, 141.5, 180), { to = "secret", style = "void", r = 4.4, color = rgb(92, 60, 220), color2 = rgb(214, 246, 255), signKey = "sign_to_secret", stone = rgb(74, 64, 112), stoneD = rgb(40, 32, 66) })
 	for _, s in { -1, 1 } do
-		N.pine(sec, s * 37, 0, 141, r, { h = 24 })
+		P.put(sec, "UmbralTree", s * 37, 0, 141, s * 60, 1.4)
 		N.bush(sec, s * 30, 0, 151, r, { s = 5 })
 		N.bush(sec, s * 43, 0, 148, r, { s = 5.4 })
 		N.crystals(sec, s * 12.5, 0, 144, r, { h = 6, colors = { C.violet[1], C.crystal[2] } })
 	end
 
+	---------------------------------------------------------------- exploring
+	local ex = model(m, "Explore")
+	local rock = { cap = C.grass3, rock = { rgb(112, 98, 140), rgb(96, 84, 126) } }
+	local found = {}
+	local function ground(x, z) return assert(land.y(x, z), `no ground at {x}, {z}`) end
+	local function chest(x, z, yaw, y) X.chest(ex, x, y or ground(x, z), z, yaw) table.insert(found, { x, z, 12 }) end
+	X.fragment(ex, "lobby1", 0, TERRACE, -134) -- behind the great fall
+	-- under a bridge: steps down from its islet to a rock nobody sees from above
+	local bx, bz = polar(67.5, 198)
+	local side = face(bx, 0, bz, 0, 0)
+	local s1, s2 = (side * CFrame.new(17, 0, 0)).Position, (side * CFrame.new(13, 0, -13)).Position
+	X.drift(ex, s1.X, -5.6, s1.Z, 6.5, rock)
+	X.fragment(ex, "lobby2", s2.X, X.drift(ex, s2.X, -10, s2.Z, 8, rock), s2.Z)
+	-- from the cliff over two rocks to the lintel of the gate
+	X.drifts(ex, { { -15, 31, -119, 8 }, { -17, 36, -107, 7 } }, rock)
+	X.fragment(ex, "lobby3", -5.6, TERRACE + 0.3 + 18.5 * 1.6, -95.6)
+	-- south hill: two jumps up; the lookout sees the plaza on one side and the hidden door on the other
+	P.put(ex, "UmbralTree", -20, ground(-20, 127), 127, 40, 1.3)
+	X.fragment(ex, "lobby4", -14, ground(-14, 127), 127)
+	table.insert(found, { -20, 127, 14 })
+	X.vista(ex, "vista_lobby_hill", 6, ground(6, 127), 127, { stone = C.stoneD, lamp = "UmbralLantern", glow = LAMP })
+	X.fragment(ex, "lobby5", -24, ground(-24, 146), 146) -- behind the hill
+	X.vista(ex, "vista_lobby_cliff", 0, ground(0, -141), -140.5, { stone = C.stoneD, lamp = "UmbralLantern", glow = LAMP })
+	chest(18, 33, 160, 0.35) -- in plain sight of whoever arrives
+	chest(22, 127, 20)
+	chest(24, -135, 180)
+	chest(-39, -118, 160)
+	for _, q in { { 270, 114 }, { 228, 113 }, { 47, 117 }, { 136, 113 }, { 316, 139 }, { 92, 141 }, { 180 + 72, 141 } } do
+		local x, z = polar(q[1], q[2])
+		chest(x, z, q[1])
+	end
+
+	for _, x in { -19, 0, 19 } do table.insert(found, { x, 95, 22 }) end
+
 	-- trees and dressing
 	local d = model(m, "Dressing")
-	local taken = {}
+	local taken = found
 	for _, q in { { 0, 0, 44 }, { 270, 92, 40 }, { 315, 92, 38 }, { 225, 92, 40 }, { 135, 92, 40 }, { 45, 92, 44 }, { 98, 92, 26 }, { 78, 88, 18 }, { 0, 62, 24 } } do -- no objects inside buildings
 		local x, z = polar(q[1], q[2])
 		table.insert(taken, { x, z, q[3] * 1.3 })
@@ -404,10 +435,14 @@ return function(map)
 	end
 	local function free(x, z) return x * x + z * z > 56 ^ 2 end
 	local function rim(lx, lz, y) return y > 4 and free(lx, lz) and not (lz < -88 and lz > -130 and math.abs(lx) < 48) end
-	Common.scatter(land, ORIGIN, 150, 19, 18, r, rim, function(x, y, z, k)
-		if k % 3 == 0 then N.pine(d, x, y, z, r, { h = r.f(26, 38) }) else N.tree(d, x, y, z, r, { h = r.f(21, 31) }) end
+	Common.scatter(land, ORIGIN, 150, 24, 16, r, rim, function(x, y, z, k)
+		P.put(d, "UmbralTree", x, y, z, r.i(0, 11) * 30, r.f(1.2, 2.1))
 	end, taken)
-	Common.scatter(land, ORIGIN, 150, 8, 20, r, function(x, z, y) return y == 0 and free(x, z) end, function(x, y, z) N.tree(d, x, y, z, r) end, taken)
+	Common.scatter(land, ORIGIN, 150, 8, 20, r, function(x, z, y) return y == 0 and free(x, z) end, function(x, y, z) P.put(d, "UmbralTree", x, y, z, r.i(0, 11) * 30, r.f(0.9, 1.2)) end, taken)
+	-- a small night market behind the arrival
+	for k, q in { { -19, 92 }, { 0, 100 }, { 19, 92 } } do
+		P.place(d, "MarketStall", face(q[1], 0, q[2], 0, 56), 1, { light = if k == 2 then { LAMP, 24, 1.3 } else nil })
+	end
 	Common.scatter(land, ORIGIN, 150, 9, 9, r, function(x, z) return free(x, z) end, function(x, y, z) N.rock(d, x, y, z, r, { moss = C.lip }) end, taken)
 	Common.scatter(land, ORIGIN, 150, 13, 7, r, function(x, z) return free(x, z) end, function(x, y, z, k) N.bush(d, x, y, z, r, { flower = k % 2 == 0 and r.pick({ C.white, C.pink[1], C.gold }) or nil }) end, taken)
 	Common.scatter(land, ORIGIN, 150, 9, 4, r, function(x, z) return free(x, z) end, function(x, y, z) N.tuft(d, x, y, z, r) end, taken)
@@ -420,7 +455,7 @@ return function(map)
 		for _, s in { -1, 1 } do
 			local x, z = polar(22.5 + k * 45, 100)
 			local c = face(x, 0, z, 0, 0) * CFrame.new(s * 8.4, 0, 0)
-			if (s > 0) == (k % 2 == 0) and land.y(c.Position.X, c.Position.Z) == 0 then S.lantern(d, c, { light = k % 2 == 0 }) end
+			if (s > 0) == (k % 2 == 0) and land.y(c.Position.X, c.Position.Z) == 0 then P.place(d, "UmbralLantern", c, 1, { light = if k % 2 == 0 then { LAMP, 20, 1.2 } else nil }) end
 		end
 	end
 	-- low fences where the ground meets the sky

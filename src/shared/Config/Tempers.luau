@@ -16,9 +16,13 @@ local Tempers = {
 	HOLD = 10, -- seconds only the winner may pick it up
 	-- the further the biome, the harder: { forest, desert, frost, secret }
 	TIER = { forest = 1, arena = 1, desert = 2, frost = 3, secret = 4 } :: { [string]: number },
-	restless = { hops = { 2, 3, 3, 4 }, notice = 15, wait = 0.55, reach = 90 }, -- studs at which it notices you, seconds until it jumps, longest jump
-	sealed = { stones = { 3, 3, 4, 5 }, seconds = { 12, 10, 11, 11 }, radius = 13, touch = 5 },
-	watching = { cycle = 5, open = { 1.5, 1.8, 2.1, 2.4 }, blink = 0.45, sees = 30, speed = 3, touch = 9 }, -- moves faster than `speed` studs/s while it looks = seen
+	NEAR = 40, -- studs from which somebody counts as busy with it: the clock of its stay waits for them...
+	EXTEND = 60, -- ...for this many seconds at most
+	-- notice: studs at which it sees you; wait: seconds until it jumps; reach: longest jump; touch: get this close before it jumps and it is yours
+	restless = { hops = { 2, 3, 3, 4 }, notice = 15, wait = 0.4, reach = 90, touch = 4 },
+	sealed = { stones = { 3, 3, 4, 5 }, seconds = { 8, 7, 7, 6.5 }, radius = 15, touch = 5 },
+	-- moves faster than `speed` studs/s while it looks = seen; `blink` = how long after opening the eye it still forgives
+	watching = { cycle = 3.4, open = { 1.3, 1.5, 1.7, 1.9 }, blink = 0.45, sees = 32, speed = 3, touch = 9 },
 }
 
 function Tempers.tier(zone: string): number

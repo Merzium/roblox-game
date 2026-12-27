@@ -5,13 +5,14 @@ local N = require("../lib/nature")
 local S = require("../lib/structures")
 local M = require("../lib/mythic")
 local T = require("../lib/terrain")
+local P = require("../lib/props")
 local roblox = require("@lune/roblox")
 local CFrame, Vector3 = roblox.CFrame, roblox.Vector3
 local part, model, at, C, rgb = B.part, B.model, B.at, B.C, B.rgb
 local DECO = { deco = true, pat = "U" }
 local TERRACE = 3
 
-local PINK, LEAFY = rgb(255, 122, 140), rgb(214, 74, 88)
+local PINK = rgb(255, 122, 140)
 local SOIL, CRAG = { rgb(134, 98, 114), rgb(116, 84, 106) }, { rgb(116, 100, 140), rgb(100, 86, 126), rgb(130, 114, 154) }
 
 local function height(x, z)
@@ -62,18 +63,12 @@ local function shrine(m)
 	for _, s in { -1, 1 } do M.brazier(h, cf * CFrame.new(s * 7.4, 0, -6), 3.4, C.cyan, { light = s > 0 }) end
 end
 
--- A pedestal and the invisible slot on top of it. Nest1..22 come with land, 23 and 24 with rebirths.
+-- A pedestal and the invisible slot on top of it. Nest1..6 are the first ones, 7..22 come with land, 23 and 24 with rebirths.
 local function pedestal(m, i, cf, honour)
 	local nest = model(m.Nests, "Nest" .. i)
-	local stone, stone2 = if honour then rgb(255, 214, 110) else C.stone, if honour then C.goldD else C.stoneD
-	nest.PrimaryPart = part(nest, "Base", 8.4, 0.7, 8.4, cf * CFrame.new(0, 0.35, 0), stone2, { pat = "U" })
-	part(nest, "Step", 6.9, 1.1, 6.9, cf * CFrame.new(0, 0.55, 0), stone, { pat = "S" })
-	part(nest, "Top", 5.8, 1.42, 5.8, cf * CFrame.new(0, 0.71, 0), if honour then rgb(120, 70, 190) else rgb(226, 214, 200), { pat = "S" })
-	part(nest, "Tag", 2.8, 0.9, 0.4, cf * CFrame.new(0, 0.62, -3.6), if honour then C.purple else C.gold, DECO)
-	if honour then
-		for k = 0, 3 do part(nest, "Gem", 0.9, 1.6, 0.9, cf * at(0, 1.2, 0, k * 90 + 45) * CFrame.new(0, 0, -5.2) * CFrame.Angles(0, math.rad(45), 0), C.purple, { neon = true, deco = true }) end
-	end
-	B.ghost(m.Slots, "Slot" .. i, 4, 0.2, 4, cf * CFrame.new(0, 1.47, 0)) -- objects stand here
+	local name = if honour then "Pedestal3" elseif i > 6 then "Pedestal2" else "Pedestal1"
+	nest.PrimaryPart = P.place(nest, name, cf).PrimaryPart
+	B.ghost(m.Slots, "Slot" .. i, 4, 0.2, 4, cf * CFrame.new(0, P.height(name) + 0.05, 0)) -- objects stand here
 end
 
 -- One of the lands: its own floating ground, the bridge that joins it, a path and four pedestals. Returns model, land.y
@@ -133,11 +128,11 @@ local function pond(m, r)
 		part(g, "LilyPad", 3, 0.25, 3, at(q[1], -0.32, q[2], k * 30), rgb(60, 130, 124), DECO)
 		if k % 2 == 0 then N.bloom(g, q[1], -0.2, q[2], r, C.pink[k % 3 + 1]) end
 	end
-	N.tree(g, 65, 0, -24, r, { h = 19, leaf = rgb(84, 196, 190), leaf2 = rgb(130, 224, 210), glow = C.cyan })
-	N.tree(g, 66, 0, 24, r, { h = 16, leaf = rgb(84, 196, 190), glow = C.cyan })
+	P.put(g, "RuinTreeB", 65, 0, -24, 30, 1.15)
+	P.put(g, "RuinTreeB", 66, 0, 24, 200, 1)
 	N.rock(g, 80, 0, 24, r, { s = 3 })
 	N.bush(g, 79, 0, -24, r, { flower = C.white })
-	S.lantern(g, at(54.5, 0, 20), { h = 8 })
+	P.put(g, "UmbralLantern", 54.5, 0, 20, 0, 0.9, { light = { C.warm, 18, 1.1 } })
 end
 
 local function garden(m, r)
@@ -192,7 +187,7 @@ local function castle(m, r)
 		S.window(g, c * CFrame.new(s * 12.4, 21.5, -4.6), 2.4, 4, { frame = wall2 })
 		S.window(g, c * CFrame.new(s * 12.4, 9, -4.6), 2.4, 3.6, { frame = wall2 })
 		S.banner(g, c * CFrame.new(s * 7.4, 0, -13), if s < 0 then C.blue else C.purple, { h = 12 })
-		N.tree(g, 38 + s, 0, 85 + s * 22, r, { h = 15, leaf = LEAFY })
+		P.put(g, "UmbralTree", 38 + s, 0, 85 + s * 22, s * 40, 0.85)
 	end
 end
 
@@ -324,8 +319,8 @@ return function(parent)
 
 	local d = model(m, "Dressing")
 	N.rock(d, 25, 0, 44, r, { s = 3 })
-	S.lantern(d, at(10, 0, -26), { h = 8, light = false })
-	S.lantern(d, at(-14.5, 0, 15), { h = 8, light = true })
+	P.put(d, "UmbralLantern", 10, 0, -26, 0, 0.9)
+	P.put(d, "UmbralLantern", -14.5, 0, 15, 0, 0.9, { light = { C.warm, 18, 1.1 } })
 
 	local decor = model(m, "Decor", "Folder")
 	for k, q in { { -24, -38.5, 180 }, { 24, -38.5, 180 }, { 14, 39, 0 }, { -13, 26, 0 }, { 33, 24, 0 }, { 33, 33, 0 } } do

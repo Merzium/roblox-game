@@ -1,5 +1,5 @@
 --!strict
--- Things that travel: coins fly from the world to the HUD counter, orbs of light to the colossus.
+-- Things that travel: coins fly from the world to the HUD counter or into the player, orbs of light to the colossus.
 local Players = game:GetService("Players")
 local Anim = require(script.Parent.Anim)
 local Emit = require(script.Parent.Emit)
@@ -7,7 +7,8 @@ local Quality = require(script.Parent.Quality)
 local Where = require(script.Parent.Where)
 
 local Fly = {}
-local COINS = { 5, 9, 13 }
+local MOST = { 6, 11, 16 } -- coins at once, by tier
+local SPILL = { 6, 12, 18 }
 local GOLD, GOLD_EDGE, LIGHT = Color3.fromRGB(255, 208, 62), Color3.fromRGB(196, 112, 20), Color3.fromRGB(236, 248, 255)
 local freeParts: { Part }, freeCoins: { Frame } = {}, {}
 local gui: ScreenGui?
@@ -21,6 +22,30 @@ local function takePart(): Part
 		p.CanCollide, p.CanQuery, p.CanTouch, p.CastShadow = false, false, false, false
 	end
 	return p :: Part
+end
+
+-- Coins jump out of something in the world, hang for a moment and run into the player.
+function Fly.spill(from: Vector3, each: ((i: number) -> ())?)
+	for i = 1, SPILL[Quality.tier] do
+		local a, out = rng:NextNumber(0, 2 * math.pi), rng:NextNumber(2, 5.5)
+		local top = from + Vector3.new(math.cos(a) * out, rng:NextNumber(3, 7), math.sin(a) * out)
+		task.delay(i * 0.03, function()
+			local p = takePart()
+			p.Shape, p.Material, p.Color, p.Size = Enum.PartType.Cylinder, Enum.Material.Neon, GOLD, Vector3.new(0.16, 0.8, 0.8)
+			p.CFrame, p.Parent = CFrame.new(from), Emit.root()
+			Anim.run(0.95 + i * 0.02, function(u)
+				local up, go = math.min(1, u / 0.45), math.max(0, u - 0.5) / 0.5
+				local at = from:Lerp(top, 1 - (1 - up) ^ 3)
+				p.CFrame = CFrame.new(at:Lerp(Where.position() or top, go * go * go)) * CFrame.Angles(u * 14 + i, u * 9, 0)
+			end, function()
+				p.Parent = nil
+				table.insert(freeParts, p)
+				if each then
+					each(i)
+				end
+			end)
+		end)
+	end
 end
 
 -- An orb of light for the sleeping colossus.
@@ -78,7 +103,8 @@ local function counter(): Vector2
 	return coins.AbsolutePosition + coins.AbsoluteSize / 2 - screen().AbsolutePosition
 end
 
-function Fly.coins(from: Vector3, landed: ((i: number) -> ())?)
+-- share: 0 .. 1, how much this is for the player: from a couple of coins to a shower
+function Fly.coins(from: Vector3, share: number, landed: ((i: number) -> ())?)
 	local camera = workspace.CurrentCamera
 	if not camera then
 		return
@@ -86,7 +112,7 @@ function Fly.coins(from: Vector3, landed: ((i: number) -> ())?)
 	local at, visible = camera:WorldToViewportPoint(from)
 	local start = if visible and at.Z > 0 then Vector2.new(at.X, at.Y) else camera.ViewportSize / 2
 	local goal = counter()
-	for i = 1, COINS[Quality.tier] do
+	for i = 1, math.max(2, math.floor(MOST[Quality.tier] * math.clamp(share, 0, 1) + 0.5)) do
 		local a, r = rng:NextNumber(0, 2 * math.pi), rng:NextNumber(50, 130)
 		local out = start + Vector2.new(math.cos(a) * r, math.sin(a) * r * 0.7)
 		task.delay(i * 0.035, function()

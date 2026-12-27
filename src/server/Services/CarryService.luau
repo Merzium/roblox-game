@@ -5,6 +5,8 @@ local Shared = game:GetService("ReplicatedStorage").Shared
 local Balance = require(Shared.Config.Balance)
 local Economy = require(Shared.Logic.Economy)
 local Format = require(Shared.Format)
+local Mutations = require(Shared.Config.Mutations)
+local Tasks = require(Shared.Config.Tasks)
 local World = require(Shared.Config.World)
 
 local Server = script.Parent.Parent
@@ -13,10 +15,11 @@ local Replicator = require(Server.Replicator)
 local CreatureService = require(script.Parent.CreatureService)
 local DropService = require(script.Parent.DropService)
 local IslandService = require(script.Parent.IslandService)
+local KeeperService = require(script.Parent.KeeperService)
 local QuestsService = require(script.Parent.QuestsService)
 
 type Profile = Profiles.Profile
-type Found = { species: string, mutation: string, level: number, echo: boolean?, position: Vector3 }
+type Found = { species: string, mutation: string, level: number, echo: boolean?, position: Vector3, temper: string }
 type Load = { items: { Found }, character: Model, position: Vector3 }
 
 local actions: { [string]: any } = {}
@@ -38,7 +41,17 @@ local SNATCH_FORGET = 6 -- a started snatch that was never finished
 local loads: { [Player]: Load } = {}
 local grace: { [number]: number } = {} -- userId -> until when nobody can snatch from them
 local cooldowns: { [string]: number } = {}
-local tries: { [Player]: { target: Player, at: number } } = {}
+local tries: { [Player]: { target: Player, at: number, seconds: number } } = {}
+local rng = Random.new()
+local charmLuck = 1 -- extra luck of a find while the charm of the daily gift lasts
+for _, gift in Tasks.GIFTS :: { any } do
+	charmLuck = if gift.luck then gift.luck - 1 else charmLuck
+end
+
+-- Speed factor of something in the arms, after the talent that makes it lighter.
+function CarryService.slowed(player: Player, factor: number): number
+	return 1 - (1 - factor) * (1 - KeeperService.talent(player, "burden"))
+end
 
 local function show(player: Player)
 	local load = loads[player]
@@ -48,7 +61,7 @@ local function show(player: Player)
 		table.insert(species, item.species)
 	end
 	player:SetAttribute("Carrying", table.concat(keys, ";"))
-	IslandService.walkSpeed(player, if load then Economy.carrySpeed(species) else 1)
+	IslandService.walkSpeed(player, if load then CarryService.slowed(player, Economy.carrySpeed(species)) else 1)
 end
 
 local function takeOut(player: Player, index: number): Found
@@ -82,6 +95,14 @@ local function room(player: Player, profile: Profile): boolean
 	return #(if loads[player] then loads[player].items else {}) < Economy.upgradeValue("hands", profile.upgrades.hands)
 end
 
+-- Why this player cannot take anything right now, or nil.
+function CarryService.canTake(player: Player, profile: Profile): string?
+	return if CarryService.isStealing(player) then "err_carrying"
+		elseif (player:GetAttribute("Trial") or "") ~= "" then "err_in_trial"
+		elseif not room(player, profile) then "err_hands_full"
+		else nil
+end
+
 function CarryService.isCarrying(player: Player): boolean
 	return loads[player] ~= nil
 end
@@ -99,14 +120,14 @@ function CarryService.moved(player: Player)
 	end
 end
 
--- Hands empty: everything goes back to where it was found.
+-- Hands empty: everything goes back to where it was found, as it was: one that had to be won has to be won again.
 function CarryService.spill(player: Player)
 	local load = loads[player]
 	if load then
 		loads[player] = nil
 		show(player)
 		for _, item in load.items do
-			DropService.add("lobby", item.position, { species = item.species, mutation = item.mutation })
+			DropService.add("lobby", item.position, { species = item.species, mutation = item.mutation, level = item.level, temper = item.temper, spilled = true })
 		end
 		if player.Parent then
 			Replicator.notify(player, "bad", "toast_spilled")
@@ -115,21 +136,44 @@ function CarryService.spill(player: Player)
 end
 
 ---------------------------------------------------------------- picking and putting down
+-- Luck of the finder: a plain object may turn out to be a variant when it is caught. Never twice for the same object.
+local function lucky(player: Player, profile: Profile, drop: DropService.Drop)
+	local luck = KeeperService.talent(player, "fortune")
+	if profile.charm > 0 then
+		profile.charm -= 1
+		luck += charmLuck
+		Replicator.touch(player, "charm")
+	end
+	if drop.mutation == "none" and luck > 0 then
+		drop.mutation = Mutations.roll(rng:NextNumber(), luck)
+		if drop.mutation ~= "none" then
+			Replicator.notify(player, "rare", "toast_lucky", { species = "species_" .. drop.species, mutation = "mutation_" .. drop.mutation })
+		end
+	end
+end
+
 function actions.PickUp(player: Player, profile: Profile, id: string): (boolean, any)
 	local drop = DropService.get(id)
 	if not drop then
 		return false, "err_taken"
-	elseif CarryService.isStealing(player) then
-		return false, "err_carrying"
+	end
+	local problem = CarryService.canTake(player, profile)
+	if problem then
+		return false, problem
 	elseif drop.area ~= "lobby" and not profile.biomes[drop.area] then
 		return false, "err_locked"
 	elseif not IslandService.near(player, drop.position, Balance.PICK_RANGE) then
 		return false, "err_too_far"
-	elseif not room(player, profile) then
-		return false, "err_hands_full"
+	elseif drop.temper ~= "" and not drop.won then
+		return false, "err_untamed"
+	elseif drop.won and drop.won ~= player.UserId and drop.wonUntil > workspace:GetServerTimeNow() then
+		return false, "err_not_yours"
 	end
 	DropService.remove(id)
-	putIn(player, { species = drop.species, mutation = drop.mutation, level = 1, position = drop.position })
+	if not drop.spilled then
+		lucky(player, profile, drop)
+	end
+	putIn(player, { species = drop.species, mutation = drop.mutation, level = drop.level, position = drop.position, temper = drop.temper })
 	QuestsService.bump(player, "picked", 1)
 	for _, fn in CarryService.onPick do
 		task.spawn(fn, player, drop)
@@ -188,8 +232,12 @@ local function snatchProblem(player: Player, profile: Profile, target: Player): 
 		return "err_self"
 	elseif not other or not loads[target] then
 		return "err_hands_empty_other"
+	elseif KeeperService.veiled(target) then
+		return "err_veiled"
 	elseif CarryService.isStealing(player) then
 		return "err_carrying"
+	elseif (player:GetAttribute("Trial") or "") ~= "" then
+		return "err_in_trial"
 	elseif profile.stats.playtime < Balance.STEAL_MIN_PLAYTIME then
 		return "err_steal_new"
 	elseif other.stats.playtime < Balance.STEAL_MIN_PLAYTIME then
@@ -213,16 +261,17 @@ function actions.SnatchBegin(player: Player, profile: Profile, target: Player): 
 	if problem then
 		return false, problem
 	end
-	tries[player] = { target = target, at = os.clock() }
+	local seconds = Balance.SNATCH_SECONDS * (1 + KeeperService.talent(target, "ward"))
+	tries[player] = { target = target, at = os.clock(), seconds = seconds }
 	Replicator.notify(target, "alarm", "toast_snatch_alarm", { name = player.DisplayName })
-	return true, { seconds = Balance.SNATCH_SECONDS }
+	return true, { seconds = seconds }
 end
 
 function actions.Snatch(player: Player, profile: Profile, target: Player): (boolean, any)
 	local try, now = tries[player], os.clock()
 	if not try or try.target ~= target or now - try.at > SNATCH_FORGET then
 		return false, "err_too_soon"
-	elseif now - try.at < Balance.SNATCH_SECONDS - JITTER then
+	elseif now - try.at < try.seconds - JITTER then
 		return false, "err_too_soon"
 	end
 	tries[player] = nil

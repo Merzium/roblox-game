@@ -57,6 +57,18 @@ function Prompts.set(wanted: { [any]: Spec })
 	end
 end
 
+-- Is the second key (F, gamepad Y) busy with a prompt that can be used from here?
+function Prompts.secondNear(from: Vector3): boolean
+	for _, row in live do
+		local parent: any = row.spec.parent
+		local at = if parent:IsA("Attachment") then parent.WorldPosition elseif parent:IsA("BasePart") then parent.Position else nil
+		if row.spec.second and at and (at - from).Magnitude <= (row.spec.range or 12) then
+			return true
+		end
+	end
+	return false
+end
+
 function Prompts.count(): number
 	local n = 0
 	for _ in live do

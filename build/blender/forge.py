@@ -120,6 +120,7 @@ class Forge:
     def _add(self, role, bm, name=None, angle=38, shade=1.0, flat=False):
         """bm is already in Roblox space. role: "P" or "P:FFAA00" (own colour). shade: lighter or darker than its colour."""
         key, own = role[0], role[2:]
+        bm.normal_update()  # rotating leaves stale normals, and recalc would trust them and turn the shape inside out
         bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
         sides = [(False, self._limb)]
         if self._mirror:
@@ -392,6 +393,137 @@ class Forge:
         self.ball("E:" + white, d, pos, rot, seg=10, rings=7, name="Globe")
         self.ball("E:" + iris, (d * .66, d * .66, d * .3), at(-d * .4), rot, seg=10, rings=5, name="Iris")
         self.ball("E:0B0812", (d * (.14 if slit else pupil * .7), d * pupil, d * .16), at(-d * .53), rot, seg=8, rings=5, name="Pupil")
+
+    def eyeball(self, d, pos, iris="FFB020", white="F6EFE2", rot=(0, 0, 0), size=.62, slit=True, seg=9, rings=6):
+        """Like `eye` for half the triangles: globe with a domed iris (`size` of the globe) and pupil on it."""
+        m = frame(pos, rot)
+        at = lambda z: tuple(m @ Vector((0, 0, -z * d)))
+        low = .485 * math.sqrt(1 - size * size)
+        self.ball("E:" + white, d, pos, rot, seg=seg, rings=rings, name="Globe")
+        self.dome("E:" + iris, d * size * .5, d * (.54 - low), at(low), rot, seg=max(seg - 1, 6), name="Iris")
+        self.dome("E:0B0812", (d * size * (.16 if slit else .3), d * size * (.38 if slit else .3)), d * .05, at(.51), rot, seg=6, name="Pupil")
+
+    def spike(self, role, base, tip, r, sides=4, belly=0, **o):
+        """The cheapest horn, ray, thorn or flame: a cone, or a long diamond when belly (0..1) says where it is widest."""
+        a, b = Vector(base), Vector(tip)
+        return self.tube(role, [a, a.lerp(b, belly), b] if belly else [a, b], [0, r, 0] if belly else [r, 0], sides=sides, smooth=1, angle=o.pop("angle", 20), **o)
+
+    def dome(self, role, r, h, pos=(0, 0, 0), rot=(0, 0, 0), seg=8, **o):
+        """A button that bulges to the front by h: irises, rivets, cheeks, spots. r: a number or (x, y)."""
+        rx, ry = r if hasattr(r, "__len__") else (r, r)
+        bm = bmesh.new()
+        rows = [[bm.verts.new((math.cos(2 * math.pi * i / seg) * rx * k, math.sin(2 * math.pi * i / seg) * ry * k, z)) for i in range(seg)] for k, z in ((1, 0), (.66, -h * .75))]
+        tip = bm.verts.new((0, 0, -h))
+        bm.faces.new(rows[0])
+        for i in range(seg):
+            j = (i + 1) % seg
+            bm.faces.new((rows[0][i], rows[0][j], rows[1][j], rows[1][i]))
+            bm.faces.new((rows[1][i], rows[1][j], tip))
+        bm.transform(frame(pos, rot))
+        return self._add(role, bm, **dict(dict(angle=80), **o))
+
+    def mask(self, role, outline, depth=.4, back=.12, rings=3, pos=(0, 0, 0), rot=(0, 0, 0), centre=(0, 0), **o):
+        """A curved shell seen from the front: outline [(x, y)...] at z 0, bulging to -Z by `depth` towards `centre`. Faces, shields, masks."""
+        bm = bmesh.new()
+        cx, cy = centre
+        rows = [[bm.verts.new((x, y, back)) for x, y in outline]]
+        for i in range(rings):
+            k = math.cos(math.pi / 2 * i / rings)
+            z = -depth * math.sin(math.pi / 2 * i / rings)
+            rows.append([bm.verts.new((cx + (x - cx) * k, cy + (y - cy) * k, z)) for x, y in outline])
+        tip = bm.verts.new((cx, cy, -depth))
+        n = len(outline)
+        bm.faces.new(rows[0])
+        for a, b in zip(rows, rows[1:]):
+            for i in range(n):
+                bm.faces.new((a[i], a[(i + 1) % n], b[(i + 1) % n], b[i]))
+        for i in range(n):
+            bm.faces.new((rows[-1][i], rows[-1][(i + 1) % n], tip))
+        bm.transform(frame(pos, rot))
+        return self._add(role, bm, **dict(dict(angle=60), **o))
+
+    def cloak(self, role, profile, pos=(0, 0, 0), rot=(0, 0, 0), open=70, cols=12, thick=.12, folds=0, fold=0, torn=0, squash=1, **o):
+        """Like `lathe` but a sheet of cloth open at the front. profile = [(radius, y)...] from the hem up.
+        open: degrees of the gap, a number or (at the hem, at the top)."""
+        a, b = open if hasattr(open, "__len__") else (open, open)
+        low, high = min(p[1] for p in profile), max(p[1] for p in profile)
+        bm = bmesh.new()
+        skins = []
+        for inset in (0, thick):
+            rows = []
+            for r, y in profile:
+                up = (y - low) / max(high - low, 1e-6)
+                gap = a + (b - a) * up
+                row = []
+                for i in range(cols + 1):
+                    w = math.radians(-90 + gap / 2 + (360 - gap) * i / cols)
+                    k = r * (1 + fold * (1 - up * .7) * math.cos(w * folds)) - inset
+                    drop = torn * (1 - up) ** 6 * (i % 2) * (.6 + .4 * math.sin(i * 2.1))
+                    row.append(bm.verts.new((math.cos(w) * k, y - drop, math.sin(w) * k * squash)))
+                rows.append(row)
+            skins.append(rows)
+        out, inn = skins
+        n = len(profile)
+        for i in range(n - 1):
+            for j in range(cols):
+                bm.faces.new((out[i][j], out[i + 1][j], out[i + 1][j + 1], out[i][j + 1]))
+                bm.faces.new((inn[i][j], inn[i][j + 1], inn[i + 1][j + 1], inn[i + 1][j]))
+            for j in (0, cols):
+                bm.faces.new((out[i][j], out[i + 1][j], inn[i + 1][j], inn[i][j]))
+        for j in range(cols):
+            for i in (0, n - 1):
+                bm.faces.new((out[i][j], out[i][j + 1], inn[i][j + 1], inn[i][j]))
+        bm.transform(frame(pos, rot))
+        return self._add(role, bm, **o)
+
+    def paw(self, role, s, pos, rot=(0, 0, 0), curl=.5, fingers=3, thumb=1, spread=1, sharp=.35, **o):
+        """Chunky hand: the wrist is at pos, fingers point to -Z before rotating, the palm looks down (-Y).
+        curl: 0 open .. 1 fist. thumb: side it is on (1 = +X, -1, 0 = none). sharp: width of the fingertips."""
+        m = frame(pos, rot)
+        at = lambda x, y, z: tuple(m @ Vector((x * s, y * s, z * s)))
+        self.tube(role, [at(0, 0, .04), at(0, 0, -.68)], [.3 * s, .46 * s], sides=6, smooth=1, flat=.55, **o)
+        for i in range(fingers):
+            x = (i - (fingers - 1) / 2) * .8 / fingers
+            long = 1 - abs(x) * .5
+            self.tube(role, [at(x, 0, -.6), at(x * 1.35 * spread, -.12 * curl, -.6 - .42 * long), at(x * 1.6 * spread, -.1 - .62 * curl, -.6 - (.85 - .5 * curl) * long)], [.15 * s, .15 * s, .15 * s * sharp], sides=4, smooth=1, **o)
+        if thumb:
+            self.tube(role, [at(.3 * thumb, 0, -.25), at(.62 * thumb, -.12, -.5), at(.62 * thumb, -.3 * curl - .12, -.85)], [.15 * s, .14 * s, .15 * s * sharp], sides=4, smooth=1, **o)
+
+    # ------------------------------------------------------------ cheap parts of creatures (few triangles, made to be repeated)
+    def feather(self, role, base, tip, width, bend=(0, 0, 0), thick=.28, stem=.5, **o):
+        """Ridged blade from base to tip that shows its face to the front: feathers, flames, rays, petals. About 22 triangles.
+        bend: how far the middle leaves the straight line. stem: width at the base compared with the widest place."""
+        a, b, c = Vector(base), Vector(tip), Vector(bend)
+        return self.tube(role, [a, a.lerp(b, .35) + c * .8, a.lerp(b, .75) + c * .7, b], [width * .5 * stem, width * .5, width * .4, 0],
+                         sides=4, smooth=1, flat=thick, angle=o.pop("angle", 18), **o)
+
+    def hand(self, role, pos, to, size=1, spread=.5, curl=(0, -.35, 0), claw=None, **o):
+        """Fat palm at pos and three thick fingers towards the direction `to`. claw: another role for the finger tips."""
+        p, d = Vector(pos), Vector(to).normalized()
+        side = d.cross(Vector((0, 1, 0)) if abs(d.y) < .9 else Vector((0, 0, 1))).normalized()
+        self.ball(role, size * .78, pos, seg=7, rings=5, **o)
+        for k in (-1, 0, 1):
+            a = p + side * (k * .26 * size)
+            b = a + d * (.55 * size) + side * (k * spread * .3 * size)
+            c = b + d * (.42 * size) + Vector(curl) * size
+            self.tube(role, [a, b, c], [.19 * size, .19 * size, .12 * size if claw else 0], sides=5, smooth=1, **o)
+            if claw:
+                self.tube(claw, [b.lerp(c, .8), c + (c - b) * .5], [.16 * size, 0], sides=4, smooth=1)
+
+    def peep(self, d, pos, iris="G", white="E:F6EFE2", rot=(0, 0, 0), pupil="E:0B0812", slit=.5, sides=10):
+        """Eye for tight budgets: a shallow dome, iris and pupil looking to the front (about 90 triangles)."""
+        m = frame(pos, rot)
+        up = .2 if white else 0
+        if white:
+            self.dome(white, d * .5, d * .3, pos, rot, seg=sides)
+        self.dome(iris, d * .34, d * .12, tuple(m @ Vector((0, 0, -d * up))), rot, seg=sides)
+        if pupil:
+            self.dome(pupil, (d * .22 * slit, d * .22), d * .09, tuple(m @ Vector((0, 0, -d * (up + .08)))), rot, seg=6)
+
+    def lid(self, role, d, pos, rot=(0, 0, 0), sides=10, **o):
+        """Half shell over an eyeball of diameter d. rot x < 0 closes it over the front, z gives it a mood."""
+        r = d * .54
+        return self.lathe(role, [(r, 0), (r * .86, r * .5), (r * .5, r * .86), (0, r)], pos, rot, sides, **o)
 
     # ------------------------------------------------------------ bake + export
     def _pieces(self):

@@ -7,7 +7,7 @@ local Store = require(script.Parent.Parent.Store)
 local Camera = {}
 local BASE_FOV, FAR = 70, 160
 local last = CFrame.identity
-local trauma, fade, widen, wide, punch, punchFade = 0, 1, 0, 0, 0, 1
+local trauma, fade, widen, wide, punch, punchFade, breath = 0, 1, 0, 0, 0, 1, 0
 local touchedFov, time = false, 0
 
 local function enabled(): boolean
@@ -38,6 +38,22 @@ end
 -- Stays until set back to 0.
 function Camera.widen(degrees: number)
 	widen = if enabled() then degrees else 0
+end
+
+-- The view opens slowly and comes back: a place worth looking at. The player keeps the control all along.
+local calm: (() -> ())?
+function Camera.breath(degrees: number, seconds: number)
+	if not enabled() then
+		return
+	end
+	if calm then
+		calm()
+	end
+	calm = Anim.run(seconds, function(u)
+		breath = degrees * math.sin(u * math.pi) ^ 2
+	end, function()
+		calm = nil
+	end)
 end
 
 -- A short trip to `to` and back. Skipped with the shake setting off, like every other camera move.
@@ -84,7 +100,7 @@ function Camera.start()
 		end
 		wide += (widen - wide) * math.min(1, dt * 5)
 		punch = if punch > 0 then math.max(0, punch - punchFade * dt) else math.min(0, punch + punchFade * dt)
-		local offset = wide + punch
+		local offset = wide + punch + breath
 		if math.abs(offset) > 0.05 then
 			camera.FieldOfView = BASE_FOV + offset
 			touchedFov = true

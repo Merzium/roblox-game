@@ -1,10 +1,13 @@
--- Ashen Abyss: a citadel with a burning eye, a lake of fire, horned gates on the trail and the bones of something very large.
+-- Ashen Abyss: the bones of one enormous beast. Its skull bites the trail, its ribs arch over the way to the citadel with the burning eye;
+-- black mesas and hanging rocks on both sides, fire below.
 local B = require("../lib/brick")
 local N = require("../lib/nature")
 local S = require("../lib/structures")
 local M = require("../lib/mythic")
 local T = require("../lib/terrain")
+local P = require("../lib/props")
 local Common = require("./common")
+local X = require("./explore")
 local roblox = require("@lune/roblox")
 local CFrame, Vector3 = roblox.CFrame, roblox.Vector3
 local part, model, at, C, rgb = B.part, B.model, B.at, B.C, B.rgb
@@ -16,9 +19,11 @@ local ROCK = { rgb(98, 62, 74), rgb(82, 50, 64), rgb(116, 74, 84) }
 local STONE, STONE2, STONE3 = rgb(108, 78, 96), rgb(66, 44, 62), rgb(134, 98, 112)
 local ASH, GREEN = rgb(84, 54, 66), rgb(98, 58, 66)
 local LAVA, EMBER = rgb(255, 104, 36), rgb(255, 190, 90)
-local WEST = Common.curve({ { 0, 118 }, { -70, 108 }, { -128, 62 }, { -142, -6 }, { -112, -70 }, { -54, -90 }, { 0, -78 } }, false, 2)
-local EAST = Common.curve({ { 0, 118 }, { 72, 110 }, { 126, 70 }, { 146, 6 }, { 118, -62 }, { 58, -88 }, { 0, -78 } }, false, 2)
-local SPINE = Common.curve({ { 0, 160 }, { 0, 118 }, { 10, 62 }, { 0, 0 }, { -8, -40 }, { 0, -78 }, { 0, -104 } }, false, 3)
+local WEST = Common.curve({ { 0, 118 }, { -44, 126 }, { -96, 134 }, { -136, 92 }, { -126, 36 }, { -118, -22 }, { -66, -66 }, { 0, -78 } }, false, 2)
+local EAST = Common.curve({ { 0, 118 }, { 48, 120 }, { 100, 104 }, { 112, 66 }, { 146, 30 }, { 130, -30 }, { 70, -84 }, { 0, -78 } }, false, 2)
+local SPINE = Common.curve({ { 0, 160 }, { 0, 118 }, { 0, 62 }, { 0, 0 }, { 0, -40 }, { 0, -78 }, { 0, -104 } }, false, 3)
+local SKULL, MESA, CAVE = { 0, 14 }, { -62, 88 }, { 112, 142 }
+local HOLD = { { 66, 84, 22, 20 }, { 150, 92, 16, 20 } } -- lower mesas of the first area: centre and half size
 local OASIS, CRATER = { -72, 14 }, { 72, 6 }
 local RUNE_AT = { 60, -176 } -- in a cleft behind the temple
 local SECRET = { { 84, -84 }, { 104, -128 }, { 92, -164 }, RUNE_AT }
@@ -29,16 +34,21 @@ local function around(p, x, z) return math.sqrt((x - p[1]) ^ 2 + (z - p[2]) ^ 2)
 local function height(x, z)
 	local d = math.sqrt(x * x + z * z)
 	if d > 204 + B.noise(x, z, 60, 91) * 14 then return nil end
+	if around(CAVE, x, z) < 17 then return 0 end
 	if trail(x, z) < 10 or Common.dist(SECRET, x, z) < 9 then return 0 end
 	if around(OASIS, x, z) < 21 + B.noise(x, z, 18, 3) * 5 then return -4.2 end -- its own level, so water only fills the pond
 	if around(CRATER, x, z) < 23 + B.noise(x, z, 18, 6) * 4 then return -4 end
 	if z < -104 and math.abs(x) < 50 then return if z < -160 then 26 else 0 end -- temple yard
+	local mx, mz = math.abs(x - MESA[1]), math.abs(z - MESA[2]) -- the great mesa: three terraces, a jump each
+	if mx < 15 and mz < 14 then return 18 elseif mx < 27 and mz < 21 then return 12 elseif mx < 39 and mz < 27 then return 6 end
+	for _, q in HOLD do if math.abs(x - q[1]) < q[3] and math.abs(z - q[2]) < q[4] then return if math.abs(x - q[1]) < q[3] - 12 and math.abs(z - q[2]) < q[4] - 8 then 12 else 6 end end
+	if around(SKULL, x, z) < 34 or (math.abs(x) < 26 and z < 40 and z > -104) then return 0 end
 	local n = B.noise(x, z, 60, 45) * 14
 	local rim = d - (166 + n)
-	if rim > 16 then return 18 elseif rim > 0 then return 9 end
+	if rim > 26 then return 18 elseif rim > 13 then return 12 elseif rim > 0 then return 6 end
 	local mesa = B.noise(x, z, 52, 77)
 	if trail(x, z) > 18 and around(OASIS, x, z) > 40 and around(CRATER, x, z) > 38 then
-		if mesa > 0.55 then return 14 elseif mesa > 0.3 then return 5 end
+		if mesa > 0.5 then return 12 elseif mesa > 0.26 then return 6 end
 	end
 	return 0
 end
@@ -62,12 +72,8 @@ local function temple(m, r)
 		part(t, "Shoulder", 14, 15, 8, g * CFrame.new(s * 23, 7.5, 1), STONE3, { pat = "U" })
 		part(t, "ShoulderCap", 15.4, 1.6, 9.4, g * CFrame.new(s * 23, 15.4, 1), STONE2, { pat = "S" })
 		part(t, "Corner", 5, 5, 5, g * CFrame.new(s * 6.6, 15.6, 0) * CFrame.Angles(0, 0, math.rad(45)), STONE2, DECO)
-		local br = model(t, "Brazier")
-		part(br, "Bowl", 4, 1.6, 4, g * CFrame.new(s * 9, 0.8 + 3, -12), STONE2, { pat = "W" })
-		part(br, "Leg", 2, 3, 2, g * CFrame.new(s * 9, 1.5, -12), STONE, { pat = "W" })
-		local f = part(br, "Fire", 2.2, 2.6, 2.2, g * CFrame.new(s * 9, 5.8, -12) * CFrame.Angles(0, math.rad(45), 0), rgb(255, 150, 50), { neon = true, deco = true, anim = { "Pulse", 2, 0.15 } })
-		B.light(f, f.Color, 22, 1.4)
-		S.column(t, g * CFrame.new(s * 31, -4, -10), 15, 3.4, STONE, STONE2, if s > 0 then nil else 0.55)
+		P.place(t, "AbyssBrazier", g * CFrame.new(s * 9.4, 0, -12), 1, { light = { LAVA, 24, 1.5 } })
+		P.place(t, "AbyssSpire", g * CFrame.new(s * 31, -4, -9), 1.1)
 	end
 	part(t, "Lintel", 38, 5, 9.6, g * CFrame.new(0, 24.4, 0), STONE3, { pat = "U" })
 	part(t, "LintelLip", 41, 1.5, 11, g * CFrame.new(0, 27.4, 0), STONE2, { pat = "S" })
@@ -89,18 +95,6 @@ local function temple(m, r)
 end
 
 -- A fan of black thorns with hot tips.
-local function thorn(parent, x, y, z, r, h)
-	local m = model(parent, "Thorn")
-	local c, yaw = r.pick(ROCK), r.yaw()
-	m.PrimaryPart = part(m, "Root", h * 0.42, h * 0.12, h * 0.42, at(x, y + h * 0.06, z, yaw), STONE2, { pat = "R" })
-	for k = 0, 3 do
-		local l = h * (if k == 0 then 1 else 0.45 + k * 0.09)
-		local cf = at(x, y, z, yaw + k * 120) * CFrame.Angles(math.rad(if k == 0 then 0 else -30), 0, 0)
-		part(m, "Spike", h * 0.13, l * 0.76, h * 0.13, cf * CFrame.new(0, l * 0.38, 0), c, { deco = k > 0, pat = "R" })
-		N.pyramid(m, "Tip", cf * CFrame.new(0, l * 0.75, 0), h * 0.125, l * 0.25, LAVA, { neon = true, deco = true })
-	end
-end
-
 return function(map)
 	local r = B.rng(202)
 	local m = model(map, "Desert")
@@ -130,14 +124,14 @@ return function(map)
 	for k = 0, 7 do
 		local a = k * 45 + 12
 		local x, z = ox + math.sin(math.rad(a)) * 33, oz + math.cos(math.rad(a)) * 33
-		if land.y(x, z) == 0 and trail(x - O.X, z - O.Z) > 8 then part(oa, "Fang", 4, r.f(14, 26), 3, at(x, 6, z, a) * CFrame.Angles(math.rad(r.pick({ 15, 22 })), 0, 0), r.pick(ROCK), { pat = "R" }) end
+		if land.y(x, z) == 0 and trail(x - O.X, z - O.Z) > 8 then P.put(oa, "AbyssSpire", x, 0, z, a, r.f(0.6, 1.15)) end
 	end
 	for k = 0, 4 do
 		local a = k * 72 + 30
 		N.bush(oa, ox + math.sin(math.rad(a)) * 25.5, y0(ox + math.sin(math.rad(a)) * 25.5, oz + math.cos(math.rad(a)) * 25.5), oz + math.cos(math.rad(a)) * 25.5, r, { color = rgb(74, 38, 56), flower = EMBER })
 		part(oa, "Crust", r.f(3, 6), 0.4, r.f(3, 5), at(ox + r.f(-9, 9), -1.4, oz + r.f(-9, 9), r.yaw()), ROCK[2], { deco = true, pat = "R", anim = { "Bob", 0.4, 0.2 } })
 	end
-	N.rock(oa, ox + 4, -4.2, oz - 4, r, { s = 8, tones = ROCK })
+	local crag = P.put(oa, "AbyssRock", ox + 2, -4.2, oz - 2, 30, 1.9)
 
 	-- ember crater: lava cracks and leaning basalt
 	local cr = model(m, "EmberCrater")
@@ -150,68 +144,93 @@ return function(map)
 	for k = 0, 8 do
 		local a = k * 40 + 9
 		local x, z = cx + math.sin(math.rad(a)) * 29, cz + math.cos(math.rad(a)) * 29
-		if trail(x - O.X, z - O.Z) > 9 then part(cr, "Basalt", 3.4, r.f(8, 17), 3.4, at(x, y0(x, z) + 3, z, a, r.pick({ -15, 0, 15 }), 0), r.pick({ rgb(104, 66, 74), rgb(122, 76, 80) }), { pat = "R" }) end
+		if trail(x - O.X, z - O.Z) > 9 then P.put(cr, if k % 3 == 0 then "AbyssSpire" else "AbyssRock", x, y0(x, z), z, a, r.f(0.7, 1.2)) end
 	end
 
-	-- colonnade and arches along the spine
+	-- the beast: skull on the trail with its mouth open towards the portal, then its ribs, a pair every 17 studs
 	local ru = model(m, "Ruins")
-	for k, z in { 92, 66, 40 } do
-		for _, s in { -1, 1 } do
-			local x = O.X + (if z == 66 then 9 else if z == 40 then 7 else 3) + s * 13
-			S.column(ru, at(x, 0, O.Z + z), 15, 3.2, STONE, STONE2, if (k + s) % 3 == 0 then 0.45 else nil)
-		end
+	local skull = P.put(m, "AbyssSkull", O.X + SKULL[1], 0, O.Z + SKULL[2], 180, 1.7, { streaming = "Persistent", light = { LAVA, 50, 2 } })
+	local side = P.leans("AbyssRib")
+	for k = 0, 4 do
+		for _, s in { -1, 1 } do P.put(ru, "AbyssRib", O.X + s * (16 - math.abs(k - 1.5)), 0, O.Z - 14 - k * 16, if s == side then 180 else 0, 1.75 - math.abs(k - 1.5) * 0.18) end
 	end
-	for _, q in { { 0, -52, 0 }, { -127, -40, 60 }, { 134, 44, -75 } } do
-		local cf = at(O.X + q[1], 0, O.Z + q[2], q[3])
-		M.hellgate(ru, cf, 17, 18, { stone = STONE, stoneD = STONE2, glow = LAVA, chains = q[2] == -52 })
-	end
+	for _, q in { { -124, -10, 85 }, { 141, 12, -75 } } do M.hellgate(ru, at(O.X + q[1], 0, O.Z + q[2], q[3]), 17, 18, { stone = STONE, stoneD = STONE2, glow = LAVA, chains = false }) end
 	for _, s in { -1, 1 } do -- fire that pours off the temple cliff, and chained rocks over the yard
 		N.waterfall(ru, at(O.X + s * 34, 26.4, O.Z - 158.6, 180), 8, 26, r, { color = LAVA, foam = false })
 		part(ru, "FirePool", 13, 0.5, 7, at(O.X + s * 34, 0.3, O.Z - 154), LAVA, { neon = true, deco = true })
 		local i = N.islet(ru, "ChainedRock", O.X + s * 58, 46 + s * 5, O.Z - 96, 20, r, { cap = ASH, rock = ROCK, deep = { ROCK[2], STONE2 } })
-		M.chain(ru, i.PrimaryPart.CFrame.Position - Vector3.new(0, 12, 0), Vector3.new(O.X + s * 64, 4, O.Z - 100), 9, 3, 1.5, STONE2)
+		for k = 0, 3 do P.put(ru, "AbyssChain", O.X + s * 58, 31 - k * 6 + s * 5, O.Z - 96, 0, 1.05) end
 	end
-	-- the head of a horned giant, half swallowed by the ash
-	local h = at(O.X - 44, 0, O.Z + 74, -150)
-	local hd = model(ru, "BuriedHead")
-	part(hd, "Head", 17, 13, 14, h * CFrame.new(0, 4.6, 0) * CFrame.Angles(0, 0, math.rad(15)), STONE2, { pat = "U" })
-	part(hd, "Brow", 18, 3, 15, h * CFrame.new(-1.4, 9.4, 0) * CFrame.Angles(0, 0, math.rad(15)), STONE, { pat = "U" })
-	for _, s in { -1, 1 } do
-		part(hd, "Eye", 3, 4, 0.8, h * CFrame.new(s * 4.4 - 0.6, 5.4 + s * 1.2, -7.1) * CFrame.Angles(0, 0, math.rad(15)), LAVA, { neon = true, deco = true })
-		M.horn(hd, h * CFrame.new(s * 6 - 2.6, 10 + s * 1.6, 0) * CFrame.Angles(0, 0, math.rad(15 - s * 30)), 13, 4, -s, C.cream, rgb(214, 180, 150))
-	end
-	N.oct(hd, "Dune", at(O.X - 44, 0.5, O.Z + 74, -150), 25, 1.2, SAND3, { pat = "S" })
-	-- ribs over the east trail
-	local bones = model(ru, "Bones")
-	for k = 0, 4 do
-		local cf = at(O.X + 145 - math.abs(k - 2) * 1.2, 0, O.Z + 26 - k * 10)
-		for _, s in { -1, 1 } do
-			local c = cf * CFrame.new(s * 10.5, 0, 0)
-			part(bones, "Rib", 1.8, 9.6, 1.8, c * CFrame.new(s * 0.6, 4.4, 0) * CFrame.Angles(0, 0, math.rad(-s * 0)), C.cream, { pat = "S" })
-			part(bones, "Rib", 1.5, 8.6, 1.5, c * CFrame.new(-s * 1.4, 12, 0) * CFrame.Angles(0, 0, math.rad(s * 30)), C.cream, DECO)
-			part(bones, "Rib", 1.2, 6, 1.2, c * CFrame.new(-s * 5.4, 16.9, 0) * CFrame.Angles(0, 0, math.rad(s * 60)), C.cream, DECO)
-		end
-		part(bones, "Vertebra", 4, 2.4, 4.6, cf * CFrame.new(0, 18.6, 0), rgb(246, 224, 190), DECO)
-	end
+	local taken = { { O.X, O.Z + 150, 46 }, { O.X, O.Z - 130, 96 }, { O.X + RUNE_AT[1], O.Z + RUNE_AT[2], 24 }, { ox, oz, 60 }, { cx, cz, 60 }, { O.X, O.Z + SKULL[2], 76 }, { O.X - 124, O.Z - 10, 32 }, { O.X + 141, O.Z + 12, 32 }, { O.X + CAVE[1], O.Z + CAVE[2], 40 }, { O.X - 24, O.Z + 136, 22 } }
+	for k = 0, 4 do table.insert(taken, { O.X, O.Z - 14 - k * 16, 44 }) end
+	local function keep(x, z, d) table.insert(taken, { O.X + x, O.Z + z, d }) end
 
-	local taken = { { O.X, O.Z, 34 }, { O.X, O.Z + 150, 46 }, { O.X, O.Z - 130, 96 }, { O.X + RUNE_AT[1], O.Z + RUNE_AT[2], 24 }, { ox, oz, 60 }, { cx, cz, 60 }, { O.X - 44, O.Z + 74, 30 } }
-	for _, q in { { 0, -52, 30 }, { -127, -40, 32 }, { 134, 44, 32 }, { 3, 92, 34 }, { 9, 66, 34 }, { 7, 40, 34 } } do table.insert(taken, { O.X + q[1] - 12, O.Z + q[2], 9 }) table.insert(taken, { O.X + q[1] + 12, O.Z + q[2], 9 }) end
-	for k = 0, 4 do table.insert(taken, { O.X + 134, O.Z + 26 - k * 10, 6 }) table.insert(taken, { O.X + 155, O.Z + 26 - k * 10, 6 }) end
-	Common.plantsAlong(m, land, O, { WEST, EAST, SPINE }, { "sunfruitPalm", "emberVent", "sunfruitPalm", "sunfruitPalm", "emberVent" }, 10, 13, r, taken, function(_, z) return math.abs(z) < 134 end)
+	---------------------------------------------------------------- exploring
+	local function ground(x, z) return assert(land.y(O.X + x, O.Z + z), `no ground at {x}, {z}`) end
+	local function chest(x, z, yaw, y) X.chest(m, O.X + x, y or ground(x, z), O.Z + z, yaw) keep(x, z, 12) end
+	local rock = { cap = LIP, rock = ROCK }
+	local GLOW = rgb(255, 170, 80)
+	-- east: a cave behind a curtain of fire
+	local cave = X.hollow(m, B.face(O.X + CAVE[1] - 3, 0, O.Z + CAVE[2] - 5, O.X + 70, O.Z + 92), 14, 11, 11, r, { rock = ROCK, cap = LIP, fall = LAVA, glow = GLOW, foam = false })
+	X.fragment(m, "desert1", cave.X, 0, cave.Z)
+	chest(CAVE[1] - 1, CAVE[2] - 1, 160, 15.1)
+	-- west: the great mesa with a tower of basalt on it; from there, chained rocks lead over the wall to the crown of the skull
+	local top = ground(MESA[1], MESA[2])
+	X.vista(m, "vista_desert_mesa", O.X + MESA[1] + 5, top, O.Z + MESA[2] + 4, { stone = STONE2, lamp = "AbyssBrazier", glow = LAVA })
+	X.fragment(m, "desert2", O.X + MESA[1] - 34, ground(MESA[1] - 34, MESA[2] + 20), O.Z + MESA[2] + 20) -- behind it, on the first step
+	X.fragment(m, "desert3", O.X - 25, X.drift(m, O.X - 25, 15, O.Z + 110, 10, rock), O.Z + 110) -- hangs beside the trail: glide or dash from the mesa
+	local crown = assert(P.top(skull, O.X, O.Z + SKULL[2]), "the skull has no top")
+	for k, q in { { -50, 70 }, { -42, 54 }, { -30, 42 }, { -22, 28 } } do
+		local y = top + (crown - top) * k / 5
+		X.drift(m, O.X + q[1], y, O.Z + q[2], 9, rock)
+		P.put(ru, "AbyssChain", O.X + q[1], y - 4, O.Z + q[2], k * 40, 0.9)
+	end
+	chest(SKULL[1], SKULL[2] - 2, 180, crown)
+	X.fragment(m, "desert4", O.X, 0.4, O.Z + SKULL[2] - 6) -- inside the skull
+	X.fragment(m, "desert5", O.X + OASIS[1] + 2, P.top(crag, ox + 2, oz - 2) or 6, O.Z + OASIS[2] - 2) -- on the crag in the lake of fire
+	-- citadel: from the shoulders of the gate to its lintel, between the horns
+	X.drifts(m, { { O.X + 46, 14, O.Z - 126, 9 }, { O.X + 44, 25, O.Z - 144, 9 } }, rock)
+	X.fragment(m, "desert6", O.X, 48.3, O.Z - 150)
+	X.vista(m, "vista_desert_citadel", O.X - 23, 28.3, O.Z - 151, { stone = STONE2, glow = LAVA })
+	chest(32, 108, 160)
+	chest(66, 84, 180)
+	chest(-96, 104, 90, ground(-96, 104))
+	chest(152, 92, 90)
+	chest(-150, 60, 90)
+	chest(CRATER[1] + 14, CRATER[2] - 14, 135)
+	chest(-84, -100, 200)
+	chest(30, -112, 180, ground(30, -112))
+	chest(23, -151, 180, 28.3)
+	chest(RUNE_AT[1] + 12, RUNE_AT[2] + 12, 90)
+	local course = {}
+	for _, q in { { -56, 126 }, { -104, 128 }, { -132, 96 }, { -122, 72 }, { -88, 68 }, { -28, 72 }, { 28, 74 }, { 66, 84 }, { 108, 72 }, { 128, 96 }, { 96, 112 }, { 44, 120 } } do
+		table.insert(course, { O.X + q[1], ground(q[1], q[2]), O.Z + q[2] })
+		keep(q[1], q[2], 15)
+	end
+	X.trial(m, "desert", B.face(O.X - 24, 0, O.Z + 136, O.X, O.Z + 150), course)
+
+	Common.plantsAlong(m, land, O, { WEST, EAST }, { "sunfruitPalm", "emberVent", "emberVent" }, 5, 13, r, taken, function(_, z) return math.abs(z) < 134 end)
 	Common.rune(m, "desert", at(O.X + RUNE_AT[1], 0, O.Z + RUNE_AT[2], -90), LAVA)
-	M.brazier(m, at(O.X + 88, 0, O.Z - 140), 6, LAVA)
+	P.put(m, "AbyssBrazier", O.X + 88, 0, O.Z - 140, 0, 1, { light = { LAVA, 24, 1.4 } })
 
+	-- places for objects first: the dressing grows round them
+	Common.areaSpots(m, land, O, 212, taken, function(x, z) return trail(x, z) > 4 end)
 	local d = model(m, "Dressing")
 	Common.scatter(land, O, 200, 16, 9, r, function(x, z, y) return y == 0 and trail(x, z) > 12 end, function(x, y, z) part(d, "Fissure", r.f(0.7, 1.6), 0.3, r.f(6, 13), at(x, y + 0.06, z, r.yaw()), LAVA, { neon = true, deco = true }) end, table.clone(taken))
-	local function off(x, z) return trail(x, z) > 11 and Common.dist(SECRET, x, z) > 8 end
-	local function dry(x, z, y) return y >= 0 and off(x, z) end
-	Common.scatter(land, O, 205, 10, 17, r, dry, function(x, y, z) thorn(d, x, y, z, r, r.f(9, 19)) end, taken)
-	Common.scatter(land, O, 205, 6, 22, r, dry, function(x, y, z) N.tree(d, x, y, z, r, { h = r.f(17, 26), leaf = r.pick({ rgb(186, 44, 56), rgb(220, 74, 52), rgb(150, 34, 60) }), trunk = rgb(50, 30, 44), trunk2 = rgb(40, 24, 38), glow = EMBER }) end, taken)
-	Common.scatter(land, O, 205, 20, 13, r, dry, function(x, y, z) N.rock(d, x, y, z, r, { tones = ROCK, s = r.f(5, 12) }) end, taken)
-	Common.scatter(land, O, 200, 8, 18, r, dry, function(x, y, z, k) S.column(d, at(x, y, z, r.yaw()), r.f(9, 15), 3, STONE, STONE2, r.pick({ 0.3, 0.5, 0.7 })) end, taken)
-	Common.scatter(land, O, 200, 10, 9, r, dry, function(x, y, z) part(d, "RuinBlock", r.f(3, 5), r.f(2, 3.4), r.f(3, 4), at(x, y + 1, z, r.yaw(), 0, r.pick({ 0, 15 })), r.pick({ STONE, STONE2, STONE3 }), { pat = "U" }) end, taken)
-	Common.scatter(land, O, 200, 10, 6, r, dry, function(x, y, z) N.tuft(d, x, y, z, r, rgb(210, 84, 60)) end, taken)
-	Common.scatter(land, O, 200, 6, 6, r, dry, function(x, y, z) N.bush(d, x, y, z, r, { s = 3.6, color = rgb(78, 42, 60), flower = EMBER }) end, taken)
-	Common.areaSpots(m, land, O, 212, taken, function(x, z) return trail(x, z) > 4 end)
+	local function dry(x, z, y) return y >= 0 and trail(x, z) > 12 and Common.dist(SECRET, x, z) > 9 and not (math.abs(x) < 34 and z > 30) end -- the view of the skull stays open
+	local function put(name, n, gap, low, high, ok) Common.scatter(land, O, 205, n, gap, r, ok or dry, function(x, y, z) P.put(d, name, x, y, z, r.i(0, 11) * 30, r.f(low, high)) end, taken) end
+	for k, q in { { -13, 104 }, { 13, 88 }, { -120, 108 }, { 124, 60 }, { -108, -44 }, { 118, -52 } } do
+		if land.y(O.X + q[1], O.Z + q[2]) == 0 then P.put(d, "AbyssBrazier", O.X + q[1], 0, O.Z + q[2], 0, 1.1, { light = if k % 2 == 1 then { LAVA, 22, 1.3 } else nil }) end
+	end
+	put("AbyssSpire", 9, 24, 1.3, 2.3, function(x, z, y) return y >= 6 and dry(x, z, y) end)
+	put("AbyssSpire", 8, 19, 0.6, 1.2)
+	put("AbyssTree", 16, 16, 0.9, 1.7)
+	put("AbyssRock", 17, 13, 0.7, 1.9)
+	put("AbyssRib", 4, 20, 0.8, 1.2)
+	Common.scatter(land, O, 200, 6, 16, r, dry, function(x, y, z) S.column(d, at(x, y, z, r.yaw()), r.f(9, 15), 3, STONE, STONE2, r.pick({ 0.3, 0.5, 0.7 })) end, taken)
+	Common.scatter(land, O, 200, 9, 6, r, dry, function(x, y, z) N.tuft(d, x, y, z, r, rgb(210, 84, 60)) end, taken)
+	-- beyond the edge: needles of basalt, another skull, a chain as thick as a tower
+	local far = { cap = ASH, rock = ROCK, deep = { rgb(74, 44, 60), rgb(60, 36, 52) } }
+	for _, q in { { "AbyssSpire", -170, -50, -290, 7, 20 }, { "AbyssSpire", 130, -40, -320, 9, 70 }, { "AbyssSkull", 310, -30, -70, 4, 100 }, { "AbyssSpire", -320, -44, 30, 8, 0 }, { "AbyssRib", -270, -30, -170, 7, 30 }, { "AbyssSpire", 300, -50, 120, 6, 40 } } do X.horizon(m, q[1], O.X + q[2], q[3], O.Z + q[4], q[5], q[6], r, far) end
 	return land
 end

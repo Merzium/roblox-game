@@ -9,6 +9,19 @@ local function object(uid, species, level, mutation, locked, echo)
 	return { uid = uid, species = species, level = level or 1, mutation = mutation or "none", locked = locked or false, echo = echo or false }
 end
 
+-- XP of a level with that share of the bar full.
+function F.xp(level, share)
+	local Keeper = H.require(H.game.ReplicatedStorage.Shared.Config.Keeper)
+	local lo, hi = 0, 1e8
+	while hi - lo > 1 do
+		local mid = (lo + hi) // 2
+		if Keeper.level(mid) >= level then hi = mid else lo = mid end
+	end
+	local first = if level <= 1 then 0 else hi
+	local _, _, need = Keeper.progress(first)
+	return first + math.floor(need * share)
+end
+
 function F.state(empty)
 	local now = H.epoch + H.now
 	if empty then
@@ -19,6 +32,7 @@ function F.state(empty)
 			quests = { tutorial = 1, tutorialBase = 0, daily = { day = 1, list = {} }, weekly = { week = 1, list = {} } }, achievements = {},
 			cosmetics = { owned = {}, decor = {} }, passes = {}, settings = { music = "7", sfx = "8", shake = "on", trades = "on", lang = "auto" },
 			shield = { ["until"] = 0, ready = 0 }, kudos = 5,
+			xp = 0, talents = {}, fragments = {}, trials = {}, gift = 0, charm = 0,
 		}
 	end
 	local creatures, slots = {}, {}
@@ -41,9 +55,9 @@ function F.state(empty)
 		upgrades = { land = 1, hands = 1, den = 1, tree = 12, purse = 1, collector = 0, prism = 0, shield = 2, alarm = 1, fence = 1 },
 		biomes = { forest = true, forest2 = true, forest3 = true, desert = true, arena = true }, runes = { forest = true },
 		codex = { ["Rootshade:none"] = true, ["Rootshade:rainbow"] = true, ["Idol:none"] = true, ["Idol:electric"] = true, ["Thornmaw:none"] = true, ["Thornmaw:golden"] = true, ["AbyssWalker:none"] = true, ["Weeper:none"] = true, ["Emberscribe:none"] = true, ["Shackle:none"] = true, ["Shackle:mutant"] = true, ["FurnaceSaint:none"] = true, ["Menhir:none"] = true, ["LanternWidow:none"] = true, ["VeilOracle:none"] = true, ["Cinderhusk:none"] = true, ["Keywarden:none"] = true },
-		stats = { picked = 512, placed = 60, collected = 88, leveled = 210, expanded = 1, rares = 14, discovered = 12, stealAttempts = 4, stolen = 2, snatched = 1, defended = 1, kudosGiven = 7, kudosReceived = 12, eventPoints = 23, runes = 1, rebirths = 0, lifetimeCoins = 912000, playtime = 14000, trades = 1 },
+		stats = { picked = 512, placed = 60, collected = 88, leveled = 210, expanded = 1, rares = 14, discovered = 12, stealAttempts = 4, stolen = 2, snatched = 1, defended = 1, kudosGiven = 7, kudosReceived = 12, eventPoints = 23, runes = 1, rebirths = 0, lifetimeCoins = 912000, playtime = 14000, trades = 1, powers = 30, tamed = 9, chests = 21, fragments = 9, trials = 4, tasks = 13 },
 		quests = {
-			tutorial = 7, tutorialBase = 0,
+			tutorial = #H.require(H.game.ReplicatedStorage.Shared.Config.Quests).tutorial + 1, tutorialBase = 0,
 			daily = { day = 1, list = { { id = "d_level", base = 205, claimed = false }, { id = "d_pick", base = 499, claimed = false }, { id = "d_kudos", base = 4, claimed = true } } },
 			weekly = { week = 1, list = { { id = "w_level", base = 150, claimed = false }, { id = "w_event", base = 0, claimed = false } } },
 		},
@@ -51,6 +65,10 @@ function F.state(empty)
 		cosmetics = { owned = { trail_leaf = true, decor_lantern = true, decor_fountain = true, theme_twilight = true, trail_royal = true }, trail = "trail_leaf", decor = { ["1"] = "decor_lantern" } },
 		passes = { vip = true }, settings = { music = "7", sfx = "8", shake = "on", trades = "on", lang = "auto" },
 		shield = { ["until"] = 0, ready = 0 }, kudos = 3,
+		xp = F.xp(8, 0.62), talents = { insight = 1, yield = 2, swift = 1, fortune = 1 }, charm = 4,
+		task = { id = "k_chest", base = 20, goal = 3, count = 13, big = false }, gift = now // 86400,
+		fragments = { lobby1 = true, lobby2 = true, lobby3 = true, lobby4 = true, lobby5 = true, forest1 = true, forest4 = true, forest5 = true, desert2 = true },
+		trials = { forest = { best = 30.8, medal = 3, paid = 3 }, desert = { best = 61.2, medal = 1, paid = 1 } },
 	}
 end
 

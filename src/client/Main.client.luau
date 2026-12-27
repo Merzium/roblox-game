@@ -13,8 +13,11 @@ local ORDER: { any } = {
 	Client:WaitForChild("Fx"):WaitForChild("Lang"),
 	Client:WaitForChild("UI"),
 }
-for _, name in { "Audio", "Creature", "Drop", "Event", "Fx", "Ambient", "Interaction", "Carry", "Guide" } do
+for _, name in { "Audio", "Creature", "Drop", "Temper", "Event", "Fx", "Ambient", "Secrets", "Trial", "Interaction", "Carry", "Power", "Rank", "Guide" } do
 	table.insert(ORDER, Client:WaitForChild("Controllers"):WaitForChild(name .. "Controller"))
+end
+for _, name in { "MeshProps", "Vista", "Steps" } do
+	table.insert(ORDER, Client:WaitForChild("Fx"):WaitForChild(name))
 end
 
 for _, module in ORDER do

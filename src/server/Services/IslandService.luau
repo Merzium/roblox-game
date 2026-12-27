@@ -6,10 +6,12 @@ local Workspace = game:GetService("Workspace")
 
 local Shared = game:GetService("ReplicatedStorage").Shared
 local Cosmetics = require(Shared.Config.Cosmetics)
+local Keeper = require(Shared.Config.Keeper)
 local Economy = require(Shared.Logic.Economy)
 local World = require(Shared.Config.World)
 
 local PlotTheme = require(script.Parent.Parent.PlotTheme)
+local Profiles = require(script.Parent.Parent.Profiles)
 local Replicator = require(script.Parent.Parent.Replicator)
 
 local IslandService = {}
@@ -33,6 +35,7 @@ type Island = {
 local islands: { Island } = {}
 local byPlayer: { [Player]: Island } = {}
 local connections: { [Player]: RBXScriptConnection } = {}
+local slowed: { [Player]: number } = {} -- what they carry makes them this much slower
 local warned: { [string]: boolean } = {}
 
 local function part(island: Island, path: string): BasePart?
@@ -110,11 +113,17 @@ function IslandService.spawnCFrame(player: Player): CFrame?
 	return if pad then pad.CFrame else island.model:GetPivot()
 end
 
-function IslandService.walkSpeed(player: Player, factor: number)
+local function applySpeed(player: Player)
 	local humanoid = player.Character and player.Character:FindFirstChildOfClass("Humanoid")
-	if humanoid then
-		humanoid.WalkSpeed = StarterPlayer.CharacterWalkSpeed * factor
+	local profile = Profiles.get(player)
+	if humanoid and profile then
+		humanoid.WalkSpeed = StarterPlayer.CharacterWalkSpeed * (slowed[player] or 1) * (1 + Keeper.talent(profile.talents, "swift"))
 	end
+end
+
+function IslandService.walkSpeed(player: Player, factor: number)
+	slowed[player] = if factor ~= 1 then factor else nil
+	applySpeed(player)
 end
 
 -- Just outside the island, on the side visitors arrive from.
@@ -262,6 +271,7 @@ local function sendHome(player: Player)
 		local to = IslandService.spawnCFrame(player)
 		if to and character and character:WaitForChild("HumanoidRootPart", 5) then
 			IslandService.moveCharacter(player, to)
+			applySpeed(player)
 		end
 	end)
 end
@@ -308,7 +318,7 @@ function IslandService.onLeave(player: Player)
 		connections[player] = nil
 	end
 	local island = byPlayer[player]
-	byPlayer[player] = nil
+	byPlayer[player], slowed[player] = nil, nil
 	if island then
 		reset(island)
 	end
@@ -318,6 +328,7 @@ function IslandService.init()
 	for _, key in { "upgrades", "cosmetics", "shield", "stats" } do
 		Replicator.observe(key, IslandService.refresh)
 	end
+	Replicator.observe("talents", applySpeed)
 	local template = assets("IslandTemplate") :: Model?
 	if not template then
 		warn("[Island] ServerStorage.Assets.IslandTemplate is missing: players will have no island")

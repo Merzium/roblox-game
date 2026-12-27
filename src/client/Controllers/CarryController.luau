@@ -1,6 +1,6 @@
 --!strict
--- Hands full. Everyone who carries: dust and an arrow home. Thief: also a wider view and a heartbeat that speeds up as
--- time runs out. Owner side: an arrow to whoever carries my (or a friend's) object.
+-- Hands full. Everyone who carries: dust and an arrow home. Thief: also a wider view, dark edges and a heartbeat that speeds
+-- up as time runs out. Owner side: an arrow to whoever carries my (or a friend's) object.
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 
@@ -11,11 +11,13 @@ local Camera = require(Client.Fx.Camera)
 local Emit = require(Client.Fx.Emit)
 local Rescue = require(Client.Fx.Rescue)
 local Route = require(Client.Fx.Route)
+local Vignette = require(Client.Fx.Vignette)
 local Where = require(Client.Fx.Where)
 
 local CarryController = { chasing = nil :: Player?, carrying = false }
 local GOLD, RED = Color3.fromRGB(255, 206, 74), Color3.fromRGB(255, 82, 92)
 local WIDEN, TICK = 7, 0.2
+local EDGE = Color3.fromRGB(120, 12, 40)
 
 local me = Players.LocalPlayer
 local home, hunt = Arrow.new(GOLD), Arrow.new(RED)
@@ -51,14 +53,18 @@ local function update()
 		if running then
 			Camera.punch(6, 0.4)
 			Audio.play("steal", { pitch = 1.1, volume = 0.7 })
+		else
+			Vignette.hold("steal", nil)
 		end
 	end
 	local from = Where.position()
 	home.point(if CarryController.carrying and from then Route.home(from) else nil)
 	local left = (tonumber(me:GetAttribute("CarryUntil")) or 0) - workspace:GetServerTimeNow()
-	if running and left > 0 and left < 20 and os.clock() >= nextBeat then
-		nextBeat = os.clock() + math.clamp(left / 20, 0.25, 1)
-		Audio.play("click", { pitch = 1.5 - left / 40 })
+	if running and left > 0 and os.clock() >= nextBeat then
+		local gap = math.clamp(left / 24, 0.4, 1.1)
+		nextBeat = os.clock() + gap
+		Audio.play("heart", { pitch = 1.25 - gap * 0.25 })
+		Vignette.hold("steal", { color = EDGE, strength = 0.65 - gap * 0.2, beat = 1 / gap })
 	end
 
 	local thief: Player? = nil

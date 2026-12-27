@@ -1,5 +1,5 @@
 --!strict
--- Lifetime counters (bump), the tutorial chain, daily/weekly quests and achievements.
+-- Lifetime counters (bump), the tutorial (pays by itself), daily/weekly quests and achievements (claimed by hand).
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -7,9 +7,11 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Format = require(Shared.Format)
 local Achievements = require(Shared.Config.Achievements)
 local Balance = require(Shared.Config.Balance)
+local Keeper = require(Shared.Config.Keeper)
 local Quests = require(Shared.Config.Quests)
 local Profiles = require(script.Parent.Parent.Profiles)
 local Replicator = require(script.Parent.Parent.Replicator)
+local KeeperService = require(script.Parent.KeeperService)
 
 type Profile = Profiles.Profile
 local DAY = 86400
@@ -59,7 +61,7 @@ local function pick(player: Player, profile: Profile, defs: { any }, count: numb
 	local out = {}
 	for _, quest in pool do
 		local pvp = PVP[quest.stat] == true
-		if #out < count and not (pvp and pvpLeft == 0) then
+		if #out < count and not quest.retired and not (pvp and pvpLeft == 0) then
 			pvpLeft -= if pvp then 1 else 0
 			table.insert(out, { id = quest.id, base = profile.stats[quest.stat], claimed = false })
 		end
@@ -101,16 +103,29 @@ local function tellReady(player: Player, profile: Profile, stat: string, before:
 			Replicator.notify(player, "good", "toast_quest_ready", { quest = "quest_" .. quest.id, goal = Format.number(quest.goal) })
 		end
 	end
-	local step = Quests.tutorial[profile.quests.tutorial]
-	if step then
-		crossed(step, profile.quests.tutorialBase)
-	end
 	for _, group in { { profile.quests.daily.list, Quests.daily }, { profile.quests.weekly.list, Quests.weekly } } :: { any } do
 		for _, row in group[1] do
 			if not row.claimed then
 				crossed(find(group[2], row.id), row.base)
 			end
 		end
+	end
+end
+
+function QuestsService.tutorialDone(profile: Profile): boolean
+	return Quests.tutorial[profile.quests.tutorial] == nil
+end
+
+-- Pays every step that is done, also several at once: a beginner may do things in another order.
+local function advance(player: Player, profile: Profile)
+	local quests = profile.quests
+	local step = Quests.tutorial[quests.tutorial]
+	while step and profile.stats[step.stat] - quests.tutorialBase >= step.goal do
+		quests.tutorial += 1
+		Replicator.touch(player, "quests")
+		pay(player, step)
+		KeeperService.xp(player, "tutorial", Keeper.XP.tutorial)
+		step = Quests.tutorial[quests.tutorial]
 	end
 end
 
@@ -130,20 +145,12 @@ function QuestsService.bump(player: Player, stat: string, n: number?)
 	for _, fn in QuestsService.onBump do
 		task.spawn(fn, player, stat, before, before + by)
 	end
+	advance(player, profile)
 end
 
 function actions.ClaimQuest(player: Player, profile: Profile, id: string): (boolean, any)
 	refresh(player, profile)
 	local quests = profile.quests
-	local step = Quests.tutorial[quests.tutorial]
-	if step and step.id == id then
-		if profile.stats[step.stat] - quests.tutorialBase < step.goal then
-			return false, "err_not_done"
-		end
-		quests.tutorial += 1
-		Replicator.touch(player, "quests")
-		return true, pay(player, step)
-	end
 	local row, defs = find(quests.daily.list, id), Quests.daily
 	if not row then
 		row, defs = find(quests.weekly.list, id), Quests.weekly
@@ -181,6 +188,7 @@ end
 
 function QuestsService.onLoad(player: Player, profile: Profile)
 	refresh(player, profile)
+	advance(player, profile)
 end
 
 function QuestsService.start()

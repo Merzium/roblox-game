@@ -14,6 +14,7 @@ local Replicator = require(Server.Replicator)
 local CarryService = require(script.Parent.CarryService)
 local CreatureService = require(script.Parent.CreatureService)
 local IslandService = require(script.Parent.IslandService)
+local KeeperService = require(script.Parent.KeeperService)
 local QuestsService = require(script.Parent.QuestsService)
 
 type Profile = Profiles.Profile
@@ -148,6 +149,8 @@ function actions.StealBegin(player: Player, profile: Profile, victim: Player, sl
 		return false, "err_not_found"
 	elseif thefts[player] or CarryService.isCarrying(player) then
 		return false, "err_carrying"
+	elseif (player:GetAttribute("Trial") or "") ~= "" then
+		return false, "err_in_trial"
 	elseif profile.stats.playtime < Balance.STEAL_MIN_PLAYTIME then
 		return false, "err_steal_new"
 	elseif other.stats.playtime < Balance.STEAL_MIN_PLAYTIME then
@@ -202,7 +205,7 @@ function actions.StealFinish(player: Player): (boolean, any)
 		return false, "err_too_far"
 	end
 	local c = theft.creature
-	local factor = Balance.STEAL_CARRY_SPEED - Economy.upgradeValue("fence", (Profiles.get(theft.victim) :: Profile).upgrades.fence)
+	local factor = CarryService.slowed(player, Balance.STEAL_CARRY_SPEED - Economy.upgradeValue("fence", (Profiles.get(theft.victim) :: Profile).upgrades.fence))
 	local distance = math.max(0, (position - gate).Magnitude - GATE_RANGE)
 	theft.carrying = true
 	theft.readyAt = now + Balance.STEAL_CARRY_SECONDS
@@ -262,7 +265,7 @@ function actions.RaiseShield(player: Player, profile: Profile): (boolean, any)
 	elseif profile.shield.ready > now then
 		return false, "err_cooldown"
 	end
-	local ends = math.max(profile.shield["until"], now + Economy.upgradeValue("shield", profile.upgrades.shield))
+	local ends = math.max(profile.shield["until"], now + Economy.upgradeValue("shield", profile.upgrades.shield) * (1 + KeeperService.talent(player, "ward")))
 	profile.shield.ready = ends + Balance.SHIELD_COOLDOWN
 	setShield(player, profile, ends)
 	return true, { ["until"] = ends }

@@ -54,18 +54,22 @@ local Keeper = {
 	XP = {
 		catch = { 6, 12, 22, 40, 75, 130, 200, 300, 420, 600 },
 		discover = 2, -- times the catch, the first time ever
-		place = 4, evolve = 15, chest = { 20, 40, 90 }, fragment = 60, medal = { 30, 50, 80 }, task = 30,
+		place = 4, evolve = 15, chest = { 20, 40, 90 }, fragment = 80, medal = { 30, 50, 80 }, task = 60,
 		eventPoint = 3, steal = 40, defend = 40, land = 60, zone = 120, rebirth = 400, tutorial = 10,
 	},
 	-- Doing things one after another: each one within CHAIN_SECONDS adds CHAIN_STEP to the XP of the next.
 	CHAIN_SECONDS = 45,
 	CHAIN_STEP = 0.1,
 	CHAIN_MAX = 10,
+	-- What makes the chain grow. The rest (placing, event hits...) only keeps it going.
+	CHAIN_LINKS = { catch = true, chest = true, fragment = true, medal = true, task = true, steal = true, defend = true, zone = true } :: { [string]: boolean },
 }
 
--- XP needed to go from `level` to the next one.
+-- XP needed to go from `level` to the next one. By hand for the first two hours, so that the second half of the first
+-- hour still has a level every five or six minutes (tests/economy_sim); from there on a slow curve to the top.
+local NEED = { 24, 150, 300, 700, 1100, 1200, 1200, 1100, 1100, 1150, 1200, 1150, 1200, 6000, 9500 }
 function Keeper.need(level: number): number
-	return math.floor(14 + 10 * level ^ 1.75)
+	return NEED[level] or math.floor(8500 + 620 * (level - #NEED - 1) ^ 1.25)
 end
 
 -- level, XP inside it, XP it asks for (0 at the top)

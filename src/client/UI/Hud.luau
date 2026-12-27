@@ -1,17 +1,21 @@
 --!strict
--- What stays on screen while playing: money, menu, current goal, coin pot and shield.
+-- What stays on screen while playing: money, menu, level, current goal, coin pot, shield and powers.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local RunService = game:GetService("RunService")
 local Shared = ReplicatedStorage.Shared
 local Balance = require(Shared.Config.Balance)
+local Count = require(script.Parent.Count)
 local Economy = require(Shared.Logic.Economy)
+local Flights = require(script.Parent.Flights)
 local Format = require(Shared.Format)
 local Icons = require(script.Parent.Icons)
+local Job = require(script.Parent.Adventure.Job)
 local Kit = require(script.Parent.Kit)
+local Level = require(script.Parent.Adventure.Level)
 local Locale = require(Shared.Locale)
 local Nav = require(script.Parent.Nav)
 local Parts = require(script.Parent.Parts)
+local Powers = require(script.Parent.Adventure.Powers)
 local Progress = require(script.Parent.Progress)
 local Request = require(script.Parent.Request)
 local Roster = require(script.Parent.Roster)
@@ -32,50 +36,37 @@ local visible = true
 local LEFT = { { id = "shop", icon = "cart", color = "red" }, { id = "codex", icon = "book", color = "purple" }, { id = "upgrades", icon = "tree", color = "orange" } }
 local RIGHT = { { id = "bag", icon = "den", color = "navy" }, { id = "map", icon = "map", color = "navy" }, { id = "quests", icon = "scroll", color = "navy" } }
 
--- Rolls a number towards its new value.
-local function counter(label: TextLabel, key: string)
-	local shown, run = nil :: number?, 0
-	local pop = Kit.new("UIScale", {}, label)
+-- Rolls a number towards its new value; what was earned flies here.
+local function counter(label: TextLabel, key: string, what: string, icon: GuiObject)
+	local shown: number? = nil
+	maid.add(Flights.at(what, icon))
 	maid.add(Store.changed(key, function(value: number)
-		run += 1
-		local mine, from = run, shown
-		if not from or not visible then
-			shown = value
+		local from = shown
+		shown = value
+		if from and visible then
+			Count(label, from, value, Format.number)
+		else
 			label.Text = Format.number(value)
-			return
-		end
-		if value > from then
-			pop.Scale = 1.18
-			Kit.tween(pop, 0.35, { Scale = 1 }, Enum.EasingStyle.Back)
-		end
-		local start = os.clock()
-		while mine == run and label.Parent do
-			local a = math.min(1, (os.clock() - start) / 0.4)
-			local now = from + (value - from) * (1 - (1 - a) ^ 2)
-			shown = now
-			label.Text = Format.number(now)
-			if a >= 1 then
-				break
-			end
-			RunService.RenderStepped:Wait()
 		end
 	end))
 end
 
 -- Straight on the world, no plate: gems, coins, income at the bottom left; on phones, where the thumb goes there,
--- one row next to the Roblox buttons.
+-- a short block next to the Roblox buttons.
 local function wallet(f: Frame)
 	local small = Screen.compact
-	local big, x, y = if small then 42 else 60, if small then 50 else 68, if small then 0 else 40
-	local g = Kit.group(f, { Name = "Wallet", AnchorPoint = Vector2.new(0, if small then 0 else 1), Position = if small then UDim2.fromOffset(Screen.left + 12, 12) else UDim2.new(0, 14, 1, -14), Size = UDim2.fromOffset(if small then 430 else 380, if small then 44 else 142) })
-	Icons.new(g, "coin", big + 2, { Position = UDim2.fromOffset(0, y) })
-	counter(Kit.text(g, "0", big, { Name = "CoinsText", outlined = true, TextColor3 = Theme.coin, Position = UDim2.fromOffset(x, y), Size = UDim2.fromOffset(if small then 150 else 312, big) }), "coins")
-	local income = Kit.text(g, "", 28, { Name = "Income", outlined = true, TextColor3 = Theme.money, Position = if small then UDim2.fromOffset(204, 10) else UDim2.fromOffset(x, 110), Size = UDim2.fromOffset(if small then 116 else 312, if small then 25 else 28) })
+	local at = UDim2.fromOffset
+	-- place and size of { icon, icon size, text, text size } on phones and elsewhere
+	local size = if small then { coin = 40, coins = 36, income = 18, gem = 30, gems = 24 } else { coin = 62, coins = 60, income = 28, gem = 32, gems = 28 }
+	local g = Kit.group(f, { Name = "Wallet", AnchorPoint = Vector2.new(0, if small then 0 else 1), Position = if small then at(Screen.left + 8, 5) else UDim2.new(0, 14, 1, -14), Size = if small then at(264, 60) else at(380, 142) })
+	local coin = Icons.new(g, "coin", size.coin, { Position = if small then at(0, 2) else at(0, 40) })
+	counter(Kit.text(g, "0", size.coins, { Name = "CoinsText", outlined = true, TextColor3 = Theme.coin, Position = if small then at(46, 0) else at(68, 40), Size = at(if small then 126 else 312, size.coins) }), "coins", "coin", coin)
+	local income = Kit.text(g, "", size.income, { Name = "Income", outlined = true, TextColor3 = Theme.money, Position = if small then at(47, 40) else at(68, 110), Size = at(if small then 120 else 312, size.income) })
 	maid.add(Store.changed("income", function(v: number)
 		income.Text = Parts.rate(v)
 	end))
-	Icons.new(g, "gem", 32, { Position = if small then UDim2.fromOffset(326, 7) else UDim2.fromOffset(18, 0) })
-	counter(Kit.text(g, "0", 28, { Name = "GemsText", outlined = true, TextColor3 = Theme.gem, Position = if small then UDim2.fromOffset(362, 10) else UDim2.fromOffset(x, 2), Size = UDim2.fromOffset(if small then 68 else 312, if small then 25 else 28) }), "gems")
+	local gem = Icons.new(g, "gem", size.gem, { Position = if small then at(178, 7) else at(18, 0) })
+	counter(Kit.text(g, "0", size.gems, { Name = "GemsText", outlined = true, TextColor3 = Theme.gem, Position = if small then at(212, 9) else at(68, 2), Size = at(if small then 52 else 312, size.gems) }), "gems", "gem", gem)
 end
 
 local function corner(f: Frame)
@@ -108,8 +99,8 @@ local function menu(f: Frame)
 	end
 	local side = if small then 62 else 78
 	for i, item in RIGHT do
-		local column = if small and i == 3 then 1 else 0 -- phones keep the corner of the jump button free
-		local b = Kit.button(f, { Name = "Open_" .. item.id, icon = item.icon, iconSize = if small then 44 else 56, color = item.color, AnchorPoint = Vector2.new(1, 0), Position = UDim2.fromOffset(Screen.w - 16 - column * (side + gap), Screen.top + (if small then 82 else 104) + (if column == 1 then 0 else i - 1) * (side + gap)), Size = UDim2.fromOffset(side, side), onClick = function()
+		local column, line = if small then i - 1 else 0, if small then 0 else i - 1 -- phones keep the side of the jump button for the powers
+		local b = Kit.button(f, { Name = "Open_" .. item.id, icon = item.icon, iconSize = if small then 44 else 56, color = item.color, AnchorPoint = Vector2.new(1, 0), Position = UDim2.fromOffset(Screen.w - 16 - column * (side + gap), Screen.top + (if small then 86 else 114) + line * (side + gap)), Size = UDim2.fromOffset(side, side), onClick = function()
 			Nav.open(item.id)
 		end })
 		setBadge[item.id] = badge(b.root)
@@ -138,35 +129,9 @@ local function menu(f: Frame)
 		local n = Progress.claimable()
 		setBadge.quests(if n > 0 then tostring(n) else nil)
 	end
-	for _, key in { "quests", "stats", "achievements" } do
+	for _, key in { "quests", "stats", "achievements", "gift" } do
 		maid.add(Store.changed(key, quests))
 	end
-end
-
--- One goal at a time: the tutorial step, then the quest closest to done.
-local function goal(f: Frame)
-	local w = if Screen.compact then 236 else 300
-	local g = Kit.plate(f, { Name = "Goal", Visible = false, AnchorPoint = Vector2.new(1, 0), Position = UDim2.fromOffset(Screen.w - 16, Screen.top + (if Screen.compact then 6 else 16)), Size = UDim2.fromOffset(w, 60), radius = 9 })
-	local text = Kit.text(g, "", 17, { Name = "GoalText", wrap = true, TextColor3 = Theme.white, TextYAlignment = Enum.TextYAlignment.Center, Position = UDim2.fromOffset(12, 2), Size = UDim2.new(1, -24, 0, 34) })
-	local bar, setBar = Kit.bar(g, Theme.ramp.green.face, { dark = true, Name = "GoalBar", Position = UDim2.new(0, 12, 1, -23), Size = UDim2.new(1, -24, 0, 17) })
-	local claim: Kit.Button
-	local goalId = ""
-	claim = Kit.button(g, { Name = "GoalClaim", text = T("ui_claim"), color = "green", textSize = 26, Visible = false, Size = UDim2.fromScale(1, 1), onClick = function()
-		Request(claim, "ClaimQuest", goalId)
-	end })
-	local function refresh()
-		local q = Progress.current()
-		g.Visible = q ~= nil
-		if not q then
-			return
-		end
-		goalId = q.id
-		text.Text = q.text
-		bar.Visible, text.Visible, claim.root.Visible = not q.done, not q.done, q.done
-		setBar(q.have / q.goal, `{Format.number(q.have)} / {Format.number(q.goal)}`)
-	end
-	maid.add(Store.changed("quests", refresh))
-	maid.add(Store.changed("stats", refresh))
 end
 
 local function pot(f: Frame)
@@ -256,9 +221,11 @@ function Hud.build(root: Frame)
 	wallet(f)
 	corner(f)
 	menu(f)
-	goal(f)
+	Level(f, maid, badge)
+	Job(f, maid)
 	pot(f)
 	put(f)
+	Powers.build(f, maid)
 end
 
 function Hud.setVisible(on: boolean)

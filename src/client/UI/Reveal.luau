@@ -10,6 +10,7 @@ local Economy = require(Shared.Logic.Economy)
 local Kit = require(script.Parent.Kit)
 local Known = require(script.Parent.Known)
 local Locale = require(Shared.Locale)
+local Moments = require(script.Parent.Adventure.Moments)
 local Origins = require(Shared.Config.Origins)
 local Parts = require(script.Parent.Parts)
 local Portrait = require(script.Parent.Portrait)
@@ -22,7 +23,6 @@ local Reveal = {}
 Reveal.FROM = 5 -- rarity order
 local DIVINE, FORBIDDEN, SECRET = 7, 9, 10
 local OUT = 0.25
-local TAP = { [Enum.UserInputType.MouseButton1] = true, [Enum.UserInputType.Touch] = true, [Enum.UserInputType.Gamepad1] = true }
 local current: (() -> ())? = nil
 
 local function middle(parent: Instance, props: { [string]: any }): Frame
@@ -58,7 +58,7 @@ function Reveal.close()
 	end
 end
 
-function Reveal.show(root: Frame, id: string, mutation: string)
+function Reveal.show(root: Frame, id: string, mutation: string, done: (() -> ())?)
 	Reveal.close()
 	local species = Species.byId[id]
 	local rarity = Economy.rarityOf(id)
@@ -173,13 +173,16 @@ function Reveal.show(root: Frame, id: string, mutation: string)
 		text:Destroy()
 		Kit.tween(pop, OUT, { Scale = 0 }, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
 		task.delay(OUT, layer.Destroy, layer)
+		if done then
+			done()
+		end
 	end
 	current = close
 	task.delay(stay, close)
 	task.delay(if secret then 2 else 0.7, function()
 		if not ending then
 			maid.add(UserInputService.InputBegan:Connect(function(input)
-				if TAP[input.UserInputType] then
+				if Moments.TAP[input.UserInputType] then
 					close()
 				end
 			end))

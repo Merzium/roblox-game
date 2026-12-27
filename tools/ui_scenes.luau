@@ -114,6 +114,7 @@ end, { raw = true }) end
 local PANELS = {
 	{ "nest", { slot = 4 } }, { "nest", { slot = 1 }, "variant" }, { "nest", { slot = 2 }, "max" }, { "nest", { slot = 5 }, "away" }, { "nest", { slot = 7 }, "pick" }, { "nest", { slot = 12 }, "locked" },
 	{ "bag" }, { "codex" }, { "codex", { tab = "variants" }, "variants" }, { "codex", { tab = "sets" }, "sets" }, { "codex", { tab = "origins" }, "origins" }, { "quests", { tab = "events" }, "events" }, { "boards", { tab = "mine" }, "mine" },
+	{ "growth" }, { "growth", { tab = "talents" }, "talents" }, { "growth", { tab = "trials" }, "trials" }, { "codex", { tab = "memories" }, "album" }, { "quests", { tab = "gift" }, "gift_taken" },
 	{ "quests" }, { "quests", { tab = "weekly" }, "weekly" }, { "quests", { tab = "achievements" }, "achievements" },
 	{ "cosmetics" }, { "robux" }, { "map" }, { "map", { tab = "worlds" }, "worlds" }, { "players" },
 	{ "upgrades" }, { "upgrades", { tab = "capacity" }, "capacity" }, { "upgrades", { tab = "production" }, "production" }, { "upgrades", { tab = "defence" }, "defence" }, { "upgrades", { tab = "style" }, "style" },
@@ -168,7 +169,7 @@ for _, p in PANELS do
 		H.step(1)
 	end)
 end
-for _, p in { { "nest", { slot = 1 } }, { "bag" }, { "codex" }, { "quests" }, { "quests", { tab = "achievements" }, "achievements" }, { "cosmetics" }, { "upgrades" }, { "map" }, { "boards", { tab = "coins" } }, { "boards", { tab = "mine" }, "mine" }, { "rebirth" } } do
+for _, p in { { "growth" }, { "growth", { tab = "talents" }, "talents" }, { "growth", { tab = "trials" }, "trials" }, { "codex", { tab = "memories" }, "album" }, { "nest", { slot = 1 } }, { "bag" }, { "codex" }, { "quests" }, { "quests", { tab = "achievements" }, "achievements" }, { "cosmetics" }, { "upgrades" }, { "map" }, { "boards", { tab = "coins" } }, { "boards", { tab = "mine" }, "mine" }, { "rebirth" } } do
 	scene("new_" .. name(p), function() F.open(p[1], p[2]) H.step(1) end, { empty = true })
 end
 
@@ -230,3 +231,64 @@ scene("hunt", function()
 	F.fire("Fx", "Discover", { species = "Thornmaw", mutation = "none", gems = 10 })
 	H.step(0.3)
 end)
+
+-- The adventure
+local now = function() return H.epoch + H.now end
+local function attributes(t) for k, v in t do F.player:SetAttribute(k, v) end end
+scene("hud_chain", function()
+	F.set("xp", F.xp(17, 0.4))
+	F.set("task", { id = "k_rare", base = 13, goal = 4, count = 14, big = true })
+	attributes({ Chain = 7, ChainUntil = now() + 29 })
+	H.step(1.2)
+	F.client(function() F.UI.powerCooldown("dash", 4) F.UI.powerCooldown("veil", 60) end)
+	F.fire("Fx", "Xp", { amount = 24, chain = 7 })
+	H.step(0.6)
+end)
+scene("hud_done", function()
+	F.fire("Fx", "TaskDone", { id = "k_chest", coins = 34776, gems = 1, xp = 30 })
+	H.step(1.3)
+end)
+local function grow(level, wait, powers, rankUp)
+	F.fire("Fx", "KeeperLevel", { level = level, rank = F.client(function() return H.require(H.game.ReplicatedStorage.Shared.Config.Keeper).rank(level) end), rankUp = rankUp or false, powers = powers or {} })
+	H.step(wait, 1 / 30)
+end
+scene("level_up", function() grow(9, 1) end)
+for id, level in { dash = 2, leap = 4, sense = 7, glide = 11, veil = 16 } do
+	scene("power_" .. id, function() grow(level, 2.6, { id }) end)
+end
+scene("rank_up", function() grow(16, 4.6, {}, true) end)
+scene("quests_gift", function()
+	F.set("gift", F.current.gift - 1)
+	F.open("quests")
+	H.step(1)
+end)
+for id, state in {
+	restless = { temper = "restless", species = "Emberscribe", tier = 3, total = 4, done = 1 },
+	sealed = { temper = "sealed", species = "BellPenitent", tier = 4, total = 5, lit = 5, done = 2, ends = 9, mutation = "golden" },
+	watching = { temper = "watching", species = "VeilOracle", tier = 2, phase = 0 },
+	won = { temper = "restless", species = "Emberscribe", tier = 3, total = 4, done = 4, won = true },
+} do
+	scene("challenge_" .. id, function()
+		if state.ends then state.ends += now() end
+		F.client(function() F.UI.challenge(state) end)
+		H.step(0.6)
+	end)
+end
+local function race(left, ring, result)
+	F.client(function() F.UI.trial({ id = "forest", ring = ring, rings = 9, start = now() - left, result = result }) end)
+	H.step(0.7, 1 / 30)
+end
+scene("trial_countdown", function() race(-2.6, 0) end)
+scene("trial_running", function() race(36.8, 4) end)
+scene("trial_result", function() race(41, 9) race(41, 9, { time = 41.3, medal = 2, best = 41.3, first = true }) end)
+scene("trial_lost", function() race(41, 6) race(41, 6, { medal = 0, best = 44.1 }) end)
+for id, reward in {
+	chest = { kind = "chest", id = "ancient", coins = 34200, gems = 8, xp = 40 },
+	memory = { kind = "memory", id = "forest", gems = 5, xp = 60, found = 4, total = 6 },
+	memory_all = { kind = "memory", id = "lobby", gems = 5, xp = 60, found = 5, total = 5 },
+} do
+	scene("reward_" .. id, function()
+		F.client(function() F.UI.reward(reward) end)
+		H.step(0.72, 1 / 30)
+	end)
+end

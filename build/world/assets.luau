@@ -3,6 +3,7 @@ local B = require("../lib/brick")
 local N = require("../lib/nature")
 local S = require("../lib/structures")
 local M = require("../lib/mythic")
+local P = require("../lib/props")
 local roblox = require("@lune/roblox")
 local CFrame = roblox.CFrame
 local part, model, at, C, rgb = B.part, B.model, B.at, B.C, B.rgb
@@ -15,84 +16,8 @@ local function rooted(parent, name)
 	return m
 end
 
--- Limb made of tapering chained segments that bend upwards; returns the tip CFrame.
-local function limb(m, cf, len, w, n, bend, c1, c2, solid)
-	for k = 1, n do
-		local l, ww = len / n, w * (1 - (k - 1) * 0.6 / n)
-		part(m, "Limb", ww, l + ww * 0.5, ww, cf * CFrame.new(0, l / 2, 0), if k % 2 == 0 then c2 else c1, { pat = "W", deco = not solid })
-		cf = cf * CFrame.new(0, l, 0) * CFrame.Angles(math.rad(bend), 0, 0)
-	end
-	return cf
-end
-
-local LEAF = { rgb(236, 96, 96), rgb(206, 66, 92), rgb(255, 144, 112) }
-local BARK, BARK2 = rgb(92, 68, 96), rgb(74, 52, 82)
-
 local function worldTree(parent, tier)
-	local m = rooted(parent, "WorldTree" .. tier)
-	local r = B.rng(400 + tier)
-	if tier == 1 then
-		limb(m, at(0, 0, 0), 5, 1, 3, 5, BARK, BARK2, true)
-		for k = 0, 2 do
-			local c = at(0, 3.4 + k * 0.9, 0.2, k * 120)
-			part(m, "Leaf", 1.8, 0.4, 3.4, c * CFrame.Angles(math.rad(30), 0, 0) * CFrame.new(0, 0, -1.8), LEAF[k + 1], STUD)
-			part(m, "LeafTip", 1.1, 0.36, 1.6, c * CFrame.Angles(math.rad(15), 0, 0) * CFrame.new(0, 0.55, -3.9), LEAF[k + 1], STUD)
-		end
-		part(m, "Bud", 1.5, 1.8, 1.5, at(0, 5.8, 0.5, 45), LEAF[3], STUD)
-		local g = part(m, "Glow", 0.9, 0.9, 0.9, at(0, 7, 0.6, 45), C.warm, { neon = true, deco = true })
-		B.light(g, g.Color, 12, 1)
-		for k = 0, 3 do part(m, "Pebble", 1.4, 0.8, 1, at(0, 0.3, 0, k * 90 + 30) * CFrame.new(0, 0, -2.6), C.stone, { deco = true, pat = "R" }) end
-		return
-	end
-	local H = ({ 0, 14, 24, 35, 47 })[tier] -- height of the canopy centre
-	local w = ({ 0, 2.4, 4, 6, 8.4 })[tier]
-	-- trunk: four stacked, slightly turned blocks, flared foot, roots
-	for k = 0, 3 do
-		local ww = w * (1.12 - k * 0.12)
-		part(m, "Trunk", ww, H / 4 + 0.6, ww, at((k % 2 - 0.5) * w * 0.08, H / 8 + k * H / 4, 0, k * 15), if k % 2 == 0 then BARK else BARK2, { pat = "W" })
-	end
-	part(m, "Trunk", w * 1.06, H * 0.5, w * 1.06, at(0, H * 0.25, 0, 45), BARK2, { pat = "W" })
-	for k = 0, tier + 1 do
-		local c = at(0, 0, 0, k * 360 / (tier + 2) + 10)
-		part(m, "Root", w * 0.42, w * 1.7, w * 0.42, c * CFrame.new(0, w * 0.55, -w * 0.72) * CFrame.Angles(math.rad(-45), 0, 0), BARK, { pat = "W", deco = true })
-		part(m, "RootToe", w * 0.4, w * 0.36, w * 0.9, c * CFrame.new(0, w * 0.12, -w * 1.45), BARK2, { pat = "W", deco = true })
-	end
-	local R = H * 0.42
-	local boughs = tier + 1
-	for k = 0, boughs - 1 do
-		local c = at(0, H * (0.6 + (k % 2) * 0.08), 0, k * 360 / boughs) * CFrame.Angles(math.rad(-60), 0, 0)
-		local tip = limb(m, c, R * 1.05, w * 0.42, if tier > 3 then 3 else 2, 15, BARK, BARK2)
-		local s = R * r.f(0.92, 1.08)
-		local p = tip.Position
-		N.blob(m, at(p.X, p.Y + s * 0.2, p.Z, k * 15), s, s * 0.62, LEAF[k % 3 + 1], LEAF[(k + 1) % 3 + 1])
-	end
-	N.blob(m, at(0, H, 0, 15), R * 1.5, R * 0.9, LEAF[1], LEAF[3])
-	N.blob(m, at(R * 0.1, H + R * 0.55, 0, 45), R * 1.05, R * 0.7, LEAF[2], LEAF[3])
-	-- hanging glow fruit, then crystals, then a halo of light for the last tier
-	for k = 0, tier + 2 do
-		local a = k * 360 / (tier + 3) + 20
-		local rr = R * (0.55 + (k % 2) * 0.35)
-		local c = at(0, H * 0.74 - (k % 3) * 0.9, 0, a) * CFrame.new(0, 0, -rr)
-		part(m, "Cord", 0.25, H * 0.12, 0.25, c * CFrame.new(0, H * 0.06, 0), C.lip, { deco = true, pat = "N" })
-		local f = part(m, "GlowFruit", w * 0.3 + 0.4, w * 0.36 + 0.4, w * 0.3 + 0.4, c * CFrame.Angles(0, math.rad(45), 0), if k % 2 == 0 then C.warm else C.cyan, { neon = true, deco = true })
-		if k < tier - 1 then B.light(f, f.Color, 14 + tier * 2, 1.1) end
-	end
-	if tier >= 3 then
-		for k = 0, tier - 1 do
-			N.crystal(m, at(0, 0, 0, k * 360 / tier + 40) * CFrame.new(0, 0, -w * 1.5) * CFrame.Angles(math.rad(-15), math.rad(45), 0), w * 0.24, w * (0.9 + (k % 2) * 0.4), C.crystal[k % 3 + 1], { deco = true, pat = "N" })
-		end
-	end
-	if tier >= 4 then
-		for k = 0, 3 do part(m, "TrunkRune", w * 0.14, H * 0.1, 0.3, at(0, H * 0.3 + (k % 2) * 2, 0, k * 90 + 0) * CFrame.new(0, 0, -w * 0.57), C.cyan, { neon = true, deco = true }) end
-		for k = 0, 5 do part(m, "Blossom", 2.4, 1.2, 2.4, at(0, H + R * (0.12 + (k % 2) * 0.2), 0, k * 60) * CFrame.new(0, 0, -R * 0.76), C.pink[k % 3 + 1], STUD) end
-	end
-	if tier == 5 then
-		local halo = model(m, "Halo")
-		halo.PrimaryPart = B.ghost(halo, "Pivot", 0.4, 0.4, 0.4, at(0, H + R * 1.25, 0))
-		for k = 0, 7 do part(halo, "Arc", R * 0.62, 0.7, 0.9, at(0, H + R * 1.25, 0, k * 45) * CFrame.new(0, 0, -R * 0.86), rgb(255, 236, 150), { neon = true, deco = true }) end
-		B.anim(halo, "Spin", 0.25, 1)
-		N.crystal(m, at(0, H + R * 0.95, 0, 45), 3, 9, C.warm, { deco = true, neon = true })
-	end
+	P.place(rooted(parent, "WorldTree" .. tier), "WorldTree" .. tier, CFrame.new(), 1, { light = { C.warm, 12 + tier * 8, 1.1 } })
 end
 
 local decor = {

@@ -8,11 +8,13 @@ local Shared = game:GetService("ReplicatedStorage").Shared
 local Balance = require(Shared.Config.Balance)
 local Economy = require(Shared.Logic.Economy)
 local Format = require(Shared.Format)
+local Keeper = require(Shared.Config.Keeper)
 
 local Server = script.Parent.Parent
 local Profiles = require(Server.Profiles)
 local Replicator = require(Server.Replicator)
 local IslandService = require(script.Parent.IslandService)
+local KeeperService = require(script.Parent.KeeperService)
 local QuestsService = require(script.Parent.QuestsService)
 local SocialService = require(script.Parent.SocialService)
 
@@ -54,6 +56,7 @@ local function boosts(player: Player?, profile: Profile): Economy.Boosts
 	return {
 		tree = profile.upgrades.tree, prism = profile.upgrades.prism, rebirths = profile.stats.rebirths, sets = Economy.sets(profile.codex),
 		friend = player ~= nil and SocialService.hasFriend(player), event = CreatureService.event,
+		yield = Keeper.talent(profile.talents, "yield"), memories = Economy.memories(profile.fragments),
 	}
 end
 
@@ -141,6 +144,7 @@ local function discover(player: Player, profile: Profile, o: Object)
 			Profiles.earn(player, gems, "discovery", "gems")
 			if variant == "none" then
 				QuestsService.bump(player, "discovered", 1)
+				KeeperService.xp(player, "discover", Keeper.XP.catch[Economy.rarityOf(o.species).order] * Keeper.XP.discover)
 				Replicator.fx(player, "Discover", { species = o.species, mutation = o.mutation, gems = gems })
 			end
 		end
@@ -226,7 +230,7 @@ local function welcomeBack(player: Player, profile: Profile)
 	if gone < WELCOME_MIN then
 		return
 	end
-	local coins = Economy.offlineCoins(CreatureService.income(player, profile), gone)
+	local coins = Economy.offlineCoins(CreatureService.income(player, profile), gone, Keeper.talent(profile.talents, "slumber"))
 	if coins > 0 then
 		Profiles.earn(player, coins, "offline")
 		Replicator.notify(player, "good", "toast_welcome_back", { coins = Format.number(coins), time = Format.time(gone) })
@@ -260,6 +264,11 @@ end
 
 function CreatureService.init()
 	Replicator.derive("income", CreatureService.income)
+	for _, key in { "talents", "fragments" } do -- both change what the plot earns
+		Replicator.observe(key, function(player)
+			Replicator.touch(player, "income")
+		end)
+	end
 end
 
 function CreatureService.start()

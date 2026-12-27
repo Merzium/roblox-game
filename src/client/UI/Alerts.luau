@@ -1,6 +1,6 @@
 --!strict
 -- Banners that matter right now, stacked under the topbar: robbery alarm, what the hands carry,
--- world event, trade request. (The lift itself shows its bar over the nest: Fx/StealHold.)
+-- world event, trade request, and the clock of a race. (The lift itself shows its bar over the nest: Fx/StealHold.)
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -12,6 +12,7 @@ local Format = require(Shared.Format)
 local Icons = require(script.Parent.Icons)
 local Kit = require(script.Parent.Kit)
 local Locale = require(Shared.Locale)
+local Race = require(script.Parent.Adventure.Race)
 local Remote = require(script.Parent.Parent.Remote)
 local Request = require(script.Parent.Request)
 local Screen = require(script.Parent.Screen)
@@ -152,8 +153,8 @@ local function eventBanner(stack: Frame): () -> ()
 	end })
 	return function()
 		local e = Store.get("event")
-		f.Visible = e ~= nil
-		if not e then
+		f.Visible = e ~= nil and not Race.running()
+		if not f.Visible then
 			return
 		end
 		Icons.set(icon, Events.ICON[e.id] or "star")
@@ -199,6 +200,19 @@ local function tradeBanner(stack: Frame): () -> ()
 	end
 end
 
+-- A banner is drawn the first time it has something to say.
+local function lazy(stack: Frame, wanted: () -> boolean, build: (Frame) -> () -> ()): () -> ()
+	local update: (() -> ())? = nil
+	return function()
+		if update == nil and wanted() then
+			update = build(stack)
+		end
+		if update then
+			update()
+		end
+	end
+end
+
 function Alerts.build(root: Frame)
 	maid.clean()
 	if frame then
@@ -209,7 +223,14 @@ function Alerts.build(root: Frame)
 	local x, w = Screen.lane()
 	local stack = Kit.group(f, { Name = "Stack", AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromOffset(x, Screen.top + 12), Size = UDim2.fromOffset(w, 0), AutomaticSize = Enum.AutomaticSize.Y })
 	Kit.list(stack, 8)
-	local updates = { alarmBanner(stack), carryBanner(stack), eventBanner(stack), tradeBanner(stack) }
+	local player = Players.LocalPlayer
+	local updates = {
+		lazy(stack, Race.running, Race.banner),
+		lazy(stack, function() return alarm ~= nil end, alarmBanner),
+		lazy(stack, function() return (player:GetAttribute("Carrying") or "") ~= "" end, carryBanner),
+		lazy(stack, function() return Store.get("event") ~= nil end, eventBanner),
+		lazy(stack, function() return request ~= nil end, tradeBanner),
+	}
 	local below = -1
 	maid.add(RunService.RenderStepped:Connect(function()
 		for _, update in updates do

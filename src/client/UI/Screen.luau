@@ -3,6 +3,7 @@
 --   desktop / tablet: a canvas 768 tall and at least 1220 wide; phones ("compact"): 460 design px tall.
 -- Screen.w, .h = size of the canvas; .left, .right, .top = free area next to the Roblox topbar.
 local GuiService = game:GetService("GuiService")
+local UserInputService = game:GetService("UserInputService")
 
 local COMPACT_BELOW = 500 -- screen px; phones in landscape
 
@@ -43,6 +44,11 @@ function Screen.start(gui: ScreenGui): Frame
 	gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(fit)
 	GuiService:GetPropertyChangedSignal("TopbarInset"):Connect(fit)
 	return root
+end
+
+-- Fingers and no keyboard: hints speak of buttons, and the powers go around the jump button.
+function Screen.touch(): boolean
+	return UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled
 end
 
 -- Free lane under the topbar, between the menu and the goal card: centre x and width.

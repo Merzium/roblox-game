@@ -59,8 +59,8 @@ export type Module = {
 -- Coins for taking part, by contribution and never below MIN_SHARE. The objects are the ones lying around.
 local REWARDS: { [string]: { minutes: number, coins: number } } = {
 	rain = { minutes = 1, coins = 50 },
-	apparition = { minutes = 1, coins = 50 },
-	double = { minutes = 0, coins = 0 },
+	apparition = { minutes = 3, coins = 100 },
+	double = { minutes = 1, coins = 50 },
 	hunt = { minutes = 6, coins = 150 },
 	meteor = { minutes = 4, coins = 100 },
 	invasion = { minutes = 4, coins = 100 },
@@ -213,6 +213,11 @@ local function finish(r: Run, success: boolean)
 end
 
 ---------------------------------------------------------------- schedule
+-- The event going on, warning included, or nil.
+function EventService.current(): Run?
+	return run
+end
+
 -- Starts the warning of an event now. Also meant for live operations from the server console.
 function EventService.begin(id: string): boolean
 	for _, row in Events.list do

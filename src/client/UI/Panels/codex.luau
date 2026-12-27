@@ -1,5 +1,5 @@
 --!strict
--- The collection: every object and variant, where each one appears with its odds, and the bonus of each full set.
+-- The collection: every object and variant, where each one appears with its odds, the bonus of each full set, and the memories.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage.Shared
 local UI = script.Parent.Parent
@@ -10,6 +10,7 @@ local Economy = require(Shared.Logic.Economy)
 local Icons = require(UI.Icons)
 local Kit = require(UI.Kit)
 local Known = require(UI.Known)
+local Memories = require(UI.Growth.Memories)
 local Locale = require(Shared.Locale)
 local Mutations = require(Shared.Config.Mutations)
 local Origins = require(Shared.Config.Origins)
@@ -187,9 +188,9 @@ return {
 		return T("ui_title_codex")
 	end,
 	tabs = function()
-		return { { id = "objects", icon = "book", label = T("ui_tab_objects") }, { id = "origins", icon = "eclipse", label = T("ui_tab_origins") }, { id = "variants", icon = "crystal", label = T("ui_tab_variants") }, { id = "sets", icon = "trophy", label = T("ui_tab_sets") } }
+		return { { id = "objects", icon = "book", label = T("ui_tab_objects") }, { id = "origins", icon = "eclipse", label = T("ui_tab_origins") }, { id = "variants", icon = "crystal", label = T("ui_tab_variants") }, { id = "sets", icon = "trophy", label = T("ui_tab_sets") }, { id = "memories", icon = "memory", label = T("ui_tab_memories") } }
 	end,
 	build = function(ctx)
-		(if ctx.tab == "variants" then variants elseif ctx.tab == "origins" then Resonance :: any elseif ctx.tab == "sets" then sets else objects)(ctx)
+		(if ctx.tab == "variants" then variants elseif ctx.tab == "origins" then Resonance :: any elseif ctx.tab == "sets" then sets elseif ctx.tab == "memories" then Memories else objects)(ctx)
 	end,
 }

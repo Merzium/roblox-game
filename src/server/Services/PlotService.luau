@@ -3,6 +3,7 @@
 local Shared = game:GetService("ReplicatedStorage").Shared
 local Balance = require(Shared.Config.Balance)
 local Economy = require(Shared.Logic.Economy)
+local Keeper = require(Shared.Config.Keeper)
 local Upgrades = require(Shared.Config.Upgrades)
 
 local Server = script.Parent.Parent
@@ -11,6 +12,7 @@ local Replicator = require(Server.Replicator)
 local TradeJournal = require(Server.TradeJournal)
 local CreatureService = require(script.Parent.CreatureService)
 local IslandService = require(script.Parent.IslandService)
+local KeeperService = require(script.Parent.KeeperService)
 local QuestsService = require(script.Parent.QuestsService)
 
 type Profile = Profiles.Profile
@@ -61,9 +63,9 @@ function actions.LevelUp(player: Player, profile: Profile, uid: string, count: n
 	elseif not Economy.levelCost(o) then
 		return false, "err_max"
 	end
-	local from = o.level
+	local from, thrift = o.level, Keeper.talent(profile.talents, "thrift")
 	while o.level - from < count do
-		local cost = Economy.levelCost(o)
+		local cost = Economy.levelCost(o, thrift)
 		if not cost or not Profiles.spend(player, cost, "level") then
 			break
 		end
@@ -74,9 +76,11 @@ function actions.LevelUp(player: Player, profile: Profile, uid: string, count: n
 	end
 	CreatureService.changed(player, profile, slot)
 	QuestsService.bump(player, "leveled", o.level - from)
+	local stage = Economy.stage(o.level)
+	local evolved = stage - Economy.stage(from)
+	KeeperService.xp(player, "evolve", Keeper.XP.evolve * evolved)
 	if slot then
-		local stage = Economy.stage(o.level)
-		Replicator.fxAll("LevelUp", { island = IslandService.index(player), slot = slot, stage = stage, evolved = stage > Economy.stage(from) })
+		Replicator.fxAll("LevelUp", { island = IslandService.index(player), slot = slot, stage = stage, evolved = evolved > 0 })
 	end
 	return true, { level = o.level }
 end

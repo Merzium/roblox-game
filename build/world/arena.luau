@@ -4,6 +4,7 @@ local N = require("../lib/nature")
 local S = require("../lib/structures")
 local M = require("../lib/mythic")
 local T = require("../lib/terrain")
+local P = require("../lib/props")
 local Common = require("./common")
 local roblox = require("@lune/roblox")
 local Vector3, CFrame = roblox.Vector3, roblox.CFrame
@@ -36,8 +37,9 @@ local function throne(m, r)
 		part(g, "ThroneGlow", 17, 0.5, 0.5, base * CFrame.Angles(0, math.rad(k * 45), 0) * CFrame.new(0, 6.3, -21.4), PINK, { neon = true, deco = true })
 	end
 	T.stairs(g, at(O.X, O.Y, O.Z - 70.5), 14, 8.9, FLOOR[3], { color2 = FLOOR[1], cheek = FLOOR[2], run = 2.1 })
-	-- the captive: a black sun in three turning rings, held by chains
-	local heart = base * CFrame.new(0, 32, 0)
+	P.place(g, "EclipseThrone", base * CFrame.new(0, 8.7, -2) * CFrame.Angles(0, math.pi, 0), 1.5, { streaming = "Persistent", light = { rgb(255, 92, 146), 40, 1.8 } })
+	-- the captive: a black sun in three turning rings over the seat, held by chains
+	local heart = base * CFrame.new(0, 54, -12)
 	M.eclipse(g, heart * CFrame.Angles(0, math.pi, 0), 15, { name = "Captive", n = 20, color = PINK, color2 = rgb(255, 226, 160) })
 	M.halo(g, heart, 26, 20, FLOOR[3], { tilt = 20, w = 3, d = 3, gaps = { [4] = true, [5] = true, [13] = true }, color2 = FLOOR[2], opts = { deco = true, pat = "S" }, speed = 0.1 })
 	M.halo(g, heart, 21, 18, GLOW, { tilt = -24, w = 1, d = 1.2, gaps = { [2] = true, [9] = true }, speed = -0.22 })
@@ -85,11 +87,11 @@ return function(map)
 	S.sign(m, at(O.X - 36, O.Y + 9, O.Z + 72, 200), 15, 3.4, "sign_biome_arena", { frame = C.gold, color = C.ink })
 	for _, s in { -1, 1 } do part(m, "SignPost", 1.2, 9, 1.2, at(O.X - 36.3, O.Y + 4.6, O.Z + 72.8, 20) * CFrame.new(s * 6, 0, 0), C.ink, { pat = "W" }) end
 
-	-- eight rune pillars round the floor, chained by light
+	-- rune pillars and great braziers by turns round the floor
 	for k = 0, 7 do
 		local a = math.rad(22.5 + k * 45)
 		local x, z = O.X + math.sin(a) * 73, O.Z + math.cos(a) * 73
-		S.runePillar(m, B.face(x, O.Y, z, O.X, O.Z), 30, { glow = if k % 2 == 0 then GLOW else PINK, light = k % 2 == 0 })
+		if k % 2 == 0 then S.runePillar(m, B.face(x, O.Y, z, O.X, O.Z), 30, { glow = GLOW, light = true }) else P.place(m, "AbyssBrazier", B.face(x, O.Y, z, O.X, O.Z), 1.9, { light = { PINK, 26, 1.4 } }) end
 	end
 	-- braziers on the tiers, crystals and pink trees above
 	for k = 0, 7 do
@@ -97,18 +99,15 @@ return function(map)
 		local x, z = O.X + math.sin(a) * 113, O.Z + math.cos(a) * 113
 		local y = land.y(x, z)
 		if y and y > O.Y + 1 then
-			local b = model(m, "Brazier")
-			part(b, "Leg", 2, 3.4, 2, at(x, y + 1.7, z), C.slate, { pat = "W" })
-			part(b, "Bowl", 4, 1.4, 4, at(x, y + 4, z), C.ink, { pat = "W" })
-			part(b, "Fire", 2.2, 2.6, 2.2, at(x, y + 5.8, z, 45), PINK, { neon = true, deco = true, anim = { "Pulse", 2, 0.15 } })
+			P.put(m, "AbyssBrazier", x, y, z, k * 45, 1, { light = if k % 2 == 0 then { PINK, 22, 1.3 } else nil })
 		end
 	end
 	local d = model(m, "Dressing")
 	local taken = { { O.X, O.Z + 118, 40 }, { O.X, O.Z - 104, 70 } }
 	local function high(x, z, y) return y >= 8 end
-	Common.scatter(land, O, 150, 9, 18, r, high, function(x, y, z, k) N.tree(d, x, y, z, r, { h = r.f(18, 26), leaf = r.pick({ rgb(178, 40, 66), rgb(210, 62, 70), rgb(144, 30, 70) }), trunk = rgb(48, 34, 56), trunk2 = rgb(40, 28, 48) }) end, taken)
+	Common.scatter(land, O, 150, 9, 18, r, high, function(x, y, z, k) P.put(d, "AbyssTree", x, y, z, k * 50, r.f(1.2, 1.8)) end, taken)
 	Common.scatter(land, O, 150, 7, 15, r, high, function(x, y, z, k) N.crystals(d, x, y, z, r, { h = r.f(10, 18), colors = { rgb(200, 44, 74), rgb(240, 96, 90), rgb(150, 28, 66) }, n = 3, glow = if k < 3 then GLOW else nil }) end, taken)
-	Common.scatter(land, O, 150, 7, 10, r, high, function(x, y, z) N.rock(d, x, y, z, r, { tones = ROCK, s = r.f(4, 8) }) end, taken)
+	Common.scatter(land, O, 150, 7, 10, r, high, function(x, y, z) P.put(d, "AbyssRock", x, y, z, r.i(0, 7) * 45, r.f(0.8, 1.5)) end, taken)
 	Common.scatter(land, O, 150, 8, 6, r, high, function(x, y, z) N.tuft(d, x, y, z, r, rgb(220, 90, 100)) end, taken)
 	-- something to do while waiting: glowcaps on the lowest tier
 	for k = 0, 7 do

@@ -1,6 +1,7 @@
 -- Backdrop: a devoured sun, a broken moon, a celestial temple, a burning citadel and chained islands. Persistent, so it never streams out; nothing here is reachable.
 local B = require("../lib/brick")
 local N = require("../lib/nature")
+local P = require("../lib/props")
 local M = require("../lib/mythic")
 local roblox = require("@lune/roblox")
 local CFrame = roblox.CFrame
@@ -69,7 +70,7 @@ return function(map)
 				local tz = if t == 2 then -w * 0.22 else w * 0.16
 				local p = (cf * CFrame.new(tx, 0, tz)).Position
 				local ty = if tx > 0 and tz > 0 then q[3] + w * 0.12 + 2.2 else q[3]
-				if (k + t) % 2 == 0 then N.pine(im, p.X, ty, p.Z, r, { h = w * 0.36, tiers = 2 }) else N.tree(im, p.X, ty, p.Z, r, { h = w * 0.3 }) end
+				P.put(im, "UmbralTree", p.X, ty, p.Z, k * 70 + t * 40, w * 0.36 / 18, { ghost = true })
 			end
 		end)
 	end

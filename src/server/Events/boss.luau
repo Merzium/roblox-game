@@ -5,7 +5,7 @@ local CollectionService = game:GetService("CollectionService")
 
 local World = require(game:GetService("ReplicatedStorage").Shared.Config.World)
 
-local HP, HP_PER_HELPER = 20, 70 -- throws
+local HP, HP_PER_HELPER = 20, 45 -- throws
 local RANGE = 45 -- the giant is large, and things are thrown
 local LOOT, LOOT_PER_HELPER = 3, 2
 

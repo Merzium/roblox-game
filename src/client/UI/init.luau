@@ -1,8 +1,10 @@
 --!strict
 -- The whole interface. Main.client calls UI.start(); other controllers use:
 --   UI.open(panel, args?)   nest {slot} (one pedestal), bag, codex, quests, shop, cosmetics, robux, upgrades,
---                           map, players, boards, trade, rebirth, settings
+--                           map, players, boards, trade, rebirth, settings, growth, trials, gift, album
 --   UI.close()  UI.isOpen()  UI.toast(kind, text)  UI.found(species, mutation)  UI.place(name, color, above?)  UI.clicked (signal: a button was pressed)
+--   UI.challenge(state?)  UI.trial(state?)  UI.reward{...}  UI.powerPressed(fn)  UI.powerCooldown(id, seconds): types in Adventure/types.luau
+-- XP, chain, jobs, levels, powers and ranks are shown from State and Fx: nobody has to call anything.
 local GuiService = game:GetService("GuiService")
 local LocalizationService = game:GetService("LocalizationService")
 local Players = game:GetService("Players")
@@ -10,17 +12,25 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local StarterGui = game:GetService("StarterGui")
 local UserInputService = game:GetService("UserInputService")
 
+local Challenge = require(script.Adventure.Challenge)
 local Dialogs = require(script.Dialogs)
+local Flights = require(script.Flights)
 local Hud = require(script.Hud)
 local Alerts = require(script.Alerts)
 local Kit = require(script.Kit)
 local Locale = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Locale"))
+local Moments = require(script.Adventure.Moments)
 local Nav = require(script.Nav)
+local Powers = require(script.Adventure.Powers)
+local Race = require(script.Adventure.Race)
 local Remote = require(script.Parent.Remote)
+local Reward = require(script.Adventure.Reward)
 local Screen = require(script.Screen)
 local Store = require(script.Parent.Store)
 local Title = require(script.Title)
 local Toasts = require(script.Toasts)
+local Types = require(script.Adventure.types)
+local Unlocks = require(script.Adventure.Unlocks)
 local Window = require(script.Window)
 
 export type Context = { body: Frame, maid: Kit.Maid, tab: string, args: { [string]: any }, width: number, height: number, compact: boolean }
@@ -30,6 +40,7 @@ local root: Frame
 -- Names other systems may use -> panel module and tab.
 local ALIAS: { [string]: { string } } = {
 	cosmetics = { "shop", "cosmetics" }, robux = { "shop", "robux" }, players = { "map", "players" },
+	trials = { "growth", "trials" }, gift = { "quests", "gift" }, album = { "codex", "memories" },
 }
 local open: { id: string, tab: string, args: { [string]: any }, window: any, maid: Kit.Maid }? = nil
 
@@ -69,6 +80,7 @@ function UI.close()
 		end
 		Hud.setVisible(true)
 		Alerts.setPanel(false)
+		Challenge.setHidden(false)
 		GuiService.SelectedObject = nil
 	end
 end
@@ -101,6 +113,7 @@ function UI.open(name: string, args: { [string]: any }?)
 	open = { id = id, tab = first, args = a, window = window, maid = Kit.maid() }
 	Hud.setVisible(false)
 	Alerts.setPanel(true)
+	Challenge.setHidden(true)
 	draw(id, first, a)
 	if string.find(UserInputService:GetLastInputType().Name, "Gamepad") then
 		GuiService.SelectedObject = window.firstButton
@@ -134,6 +147,18 @@ function UI.place(name: string, color: Color3, above: string?)
 	end
 end
 
+-- What the motion lane tells the interface (Adventure/types.luau).
+UI.powerPressed, UI.powerCooldown = Powers.pressed, Powers.cooldown
+function UI.challenge(state: Types.Challenge?)
+	Challenge.set(state)
+end
+function UI.trial(state: Types.Trial?)
+	Race.set(state)
+end
+function UI.reward(reward: Types.Reward)
+	Reward(root, reward)
+end
+
 -- "auto" follows the Roblox language of the account.
 local function language(setting: string?): string
 	if setting == "es" or setting == "en" then
@@ -145,6 +170,7 @@ end
 local function redraw()
 	Hud.build(root)
 	Alerts.build(root)
+	Challenge.start(root)
 	if open then
 		local id, tab, args = open.id, open.tab, open.args
 		shut()
@@ -168,6 +194,10 @@ function UI.start()
 	root = Screen.start(gui)
 	Toasts.start(root)
 	Dialogs.start(root)
+	Flights.start(root)
+	Race.start(root)
+	Challenge.start(root)
+	Moments.blocked = UI.isOpen
 	Hud.build(root)
 	Alerts.start(root)
 	gui.Parent = Players.LocalPlayer:WaitForChild("PlayerGui")
@@ -192,6 +222,8 @@ function UI.start()
 	Remote.on("Fx", function(name: string, payload: { [string]: any })
 		if name == "Discover" then
 			Toasts.show("rare", Locale.t("ui_discovered", { species = "species_" .. payload.species, gems = payload.gems }))
+		elseif name == "KeeperLevel" then
+			Unlocks.level(root, payload)
 		end
 	end)
 	-- the server opens and closes trades

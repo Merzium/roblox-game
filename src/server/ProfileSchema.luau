@@ -40,7 +40,7 @@ export type Profile = {
 	talents: { [string]: number },
 	fragments: { [string]: boolean },
 	trials: { [string]: { best: number, medal: number, paid: number } }, -- best time in seconds, medal 0..3, unix time of the last coins
-	task: { id: string, base: number, goal: number, count: number }, -- id "" = none yet; count = done so far
+	task: { id: string, base: number, goal: number, count: number, big: boolean }, -- id "" = none yet; count = done so far; big = the special one
 	gift: number, -- unix day of the last gift
 	charm: number, -- finds left with extra luck
 	cosmetics: { owned: { [string]: boolean }, trail: string?, aura: string?, theme: string?, arrival: string?, decor: { [string]: string } },
@@ -54,7 +54,7 @@ export type Profile = {
 }
 
 local Schema = {
-	VERSION = 1,
+	VERSION = 2, -- 2: XP, talents, jobs and a longer tutorial
 	MAX_COINS = 1e15, -- keeps whole coins exact in a double
 	PURCHASE_LOG = 100,
 	STATS = {
@@ -148,6 +148,21 @@ local function codexKey(k: string): boolean
 	return a ~= nil and Species.byId[a] ~= nil and Mutations.byId[b :: string] ~= nil
 end
 
+-- Tutorial step, 1..n + 1 (finished). Saves without a version count as version 1.
+local V1_TUTORIAL = { "t_pick", "t_place", "t_collect", "t_level", "t_dash", "t_land" } -- its six steps, as the ones of today
+local function tutorialStep(raw: { [any]: any }): number
+	local step, last = int(tbl(raw.quests).tutorial, 1, 1, 1000), #Quests.tutorial + 1
+	if num(raw.version, 1, 0, 1e9) < 2 then
+		for i, q in Quests.tutorial do
+			if q.id == V1_TUTORIAL[step] then
+				return i
+			end
+		end
+		return last
+	end
+	return math.min(step, last)
+end
+
 function Schema.sanitize(input: any): Profile
 	local raw = tbl(input)
 	local p: Profile = {
@@ -168,7 +183,7 @@ function Schema.sanitize(input: any): Profile
 		codex = set(raw.codex, codexKey),
 		stats = {},
 		quests = {
-			tutorial = int(tbl(raw.quests).tutorial, 1, 1, #Quests.tutorial + 1),
+			tutorial = tutorialStep(raw),
 			tutorialBase = 0, -- tutorial steps count anything already done
 			daily = { day = int(tbl(tbl(raw.quests).daily).day, 0, 0, 1e9), list = questRows(tbl(tbl(raw.quests).daily).list, Quests.daily) },
 			weekly = { week = int(tbl(tbl(raw.quests).weekly).week, 0, 0, 1e9), list = questRows(tbl(tbl(raw.quests).weekly).list, Quests.weekly) },
@@ -181,7 +196,7 @@ function Schema.sanitize(input: any): Profile
 			return zone ~= nil and tonumber(n) :: number >= 1 and tonumber(n) :: number <= (Secrets.FRAGMENTS[zone :: string] or 0)
 		end),
 		trials = {},
-		task = { id = "", base = 0, goal = 1, count = int(tbl(raw.task).count, 0, 0, 1e9) },
+		task = { id = "", base = 0, goal = 1, count = int(tbl(raw.task).count, 0, 0, 1e9), big = false },
 		gift = int(raw.gift, 0, 0, 1e9),
 		charm = int(raw.charm, 0, 0, 1000),
 		cosmetics = cosmetics(raw.cosmetics),
@@ -239,6 +254,7 @@ function Schema.sanitize(input: any): Profile
 	local job = tbl(raw.task)
 	if Tasks.byId[job.id] then
 		p.task.id, p.task.base, p.task.goal = job.id, num(job.base, 0, 0, Schema.MAX_COINS), int(job.goal, 1, 1, 1000)
+		p.task.big = job.big == true
 	end
 	for key, values in Schema.SETTINGS do
 		local v = tbl(raw.settings)[key]

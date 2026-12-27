@@ -1,6 +1,7 @@
 --!strict
 -- Moving between lands, opening them, and the hidden runes.
 local CollectionService = game:GetService("CollectionService")
+local Players = game:GetService("Players")
 
 local Shared = game:GetService("ReplicatedStorage").Shared
 local Balance = require(Shared.Config.Balance)
@@ -13,6 +14,7 @@ local CarryService = require(script.Parent.CarryService)
 local IslandService = require(script.Parent.IslandService)
 local QuestsService = require(script.Parent.QuestsService)
 local StealService = require(script.Parent.StealService)
+local TrialService = require(script.Parent.TrialService)
 
 type Profile = Profiles.Profile
 local actions: { [string]: any } = {}
@@ -23,6 +25,7 @@ local PORTAL_GAP = 14 -- arrive this far in front of the way back, or it would s
 local RUNE_RANGE = 14
 local PORTAL_RANGE = 24 -- with objects in the arms only the portals on the map take you anywhere
 
+local FALL_TICK, FALL_Y = 0.5, -90 -- nobody walks this deep: whoever is there fell off
 local travelAt: { [Player]: number } = {}
 
 local function tagged(tag: string, attribute: string, value: string): { BasePart }
@@ -79,6 +82,7 @@ local function go(player: Player, to: CFrame?): (boolean, any)
 	if not IslandService.moveCharacter(player, to) then
 		return false, "err_dead"
 	end
+	TrialService.cancel(player)
 	CarryService.moved(player)
 	return true, {}
 end
@@ -165,6 +169,27 @@ function BiomeService.init()
 			end
 		end
 	end)
+end
+
+-- Falling off is only a detour: back to the way into that land, without waiting to die and respawn. What was in the hands
+-- goes back to where it was found, as after any jump that nobody walked.
+function BiomeService.start()
+	while true do
+		task.wait(FALL_TICK)
+		for _, player in Players:GetPlayers() do
+			local at = IslandService.characterPosition(player)
+			if at and at.Y < FALL_Y then
+				local zone = World.zoneAt(at)
+				local root = (player.Character :: Model).PrimaryPart
+				if root then
+					root.AssemblyLinearVelocity = Vector3.zero
+				end
+				StealService.cancel(player)
+				TrialService.cancel(player)
+				IslandService.moveCharacter(player, if World.Biomes[zone] then arrival(zone) else CFrame.new(World.LOBBY_SPAWN))
+			end
+		end
+	end
 end
 
 function BiomeService.onLeave(player: Player)

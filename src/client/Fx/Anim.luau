@@ -1,6 +1,6 @@
 --!strict
 -- One RenderStepped loop for every short code-driven motion. It disconnects itself when idle.
---   Anim.run(seconds, fn(u, dt), done?) -> cancel      Anim.loop(fn(t, dt)) -> stop
+--   Anim.run(seconds, fn(u, dt), done?) -> cancel      Anim.loop(fn(t, dt)) -> stop      Anim.every(seconds, fn(dt)) -> stop
 local RunService = game:GetService("RunService")
 
 type Job = { t: number, length: number, fn: (number, number) -> (), done: (() -> ())? }
@@ -47,6 +47,22 @@ function Anim.run(seconds: number, fn: (number, number) -> (), done: (() -> ())?
 end
 function Anim.loop(fn: (number, number) -> ()): () -> ()
 	return add(math.huge, fn)
+end
+
+-- A look around now and then (what is near, what changed): never per frame.
+function Anim.every(seconds: number, fn: (number) -> ()): () -> ()
+	local elapsed = 0
+	local connection = RunService.Heartbeat:Connect(function(dt)
+		elapsed += dt
+		if elapsed >= seconds then
+			local passed = elapsed
+			elapsed = 0
+			fn(passed)
+		end
+	end)
+	return function()
+		connection:Disconnect()
+	end
 end
 
 -- 0 -> 1 with an overshoot, for things that pop in

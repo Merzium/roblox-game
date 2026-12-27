@@ -3,6 +3,8 @@
 -- a rail of tabs on the left and a dark page. Panels only fill the page.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Format = require(ReplicatedStorage.Shared.Format)
+local Count = require(script.Parent.Count)
+local Flights = require(script.Parent.Flights)
 local Icons = require(script.Parent.Icons)
 local Kit = require(script.Parent.Kit)
 local Screen = require(script.Parent.Screen)
@@ -26,9 +28,14 @@ end
 local function chip(parent: Frame, icon: string, key: string, maid: Kit.Maid)
 	local f = Kit.box(parent, { Name = key, BackgroundColor3 = Theme.ink, Size = UDim2.fromOffset(if Screen.compact then 104 else 126, 38), radius = 8, line = 1.5, lineColor = Theme.navyEdge, LayoutOrder = if key == "coins" then 1 else 2 })
 	Icons.new(f, icon, 34, { AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 3, 0.5, 0) })
+	local pic = f:FindFirstChild("Icon") :: Frame
+	maid.add(Flights.at(icon, pic))
 	local label = Kit.text(f, "0", 22, { outlined = true, align = "right", AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 40, 0.5, 0), Size = UDim2.new(1, -52, 0, 22) })
-	maid.add(Store.changed(key, function(v)
-		label.Text = Format.number(v)
+	local shown: number? = nil
+	maid.add(Store.changed(key, function(v: number)
+		local from = shown or v
+		shown = v
+		Count(label, from, v, Format.number)
 	end))
 end
 
@@ -82,7 +89,8 @@ function Window.new(root: Frame, o: { [string]: any })
 			local b = Kit.new("TextButton", { Name = "Tab_" .. tab.id, Text = "", AutoButtonColor = false, LayoutOrder = i, BackgroundColor3 = Theme.navyUp, Size = UDim2.new(1, 0, 0, tabH) }, column)
 			Kit.corner(b, 9)
 			local mark = Kit.box(b, { Name = "Mark", Visible = false, BackgroundColor3 = Theme.gold, Position = UDim2.fromOffset(0, 8), Size = UDim2.new(0, 5, 1, -16), radius = 2 })
-			Icons.new(b, tab.icon, math.min(if compact then 36 else 44, tabH - 34), { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, -3, 0, if compact then 6 else 10) })
+			local pic = Icons.new(b, tab.icon, math.min(if compact then 36 else 44, tabH - 34), { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, -3, 0, if compact then 6 else 10) })
+			Kit.feel(b, { pic })
 			local label = Kit.text(b, tab.label, 17, { center = true, AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 3, 1, -8), Size = UDim2.new(1, -10, 0, 17) })
 			self.tabs[tab.id] = { button = b, label = label, mark = mark }
 			b.Activated:Connect(function()

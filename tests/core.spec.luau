@@ -1,7 +1,7 @@
 -- Server core over the real server code: persistence, dispatcher, shop, quests, social, trades, receipts.
 local H = require("./harness")
 local STORE = "Profiles_v1"
-local CORE = { "ShopService", "TradeService", "SocialService", "QuestsService", "MonetizationService", "BoardsService", "AnalyticsService" }
+local CORE = { "ShopService", "TradeService", "SocialService", "QuestsService", "KeeperService", "MonetizationService", "BoardsService", "AnalyticsService" }
 local Server, Shared, P, R
 
 -- all = true loads every service; otherwise only this lane's, so nothing else moves coins during a test.
@@ -211,7 +211,7 @@ H.test("corrupt data is cleaned field by field", function()
 	H.eq(d.creatures.d.level, 25) H.eq(d.creatures.d.mutation, "none") H.eq(d.creatures.d.locked, false) H.eq(dump(d.slots), "{1=a}", "closed pedestals hold nothing")
 	H.eq(d.away.ghost, nil) assert(d.away.a <= H.epoch + H.now + 180, "away clamp") H.eq(d.biomes.secret, nil)
 	H.eq(d.upgrades.tree, 50) H.eq(d.upgrades.zz, nil) H.eq(count(d.codex), 2) H.eq(d.stats.picked, 0) H.eq(d.stats.zz, nil)
-	H.eq(d.quests.tutorial, 7) H.eq(#d.quests.weekly.list, 1) H.eq(dump(d.cosmetics), "{decor={1=decor_lantern},owned={trail_leaf=true}}")
+	H.eq(d.quests.tutorial, #H.require(Shared.Config.Quests).tutorial + 1) H.eq(#d.quests.weekly.list, 1) H.eq(dump(d.cosmetics), "{decor={1=decor_lantern},owned={trail_leaf=true}}")
 	H.eq(d.settings.music, "7") H.eq(d.settings.lang, "es") H.eq(d.achievements.a_pick, 3)
 	H.eq(dump(Schema.sanitize(d)), dump(d), "idempotent")
 	for _, junk in { nil :: any, 5, "x", {} } do Schema.sanitize(junk) end
@@ -324,9 +324,10 @@ H.test("tutorial, daily and achievement rewards are paid exactly once", function
 	boot()
 	local p, d = join(1)
 	local Q = H.require(Server.Services.QuestsService)
-	err(H.call(p, "ClaimQuest", "t_pick"), "err_not_done") Q.bump(p, "picked", 1)
-	ok(H.call(p, "ClaimQuest", "t_pick")) H.eq(d.coins, 60) H.eq(d.quests.tutorial, 2)
-	err(H.call(p, "ClaimQuest", "t_pick"), "err_not_found") H.eq(d.coins, 60) H.step(2)
+	err(H.call(p, "ClaimQuest", "t_pick"), "err_not_found") Q.bump(p, "picked", 1)
+	H.eq(d.coins, 60, "a tutorial step pays by itself") H.eq(d.quests.tutorial, 2) H.eq(#sent(p, "Fx", "QuestDone"), 1)
+	Q.bump(p, "picked", 1) err(H.call(p, "ClaimQuest", "t_pick"), "err_not_found") H.eq(d.coins, 60) H.step(2)
+	d.quests.tutorial = #H.require(Shared.Config.Quests).tutorial + 1 -- the rest must not pay in between
 	local row = d.quests.daily.list[1]
 	local def for _, q in H.require(Shared.Config.Quests).daily do if q.id == row.id then def = q end end
 	Q.bump(p, def.stat, def.goal)
@@ -370,7 +371,7 @@ H.test("day change: a finished, unclaimed quest is paid automatically and new on
 	local p, d = join(1)
 	local day, coins = d.quests.daily.day, d.coins
 	for _, row in d.quests.daily.list do
-		for _, q in H.require(Shared.Config.Quests).daily do if q.id == row.id then d.stats[q.stat] += q.goal coins += q.coins end end
+		for _, q in H.require(Shared.Config.Quests).daily do if q.id == row.id then assert(not q.retired, q.id) d.stats[q.stat] += q.goal coins += q.coins end end
 	end
 	H.epoch += 86400
 	H.step(31)
@@ -675,6 +676,7 @@ H.test("analytics: funnel once, economy aggregated", function()
 	boot()
 	local p = join(1)
 	local Q = H.require(Server.Services.QuestsService)
+	P.get(p).quests.tutorial = 99 -- its steps would add their own coins
 	for _ = 1, 3 do Q.bump(p, "picked") P.earn(p, 5, "sell") end
 	H.step(61) H.removePlayer(p) H.step(1)
 	local n, eco = 0, 0

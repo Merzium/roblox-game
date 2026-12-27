@@ -123,7 +123,7 @@ local function paint(root: Frame, groups: { any }, px: number, tint: Color3, lin
 	end
 end
 
-function Icons.cartoon(parent: Instance, groups: { any }, px: number)
+function Icons.cartoon(parent: Instance, groups: { any }, px: number): Frame
 	local root = Instance.new("Frame")
 	root.Name = "Cartoon"
 	root.BackgroundTransparency = 1
@@ -133,6 +133,7 @@ function Icons.cartoon(parent: Instance, groups: { any }, px: number)
 	root.ZIndex = 2
 	paint(root, groups, px, Theme.white, 0.42)
 	root.Parent = parent
+	return root
 end
 
 function Icons.has(name: string): boolean

@@ -145,6 +145,59 @@ local Library: { [string]: { any } } = {
 		ring(10, 0.05, 0.8, 7), ring(15, 0.2, 0.8, 5), ring(20, 0.35, 0.8, 0.3),
 	},
 
+	-- challenges (Config/Tempers): jumping away in smoke, landing, a stone that lights up, the eye that opens, won
+	hop = {
+		flash(6, 0), { tex = "smoke", n = 9, life = { 0.6, 1.1 }, speed = { 8, 16 }, spread = 180, drag = 6, lift = 2, size = { 0, 2, 0.3, 5, 1, 6.5 }, alpha = { 0, 0.15, 0.5, 0.5, 1, 1 }, color = { "dark", "main", SMOKE }, lit = 0.6, spin = { -50, 50 } },
+		ring(11, 0.02, 0.35, 0.2), motes(10, 18, 0.8, 0.03, 0.8, -8),
+	},
+	hopLand = { ring(12, 0, 0.35, 0.2), puffs(6, 18, 3.2, 0), motes(12, 14, 0.8, 0.02, 0.9, 5), flash(5, 0) },
+	seal = {
+		flash(9, 0), backing(8, 0.02), ring(10, 0.02, 0.45), streaks(9, 34, 0.7, 0.02, 40), motes(14, 12, 0.8, 0.03, 1.2, 6),
+		{ tex = "glow", n = 3, life = { 0.35, 0.55 }, speed = { 16, 26 }, spread = 4, size = { 0, 2.4, 1, 0.4 }, squash = { 0, 3, 1, 3 }, alpha = { 0, 0.2, 1, 1 }, color = { "white", "main" }, light = 1, bright = 3, orient = STREAK, rot = { -90, -90 }, extra = true },
+	},
+	eyeOpen = { flash(9, 0), ring(9, 0.01, 0.3), { tex = "ring", n = 1, at = 0.1, life = { 0.45 }, size = { 0, 2, 1, 14 }, alpha = { 0, 0.1, 1, 1 }, color = { "main" }, light = 0.6, bright = 3, z = 1 } },
+	won = {
+		gather(7, 0, 0.15), flash(13, 0.14), backing(12, 0.15), ring(20, 0.16, 0.5, -1), ring(12, 0.3, 0.5, 1.5), streaks(16, 58, 1, 0.16, 60), motes(30, 28, 1.1, 0.17, 1.6, -8),
+		{ tex = "star", n = 12, at = 0.55, life = { 0.7, 1.3 }, shell = 4, speed = { 0.4, 1.2 }, lift = 1.5, size = { 0, 0, 0.3, 0.8, 1, 0 }, color = { "white", "main" }, light = 1, bright = 3, extra = true },
+	},
+	-- powers: the burst leaves wind rings and streaks behind, the leap pushes the air down
+	dash = {
+		flash(6, 0), ring(8, 0, 0.28), { tex = "ring", n = 1, at = 0.06, life = { 0.3 }, size = { 0, 2, 1, 6 }, alpha = { 0, 0.2, 1, 1 }, color = { "white", "main" }, bright = 2, orient = RING },
+		{ tex = "glow", n = 14, life = { 0.18, 0.34 }, speed = { 26, 60 }, spread = 14, drag = 5, size = { 0, 0.6, 1, 0 }, squash = { 0, 3, 1, 3 }, alpha = { 0, 0.05, 1, 0.6 }, color = { "white", "main" }, light = 0.8, bright = 4, orient = STREAK, rot = { -90, -90 } },
+		{ tex = "smoke", n = 4, life = { 0.4, 0.7 }, speed = { 4, 9 }, spread = 40, drag = 4, size = { 0, 1, 1, 3.4 }, alpha = { 0, 0.55, 1, 1 }, color = { SMOKE }, lit = 1, z = -0.5, extra = true },
+	},
+	leap = { ring(9, 0, 0.35), ring(6, 0.08, 0.3, -0.8), streaks(8, 26, 0.6, 0, 60), motes(10, 12, 0.7, 0.01, 0.8, -6), puffs(4, 12, 2.2, 0) },
+	sense = {
+		gather(8, 0, 0.15), flash(10, 0.14),
+		{ tex = "ring", n = 1, at = 0.15, life = { 1.1 }, y = -2.4, size = { 0, 4, 1, 90 }, alpha = { 0, 0.1, 0.6, 0.5, 1, 1 }, color = { "white", "main" }, light = 0.5, bright = 3, orient = RING },
+		{ tex = "ring", n = 1, at = 0.35, life = { 1.1 }, y = -2.4, size = { 0, 4, 1, 60 }, alpha = { 0, 0.2, 0.6, 0.6, 1, 1 }, color = { "main" }, light = 0.5, bright = 2, orient = RING }, motes(18, 24, 0.9, 0.16, 1.2, 2),
+	},
+	veil = {
+		{ tex = "smoke", n = 9, life = { 0.6, 1 }, shell = 4, inward = true, speed = { 3, 5 }, size = { 0, 2.6, 1, 0.8 }, alpha = { 0, 1, 0.3, 0.3, 1, 0.9 }, color = { "dark", "main" }, light = 0.2 },
+		ring(9, 0.05, 0.5, -2.4), { tex = "star", n = 16, at = 0.1, life = { 0.5, 1 }, shell = 3, speed = { 1, 3 }, size = { 0, 0, 0.3, 0.7, 1, 0 }, color = { "white", "main" }, light = 1, bright = 3 },
+	},
+	-- hidden things and races
+	chest = {
+		{ tex = "glow", n = 3, life = { 0.5, 0.8 }, speed = { 8, 14 }, spread = 6, size = { 0, 3, 1, 1 }, squash = { 0, 2.5, 1, 3 }, alpha = { 0, 0.3, 1, 1 }, color = { "white", "main" }, light = 1, bright = 3, orient = STREAK, rot = { -90, -90 } },
+		flash(11, 0), backing(10, 0.02), ring(14, 0.03, 0.45), streaks(12, 46, 0.9, 0.02, 50), motes(28, 30, 1.1, 0.03, 1.4, -26),
+	},
+	memory = {
+		{ tex = "star", n = 30, life = { 0.45, 0.8 }, shell = 7, inward = true, speed = { 9, 13 }, size = { 0, 0, 0.3, 0.9, 1, 0.2 }, alpha = { 0, 1, 0.25, 0, 1, 0 }, color = { "main", "white" }, light = 1, bright = 3 },
+		flash(12, 0.6), ring(16, 0.62, 0.7, -1), ring(10, 0.8, 0.6, 1), motes(26, 14, 1, 0.62, 2.2, 3),
+	},
+	trialRing = { flash(12, 0), { tex = "ring", n = 1, life = { 0.45 }, size = { 0, 12, 1, 22 }, alpha = { 0, 0, 1, 1 }, color = { "white", "main" }, light = 0.6, bright = 4 }, streaks(16, 55, 1, 0.01), motes(16, 22, 1, 0.02, 1, -4) },
+	-- growing: a column of light, rings that climb
+	keeperUp = {
+		gather(8, 0, 0.2), flash(15, 0.18), backing(12, 0.2), ring(18, 0.2, 0.5, -2.4), ring(14, 0.34, 0.5, 0), ring(10, 0.48, 0.5, 2.4),
+		{ tex = "glow", n = 5, at = 0.18, life = { 0.5, 0.8 }, y = -2, speed = { 18, 30 }, spread = 4, size = { 0, 3, 1, 1 }, squash = { 0, 3, 1, 3 }, alpha = { 0, 0.3, 1, 1 }, color = { "white", "main" }, light = 1, bright = 3, orient = STREAK, rot = { -90, -90 } },
+		streaks(14, 46, 0.9, 0.2, 40), motes(28, 22, 1.1, 0.22, 1.7, 5),
+	},
+	-- hands, feet and ground
+	pick = { flash(4, 0), ring(7, 0.01, 0.28, 0.2), motes(9, 14, 0.7, 0.01, 0.7, 6) },
+	thump = { ring(14, 0, 0.4, 0.2), puffs(7, 22, 3, 0), motes(10, 18, 0.8, 0.02, 0.9, -14), flash(6, 0) },
+	land = { { tex = "smoke", n = 6, life = { 0.35, 0.6 }, speed = { 6, 11 }, spread = 85, drag = 6, size = { 0, 0.8, 1, 2.6 }, alpha = { 0, 0.5, 1, 1 }, color = { "main" }, lit = 1, spin = { -40, 40 } } },
+	step = { { tex = "smoke", n = 2, life = { 0.3, 0.5 }, speed = { 1, 3 }, spread = 60, drag = 3, lift = 1, size = { 0, 0.4, 1, 1.3 }, alpha = { 0, 0.6, 1, 1 }, color = { "main" }, lit = 1 } },
+
 	-- held (rate) effects: parent is a part or an attachment
 	portal = {
 		{ tex = "star", rate = 10, life = { 0.9, 1.5 }, speed = { 1, 2.5 }, spread = 60, size = { 0, 0, 0.3, 0.8, 1, 0 }, color = { "hot", "main" }, light = 1, bright = 2 },
@@ -195,6 +248,14 @@ local Library: { [string]: { any } } = {
 		{ tex = "glow", rate = 5, life = { 0.8 }, size = { 0, 2.5, 0.5, 4, 1, 2.5 }, alpha = { 0, 1, 0.5, 0.6, 1, 1 }, color = { "main" }, light = 1, bright = 1.5, z = -0.5, locked = true },
 		{ tex = "star", rate = 5, life = { 0.6, 1.1 }, speed = { 0.5, 2 }, spread = 180, size = { 0, 0.7, 1, 0 }, color = { "hot", "main" }, light = 1, bright = 3, extra = true },
 	},
+	glint = { -- a chest waiting
+		{ tex = "star", rate = 1.6, life = { 0.5, 0.9 }, speed = { 0.2, 1 }, spread = 180, size = { 0, 0, 0.4, 1.3, 1, 0 }, color = { "white", "main" }, light = 1, bright = 4, spin = { -90, 90 } },
+	},
+	memoryAura = {
+		{ tex = "star", rate = 4, life = { 1.2, 2 }, speed = { 0.4, 1.4 }, spread = 180, lift = 0.7, size = { 0, 0, 0.3, 0.7, 1, 0 }, color = { "white", "main" }, light = 1, bright = 3 },
+		{ tex = "glow", rate = 1.4, life = { 1.4 }, size = { 0, 2, 0.5, 4.5, 1, 2 }, alpha = { 0, 1, 0.5, 0.6, 1, 1 }, color = { "main" }, light = 1, bright = 1.5, z = -0.5, locked = true },
+	},
+	veiled = { { tex = "star", rate = 6, life = { 0.5, 0.9 }, speed = { 0.3, 1.2 }, spread = 180, size = { 0, 0, 0.4, 0.5, 1, 0 }, color = { "white", "main" }, light = 1, bright = 3 } },
 	mark = { -- landing warning
 		{ tex = "ring", rate = 2.5, life = { 0.8 }, size = { 0, 13, 1, 2 }, alpha = { 0, 1, 0.3, 0.2, 1, 0 }, color = { "main", "hot" }, bright = 4, orient = RING },
 	},

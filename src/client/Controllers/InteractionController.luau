@@ -24,9 +24,11 @@ local EventController = require(Client.Controllers.EventController)
 local Prompts = require(Client.Fx.Prompts)
 local Remote = require(Client.Remote)
 local Rescue = require(Client.Fx.Rescue)
+local SecretsController = require(Client.Controllers.SecretsController)
 local StealHold = require(Client.Fx.StealHold)
 local Store = require(Client.Store)
 local Tagged = require(Client.Fx.Tagged)
+local TrialController = require(Client.Controllers.TrialController)
 local UI = require(Client.UI) :: any
 local Where = require(Client.Fx.Where)
 
@@ -101,11 +103,15 @@ local function travel(to: string)
 end
 
 local function pickUp(d: DropController.Drop)
+	Creatures.playDrop(d.id, "squash") -- the hands close on it at once, whatever the server says later
 	Creatures.absorb(d.position)
 	local data = ask(nil, "PickUp", d.id)
 	if data then
 		local rarity = Economy.rarityOf(d.species)
-		Emit.play("stage", CFrame.new(d.position + Vector3.new(0, 1.5, 0)), { color = rarity.color, scale = 0.7 + 0.15 * rarity.order })
+		local rare = rarity.order >= Rarities.byId.Rare.order
+		Emit.play(if rare then "stage" else "pick", CFrame.new(d.position + Vector3.new(0, 1.5, 0)), { color = rarity.color, scale = 0.7 + 0.15 * rarity.order })
+		-- one after another climbs a scale
+		Audio.play("pick", { pitch = 2 ^ (math.min(tonumber(me:GetAttribute("Chain")) or 0, 10) * 2 / 12) })
 		local root = Where.root()
 		if root then
 			Emit.play("absorb", CFrame.new(root.Position), { color = rarity.color, follow = root })
@@ -114,7 +120,7 @@ local function pickUp(d: DropController.Drop)
 		if REVEAL[rarity.id] then
 			Audio.play(REVEAL[rarity.id])
 			Camera.shake(0.25 * rarity.order, 0.7)
-		elseif rarity.order >= Rarities.byId.Rare.order then
+		elseif rare then
 			Audio.play("discover", { pitch = 0.95 + 0.05 * rarity.order })
 		end
 		Essence.speak(d.species)
@@ -254,7 +260,7 @@ local function world(wanted: Wanted, from: Vector3)
 	if hands(me) ~= "stolen" then
 		for _, row in DropController.near(from, REACH) do
 			local d = row.drop
-			if DropController.open(d) then
+			if DropController.open(d) and DropController.free(d) then
 				wanted[d.id] = {
 					parent = row.part, range = Balance.PICK_RANGE - 4, hold = PICK_HOLD * math.min(d.order, 6), action = T("fx_pick"), object = T("species_" .. d.species),
 					run = function()
@@ -264,6 +270,8 @@ local function world(wanted: Wanted, from: Vector3)
 			end
 		end
 	end
+	SecretsController.prompts(wanted, from, REACH)
+	TrialController.prompts(wanted, from)
 	for portal in Tagged.set("Portal") do
 		local to = portal:GetAttribute("To")
 		if type(to) == "string" and close(portal, from, REACH) then

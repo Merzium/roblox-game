@@ -1,10 +1,12 @@
 --!strict
--- Tutorial step, daily and weekly quests, achievements. Finished rows are claimed by hand.
+-- Gift of the day, tutorial step, daily and weekly quests, achievements, events. Finished rows are claimed by hand.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage.Shared
 local UI = script.Parent.Parent
 local Events = require(UI.Events)
+local Flights = require(UI.Flights)
 local Format = require(Shared.Format)
+local Gift = require(UI.Growth.Gift)
 local Icons = require(UI.Icons)
 local Kit = require(UI.Kit)
 local Locale = require(Shared.Locale)
@@ -13,8 +15,6 @@ local Request = require(UI.Request)
 local Store = require(UI.Parent.Store)
 local Theme = require(UI.Theme)
 local T = Locale.t
-
-local ACHIEVEMENT_ICON = { a_pick = "basket", a_level = "coin", a_rare = "crystal", a_codex = "book", a_steal = "glove", a_defend = "shield", a_event = "firework", a_kudos = "heart", a_rebirth = "evolve" }
 
 local function reward(parent: Instance, icon: string, amount: number, y: number)
 	local g = Kit.group(parent, { Position = UDim2.new(1, -262, 0, y), Size = UDim2.fromOffset(92, 26) })
@@ -28,14 +28,21 @@ return {
 		return T("ui_title_quests")
 	end,
 	tabs = function()
-		return {
+		local list = {
 			{ id = "daily", icon = "sun", label = T("ui_tab_daily") }, { id = "weekly", icon = "clock", label = T("ui_tab_weekly") },
 			{ id = "achievements", icon = "trophy", label = T("ui_tab_achievements") }, { id = "events", icon = "eclipse", label = T("ui_tab_events") },
 		}
+		if not Progress.tutorial() then -- first when it is waiting, last when it was taken
+			table.insert(list, if Progress.gift() then 1 else #list + 1, { id = "gift", icon = "gift", label = T("ui_tab_gift") })
+		end
+		return list
 	end,
 	build = function(ctx)
 		if ctx.tab == "events" then
 			Events.build(ctx)
+			return
+		elseif ctx.tab == "gift" then
+			Gift(ctx)
 			return
 		end
 		local achievements = ctx.tab == "achievements"
@@ -49,7 +56,7 @@ return {
 			local card = Kit.card(scroll, { Name = "Quest_" .. q.id, Size = UDim2.new(1, 0, 0, 84) })
 			local tutorial = string.sub(q.id, 1, 2) == "t_"
 			local well = Kit.box(card, { BackgroundColor3 = if tutorial then Theme.ramp.orange.face else Theme.well, Position = UDim2.fromOffset(8, 8), Size = UDim2.new(0, 66, 1, -16), radius = 12 })
-			Icons.new(well, ACHIEVEMENT_ICON[q.id] or (if tutorial then "home" else "scroll"), 46, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5) })
+			Icons.new(well, Progress.icon(q), 46, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5) })
 			local text = Kit.text(card, "", 20, { Name = "Text", Position = UDim2.fromOffset(86, 15), Size = UDim2.new(1, -86 - 272, 0, 20) })
 			local _, setBar = Kit.bar(card, Theme.ramp.green.face, { Position = UDim2.fromOffset(86, 46), Size = UDim2.new(1, -86 - 280, 0, 24) })
 			if q.coins > 0 then
@@ -60,13 +67,22 @@ return {
 			end
 			local claim: Kit.Button
 			claim = Kit.button(card, { Name = "Claim_" .. q.id, text = T("ui_claim"), textSize = 20, color = "green", AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -10, 0.5, 0), Size = UDim2.fromOffset(148, 58), onClick = function()
-				Request(claim, if achievements then "ClaimAchievement" else "ClaimQuest", q.id)
+				if Request(claim, if achievements then "ClaimAchievement" else "ClaimQuest", q.id) then
+					Flights.go(claim.root, "coin", if q.coins > 0 then 6 else 0)
+					Flights.go(claim.root, "gem", q.gems)
+				end
 			end })
-			return { root = card, text = text, setBar = setBar, claim = claim }
+			claim.root.Visible = not tutorial -- the first steps pay by themselves
+			local tick = Icons.new(card, "check", 46, { Name = "Tick", Visible = false, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(1, -84, 0.5, 0), tint = Theme.good })
+			return { root = card, text = text, setBar = setBar, claim = claim, tick = tick }
 		end, function(row, q)
 			row.text.Text = if achievements then `{T("achievement_" .. q.id)}: {q.text}` else q.text
 			row.setBar(q.have / q.goal, `{Format.number(q.have)} / {Format.number(q.goal)}`)
-			row.claim.setText(T(if q.claimed then "ui_claimed" elseif q.done then "ui_claim" else "ui_in_progress"))
+			row.tick.Visible = q.claimed
+			if q.claimed then
+				row.claim.root.Visible = false
+			end
+			row.claim.setText(T(if q.done then "ui_claim" else "ui_in_progress"))
 			row.claim.setEnabled(q.done and not q.claimed)
 		end)
 		local empty = Kit.empty(ctx.body, "scroll", T("ui_no_quests"))

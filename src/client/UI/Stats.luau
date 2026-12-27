@@ -11,6 +11,7 @@ local Kit = require(UI.Kit)
 local Locale = require(Shared.Locale)
 local Parts = require(UI.Parts)
 local Roster = require(UI.Roster)
+local Secrets = require(Shared.Config.Secrets)
 local Store = require(UI.Parent.Store)
 local Theme = require(UI.Theme)
 local T = Locale.t
@@ -39,25 +40,25 @@ return function(ctx: any)
 	end
 	local function income()
 		local level, working, now = Store.get("upgrades") or {}, Roster.working(), Store.get("income") or 0
-		local boosts = { tree = 0, prism = level.prism or 0, rebirths = 0, sets = 0, friend = false, event = 1 }
+		local boosts = { tree = 0, prism = level.prism or 0, rebirths = 0, sets = 0, friend = false, event = 1, yield = 0, memories = 0 }
 		local with = Economy.plotIncome(working, boosts)
 		local base = 0
 		for _, o in working do
 			base += Economy.objectIncome(o, boosts.prism)
 		end
 		local tree = Economy.upgradeValue("tree", level.tree or 0)
-		local sets = 1 + Economy.sets(Store.get("codex") or {}) * Balance.SET_BONUS
+		local sets = 1 + Economy.sets(Store.get("codex") or {}) * Balance.SET_BONUS + Economy.memories(Store.get("fragments") or {}) * Secrets.FRAGMENT_BONUS
 		local rebirth = 1 + ((Store.get("stats") or {}).rebirths or 0) * Balance.REBIRTH_INCOME
 		total.Text = Parts.rate(now)
 		rows.base.Text = Parts.rate(base)
 		local known = with * tree * sets * rebirth
-		local factors: { [string]: number } = { resonance = if base > 0 then with / base else 1, tree = tree, sets = sets, rebirth = rebirth, other = if known > 0 then math.max(1, now / known) else 1 } -- other: friends and events
+		local factors: { [string]: number } = { resonance = if base > 0 then with / base else 1, tree = tree, sets = sets, rebirth = rebirth, other = if known > 0 then math.max(1, now / known) else 1 } -- other: friends, events and talents
 		for key, factor in factors do
 			rows[key].Text = string.format("x%.2f", factor)
 			rows[key].TextColor3 = if factor > 1.004 then Theme.good else Theme.soft
 		end
 	end
-	for _, key in { "income", "creatures", "slots", "upgrades", "codex", "stats" } do
+	for _, key in { "income", "creatures", "slots", "upgrades", "codex", "stats", "fragments" } do
 		ctx.maid.add(Store.changed(key, income))
 	end
 

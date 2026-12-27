@@ -50,8 +50,8 @@ return {
 	SHIELD_COOLDOWN = 120, -- counted from when a manual shield ends
 
 	-- Rebirth: coins, object levels and the land and production upgrades start over
-	REBIRTH_COST = 5e8,
-	REBIRTH_COST_MULT = 2.7,
+	REBIRTH_COST = 1.3e9,
+	REBIRTH_COST_MULT = 3,
 	REBIRTH_INCOME = 0.5, -- permanent, per rebirth
 	REBIRTH_GEMS = 50,
 	REBIRTH_MAX = 10,

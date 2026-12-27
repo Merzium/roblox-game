@@ -6,6 +6,7 @@ local Economy = require(Shared.Logic.Economy)
 local Kit = require(script.Parent.Kit)
 local Known = require(script.Parent.Known)
 local Locale = require(Shared.Locale)
+local Moments = require(script.Parent.Adventure.Moments)
 local Parts = require(script.Parent.Parts)
 local Portrait = require(script.Parent.Portrait)
 local Rarities = require(Shared.Config.Rarities)
@@ -72,7 +73,10 @@ function Dialogs.found(id: string, mutation: string)
 	end
 	Reveal.close()
 	if Rarities.byId[Species.byId[id].rarity].order >= Reveal.FROM then
-		Reveal.show(root, id, mutation)
+		Moments.push({ key = "found", over = true, show = function(done)
+			Reveal.show(root, id, mutation, done)
+			return nil
+		end })
 		return
 	end
 	local species = Species.byId[id]

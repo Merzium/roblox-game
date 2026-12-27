@@ -5,6 +5,7 @@ local Balance = require(Config.Balance)
 local Mutations = require(Config.Mutations)
 local Origins = require(Config.Origins)
 local Rarities = require(Config.Rarities)
+local Secrets = require(Config.Secrets)
 local Species = require(Config.Species)
 local Upgrades = require(Config.Upgrades)
 
@@ -12,7 +13,8 @@ local Economy = {}
 
 export type Object = { uid: string, species: string, level: number, mutation: string, locked: boolean, echo: boolean }
 type Earner = { read species: string, read level: number, read mutation: string, read echo: boolean? }
-export type Boosts = { tree: number, prism: number, rebirths: number, sets: number, friend: boolean, event: number }
+-- `yield` = share of the talent, `memories` = zones with every memory found
+export type Boosts = { tree: number, prism: number, rebirths: number, sets: number, friend: boolean, event: number, read yield: number?, read memories: number? }
 
 Economy.LAND_SLOTS = Upgrades.byId.land.value + Upgrades.byId.land.step * Upgrades.byId.land.max
 Economy.HONOUR_SLOTS = 2 -- pedestals that only rebirths open; they come after the land ones
@@ -41,12 +43,12 @@ function Economy.objectIncome(o: Earner, prism: number?): number
 		* (if o.echo then Balance.ECHO_INCOME else 1)
 end
 
--- Price of the next level, nil at the top. Variants pay the same, so they are always worth it.
-function Economy.levelCost(o: { species: string, level: number }): number?
+-- Price of the next level, nil at the top. Variants pay the same, so they are always worth it. `thrift` = share off (talent).
+function Economy.levelCost(o: { species: string, level: number }, thrift: number?): number?
 	if o.level >= Balance.LEVEL_MAX then
 		return nil
 	end
-	return math.floor(Economy.rarityOf(o.species).income * Balance.LEVEL_COST * Balance.LEVEL_COST_MULT ^ (o.level - 1))
+	return math.floor(Economy.rarityOf(o.species).income * Balance.LEVEL_COST * Balance.LEVEL_COST_MULT ^ (o.level - 1) * (1 - (thrift or 0)))
 end
 
 function Economy.value(o: Object): number
@@ -111,6 +113,19 @@ function Economy.resonance(objects: { read [number]: { read species: string } })
 	return out
 end
 
+-- Zones whose memories were all found. fragments: { ["forest3"] = true }
+function Economy.memories(fragments: { [string]: boolean }): number
+	local n = 0
+	for zone, total in Secrets.FRAGMENTS do
+		local found = 0
+		for i = 1, total do
+			found += if fragments[zone .. i] then 1 else 0
+		end
+		n += if found == total then 1 else 0
+	end
+	return n
+end
+
 function Economy.plotIncome(objects: { Object }, boosts: Boosts): number
 	local sum = 0
 	local resonance = Economy.resonance(objects)
@@ -120,12 +135,13 @@ function Economy.plotIncome(objects: { Object }, boosts: Boosts): number
 	return sum
 		* Economy.upgradeValue("tree", boosts.tree)
 		* (1 + boosts.rebirths * Balance.REBIRTH_INCOME)
-		* (1 + boosts.sets * Balance.SET_BONUS + (if boosts.friend then Balance.FRIEND_BONUS else 0))
+		* (1 + boosts.sets * Balance.SET_BONUS + (if boosts.friend then Balance.FRIEND_BONUS else 0) + (boosts.memories or 0) * Secrets.FRAGMENT_BONUS)
+		* (1 + (boosts.yield or 0))
 		* boosts.event
 end
 
-function Economy.offlineCoins(incomePerSecond: number, seconds: number): number
-	return math.floor(incomePerSecond * math.clamp(seconds, 0, Balance.OFFLINE_SECONDS) * Balance.OFFLINE_RATE)
+function Economy.offlineCoins(incomePerSecond: number, seconds: number, slumber: number?): number
+	return math.floor(incomePerSecond * math.clamp(seconds, 0, Balance.OFFLINE_SECONDS) * Balance.OFFLINE_RATE * (1 + (slumber or 0)))
 end
 
 function Economy.stealSeconds(species: string, alarmLevel: number): number

@@ -3,6 +3,7 @@ local roblox = require("@lune/roblox")
 local Vector3 = roblox.Vector3
 local Coplanar = require("./coplanar")
 local World = require("./worldconfig")
+local Explore = require("./explorecheck")
 
 local BUDGET = { map = 14000, island = 1120, biome = 3000 }
 local PANELS = { "map", "rebirth", "cosmetics", "boards", "trade", "upgrades", "quests" }
@@ -261,6 +262,7 @@ return function(map, assets)
 		end
 	end
 	note("%d targets reachable on foot; %d event spots", reachable, #tags.EventSpot)
+	Explore(map, zones, tagged, solids, grid, check, note)
 	for k, h in Coplanar.sweep(Coplanar.parts(isl)) do check(false, "island coplanar: %s / %s", h[1].p:GetFullName(), h[2].p:GetFullName()) if k > 5 then break end end
 	return errors, info
 end

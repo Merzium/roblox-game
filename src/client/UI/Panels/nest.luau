@@ -7,6 +7,7 @@ local Balance = require(Shared.Config.Balance)
 local Economy = require(Shared.Logic.Economy)
 local Format = require(Shared.Format)
 local Icons = require(UI.Icons)
+local Keeper = require(Shared.Config.Keeper)
 local Kit = require(UI.Kit)
 local Locale = require(Shared.Locale)
 local Nav = require(UI.Nav)
@@ -26,8 +27,9 @@ type Update = (Object) -> ()
 -- Price of up to `count` levels. With `coins`, only what they pay for.
 local function bundle(o: Object, count: number, coins: number?): (number, number)
 	local level, total = o.level, 0
+	local thrift = Keeper.talent(Store.get("talents"), "thrift")
 	while level - o.level < count do
-		local cost = Economy.levelCost({ species = o.species, level = level })
+		local cost = Economy.levelCost({ species = o.species, level = level }, thrift)
 		if not cost or (coins and total + cost > coins) then
 			break
 		end

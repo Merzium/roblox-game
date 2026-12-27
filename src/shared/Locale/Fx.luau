@@ -35,5 +35,6 @@ return {
 	fx_meteor_name = { es = "Estrella caída", en = "Fallen star" },
 	fx_wisp = { es = "Espantar", en = "Shoo" },
 	fx_boss_name = { es = "Coloso Dormido", en = "Sleeping Colossus" },
+	fx_trial = { es = "Empezar la carrera", en = "Start the race" },
 	fx_kudos_sent = { es = "¡Aplauso enviado!", en = "Kudos sent!" },
 }

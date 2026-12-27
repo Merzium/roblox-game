@@ -16,7 +16,9 @@ local Audio = { zone = "", track = "" }
 local MUSIC_LEVEL, FADE = 0.5, 1.6
 local DUCK, DUCK_IN, DUCK_OUT = 0.4, 0.15, 0.8
 local UI_SOUNDS = { click = true, open = true, close = true, error = true }
-local STINGERS = { evolve = 3, discover = 1.8, mutation = 1.8, unlock = 2.2, quest = 1.4, event = 2, recovered = 1.2, alarm = 1.3, reveal = 2.4, reveal_divine = 3, reveal_forbidden = 3, reveal_secret = 5 } -- seconds of ducking
+local STINGERS = { evolve = 3, discover = 1.8, mutation = 1.8, unlock = 2.2, quest = 1.4, event = 2, recovered = 1.2, alarm = 1.3, reveal = 2.4, reveal_divine = 3, reveal_forbidden = 3, reveal_secret = 5, won = 1.3, memory = 2.4, medal = 2.4, level = 1.6, rank = 2.6, power = 2 } -- seconds of ducking
+-- notes that belong together or say something exact: always at their own pitch
+local TUNED = { seal1 = true, seal2 = true, seal3 = true, ring = true, memory_call = true, heart = true, warn = true, tick = true, pick = true }
 local TRACK_OF = { secret = "frost" } -- zones without a track of their own
 local REPEAT_GAP, POOL = 0.045, 24
 
@@ -85,7 +87,7 @@ function Audio.play(name: string, options: { at: Vector3?, pitch: number?, volum
 	local v = voice()
 	local s = v.sound
 	s.SoundId = if def.id > 0 then "rbxassetid://" .. def.id else def.fallback
-	s.PlaybackSpeed = (if def.id > 0 then 1 else def.pitch) * (o.pitch or 1) * (if STINGERS[name] then 1 else rng:NextNumber(0.95, 1.05))
+	s.PlaybackSpeed = (if def.id > 0 then 1 else def.pitch) * (o.pitch or 1) * (if STINGERS[name] or TUNED[name] then 1 else rng:NextNumber(0.95, 1.05))
 	s.Volume = def.volume * (o.volume or 1)
 	s.SoundGroup = group(if UI_SOUNDS[name] then "UI" else "SFX")
 	-- a Sound inside an attachment is positional; inside SoundService it is not
@@ -99,6 +101,28 @@ function Audio.play(name: string, options: { at: Vector3?, pitch: number?, volum
 	if STINGERS[name] and (not o.at or o.at == Where.position()) then
 		duck(STINGERS[name])
 	end
+end
+
+-- A sound that goes on while something lasts (the wind of a glide): set(volume, pitch), stop().
+function Audio.loop(name: string): { set: (number, number) -> (), stop: () -> () }
+	local def = Ids.sfx[name]
+	local s = Instance.new("Sound")
+	s.Name, s.Looped, s.Volume = "Loop_" .. name, true, 0
+	s.SoundId = if def.id > 0 then "rbxassetid://" .. def.id else def.fallback
+	s.SoundGroup, s.Parent = group("SFX"), SoundService
+	s:Play()
+	return {
+		set = function(volume: number, pitch: number)
+			s.Volume = def.volume * volume
+			s.PlaybackSpeed = (if def.id > 0 then 1 else def.pitch) * pitch
+		end,
+		stop = function()
+			tween(s, 0.25, { Volume = 0 })
+			task.delay(0.3, function()
+				s:Destroy()
+			end)
+		end,
+	}
 end
 
 local function track(name: string): Sound?

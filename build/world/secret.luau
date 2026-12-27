@@ -4,6 +4,7 @@ local N = require("../lib/nature")
 local S = require("../lib/structures")
 local M = require("../lib/mythic")
 local T = require("../lib/terrain")
+local P = require("../lib/props")
 local Common = require("./common")
 local roblox = require("@lune/roblox")
 local Vector3, CFrame = roblox.Vector3, roblox.CFrame
@@ -69,6 +70,8 @@ return function(map)
 	local beam = model(m, "SkyBeam", "Model", "Persistent")
 	beam.PrimaryPart = part(beam, "Beam", 5, 200, 5, at(O.X, O.Y + 122, O.Z - 14, 45), GLOW2, { neon = true, deco = true, t = 0.5, anim = { "Pulse", 0.5, 0.15 } })
 	part(beam, "Beam", 13, 198, 13, at(O.X, O.Y + 122, O.Z - 14), GLOW, { neon = true, deco = true, t = 0.88 })
+
+	for _, s in { -1, 1 } do P.put(m, "UmbralStatue", O.X + s * 22, O.Y, O.Z - 14, 180, 1.2) end
 
 	-- falls, broken gate towers
 	local gate = model(m, "RuinedGate")
@@ -136,7 +139,7 @@ return function(map)
 		for u = 1, 9 do table.insert(taken, { O.X + x * u / 9, O.Z + z * u / 9, 13 }) end
 	end
 	local any = function() return true end
-	Common.scatter(land, O, 175, 11, 17, r, any, function(x, y, z) N.pine(d, x, y, z, r, { h = r.f(18, 30), tiers = 3, leaf = r.pick({ rgb(48, 38, 92), rgb(60, 48, 112) }), snow = rgb(170, 140, 255) }) end, taken)
+	Common.scatter(land, O, 175, 11, 17, r, any, function(x, y, z) P.put(d, "UmbralTree", x, y, z, r.i(0, 11) * 30, r.f(1, 1.6)) end, taken)
 	Common.scatter(land, O, 175, 6, 16, r, any, function(x, y, z) S.column(d, at(x, y, z, r.yaw()), r.f(10, 16), 3, STONE3, STONE2, r.pick({ 0.4, 0.7, 1 })) end, taken)
 	Common.scatter(land, O, 175, 5, 15, r, any, function(x, y, z) M.monolith(d, at(x, y, z, r.yaw()), r.f(13, 21), { stone = ROCK[3], stoneD = ROCK[2], glow = GLOW2, lean = r.pick({ -15, 15 }) }) end, taken)
 	Common.scatter(land, O, 175, 6, 12, r, any, function(x, y, z, k) N.crystals(d, x, y, z, r, { h = r.f(7, 13), n = 3, glow = if k < 3 then GLOW else nil }) end, taken)

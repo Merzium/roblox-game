@@ -1,7 +1,9 @@
 --!strict
 -- Building blocks shared by every screen. Sizes are design pixels; Scale.luau fits them to the device.
+local GuiService = game:GetService("GuiService")
 local TweenService = game:GetService("TweenService")
 local Icons = require(script.Parent.Icons)
+local Pen = require(script.Parent.Drawings.Pen)
 local Theme = require(script.Parent.Theme)
 
 local Kit = {}
@@ -176,10 +178,56 @@ function Kit.para(parent: Instance?, text: string, size: number, props: { [strin
 	return Kit.text(parent, text, size, props)
 end
 
+-- The player asked Roblox for less motion: things appear in place, nothing bounces or loops.
+function Kit.still(): boolean
+	return GuiService.ReducedMotionEnabled == true
+end
+
 function Kit.tween(inst: Instance, seconds: number, goal: { [string]: any }, style: Enum.EasingStyle?, dir: Enum.EasingDirection?): Tween
+	if Kit.still() then
+		seconds, style = math.min(seconds, 0.12), Enum.EasingStyle.Quad
+	end
 	local t = TweenService:Create(inst, TweenInfo.new(seconds, style or Enum.EasingStyle.Quad, dir or Enum.EasingDirection.Out), goal)
 	t:Play()
 	return t
+end
+
+-- Scale of `inst`, made the first time it moves: a screen at rest pays nothing for it.
+function Kit.scale(inst: GuiObject, to: number, seconds: number, style: Enum.EasingStyle?)
+	local s = inst:FindFirstChild("Feel") :: UIScale?
+	if not s then
+		if Kit.still() then
+			return
+		end
+		s = new("UIScale", { Name = "Feel" }, inst)
+	end
+	Kit.tween(s :: UIScale, seconds, { Scale = to }, style)
+end
+
+-- Hover, press and release on whatever part of a button should answer to them.
+function Kit.feel(button: GuiButton, parts: { GuiObject })
+	local function all(to: number, seconds: number, style: Enum.EasingStyle?)
+		if button.Selectable then
+			for _, part in parts do
+				Kit.scale(part, to, seconds, style)
+			end
+		end
+	end
+	local over = false
+	button.MouseEnter:Connect(function()
+		over = true
+		all(1.1, 0.16, Enum.EasingStyle.Back)
+	end)
+	button.MouseLeave:Connect(function()
+		over = false
+		all(1, 0.12)
+	end)
+	button.MouseButton1Down:Connect(function()
+		all(0.9, 0.06)
+	end)
+	button.MouseButton1Up:Connect(function()
+		all(if over then 1.1 else 1, 0.28, Enum.EasingStyle.Back)
+	end)
 end
 
 -- Two-tone button with a light rim. Hover brightens the rim, pressing sinks the face into its lip, disabled goes grey and faint.
@@ -201,17 +249,19 @@ function Kit.button(parent: Instance?, o: { [string]: any }): Button
 	new("UIGradient", { Rotation = 90, Transparency = NumberSequence.new(0, 0.6) }, gloss)
 	local rim = Kit.stroke(Kit.box(face, { Name = "Rim", BackgroundTransparency = 1, Position = UDim2.fromOffset(3, 3), Size = UDim2.new(1, -6, 1, -6), radius = radius - 3 }), 1.5, Theme.white)
 	local left = if icon then iconSize + 14 else 10
+	local moving: { GuiObject } = {}
 	if icon then
 		local alone = text == ""
-		Icons.new(face, icon, iconSize, {
-			AnchorPoint = Vector2.new(if alone then 0.5 else 0, 0.5),
-			Position = if alone then UDim2.fromScale(0.5, 0.5) else UDim2.new(0, 7, 0.5, 0),
+		moving[1] = Icons.new(face, icon, iconSize, {
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Position = if alone then UDim2.fromScale(0.5, 0.5) else UDim2.new(0, 7 + iconSize / 2, 0.5, 0),
 		})
 	end
 	local label = Kit.text(face, text, textSize, {
-		outlined = true, center = true, AnchorPoint = Vector2.new(0, 0.5),
-		Position = UDim2.new(0, left, 0.5, 0), Size = UDim2.new(1, -left - 10, 0, textSize),
+		outlined = true, center = true, AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.new(0.5, (left - 10) / 2, 0.5, 0), Size = UDim2.new(1, -left - 10, 0, textSize),
 	})
+	table.insert(moving, label)
 	self.root, self.face, self.label = root, face, label
 
 	local enabled, busy, ramp = true, false, color
@@ -244,6 +294,7 @@ function Kit.button(parent: Instance?, o: { [string]: any }): Button
 	root.MouseButton1Up:Connect(function()
 		sink(false)
 	end)
+	Kit.feel(root, moving)
 	root.Activated:Connect(function()
 		local run: (() -> ())? = self.onClick
 		if enabled and not busy and run then
@@ -347,12 +398,14 @@ function Kit.keyed(make: (any) -> any, update: (any, any) -> ()): ({ any }) -> (
 	end
 end
 
--- Friendly empty state: icon, one line, optional button.
+-- Friendly empty state: a little spirit next to what is missing, and one line.
 function Kit.empty(parent: Instance, icon: string, text: string): Frame
-	local g = Kit.group(parent, { Name = "Empty", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.45), Size = UDim2.new(1, -40, 0, 150) })
-	local plate = Kit.box(g, { BackgroundColor3 = Theme.well, AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromScale(0.5, 0), Size = UDim2.fromOffset(84, 84), radius = 42, line = 2, lineColor = Theme.gold })
-	Icons.new(plate, icon, 50, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5) })
-	Kit.text(g, text, 20, { wrap = true, center = true, TextColor3 = Theme.soft, AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 96), Size = UDim2.new(1, 0, 0, 54) })
+	local g = Kit.group(parent, { Name = "Empty", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.45), Size = UDim2.new(1, -40, 0, 190) })
+	local bed = Kit.box(g, { BackgroundColor3 = Theme.well, AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromScale(0.5, 0), Size = UDim2.fromOffset(170, 124), radius = 62 })
+	local spirit = Icons.cartoon(bed, Pen.spirit(4, 3, 18, Color3.fromRGB(182, 150, 255)), 108)
+	spirit.Position = UDim2.new(0.5, -30, 0.5, 2)
+	Icons.new(bed, icon, 58, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 44, 0.5, 14), ZIndex = 3 })
+	Kit.text(g, text, 20, { wrap = true, center = true, TextColor3 = Theme.soft, AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 136), Size = UDim2.new(1, 0, 0, 54) })
 	return g
 end
 
