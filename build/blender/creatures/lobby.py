@@ -159,7 +159,7 @@ def Murmur():
         f.mask("A:FFC95C", egg(.72, .72, .9, 12, chin=.65), .36, .14, 2, (.1, 5.5, .3))
         for s in (-1, 1):
             f.dome("E:5A3410", (.2, .05), .08, (.1 + s * .28, 5.52, 0), seg=6)
-        rays(f, "G", 5, .72, .8, .16, (.1, 5.55, .35), 20, 35, belly=0)
+        rays(f, "G", 5, .72, .68, .16, (.1, 5.55, .35), 20, 35, belly=0)
     return f.finish(tris=1100)
 
 
@@ -185,7 +185,7 @@ def Keywarden():
     f.limb("Pupil", (0, 2.75, 0), "gaze")
     f.eyeball(1.2, (0, 2.75, -.2), "FFB83D", "E9F4FF", size=.66, slit=False, rings=5)
     f.limb("Lid", (0, 2.75, 0), "blink,0,-0.4,0,0,0.3")
-    f.lid("P:5E6CA6", 1.26, (0, 2.8, -.2), (-14, 0, 10), sides=9)
+    f.lid("P:7D64AE", 1.26, (0, 2.8, -.2), (24, 0, 11), sides=9)
     for limb, s, y in (("ArmR", 1, 3.3), ("ArmL", -1, 1.75)):  # fingers from behind, one hand high and one low
         f.limb(limb, (s * 1.4, y, .3), "sway,0,1,0,1.3,0.05")
         f.ball("P:7D64AE", (.7, 1.1, .7), (s * 1.6, y, .42), seg=6, rings=4)
@@ -206,6 +206,8 @@ def Keywarden():
         f.limb("Gap", (0, 2.6, .3), "bob,0,0,1,1,0.08")
         f.plate("G", [(x * 1.42, y * 1.1) for x, y in arch], .16, (0, 0, .5), bevel=0)
         f.plate("P", [(x * 1.34, .03 + y * 1.08) for x, y in arch], .3, (0, 0, .7), bevel=0)
+        for turn in (28, -28):  # barred from behind
+            f.box("S", (2.9, .34, .24), (0, 2.6, .9), (0, 0, turn), bevel=0)
         rays(f, "A", 7, 1.72, [1.3, .95], .24, (0, 3.1, .72), 6, 28, belly=.2)
     return f.finish(tris=1100)
 
@@ -231,7 +233,7 @@ def Tether():
     f.limb("Head", (0, 3.55, 0), "gaze;bob,0,1,0,1.7,0.12")
     f.eyeball(1.75, (0, 3.55, -.1), "A66BFF", "F1EAFF", size=.66)
     f.limb("Lid", (0, 3.55, 0), "gaze;bob,0,1,0,1.7,0.12;blink,0,-0.55,-0.1,0,0.5")
-    f.lid("S", 1.84, (0, 3.6, -.1), (-14, 0, -10), sides=10)
+    f.lid("S", 1.84, (0, 3.6, -.1), (28, 0, -13), sides=10)
     with f.stage(2):
         f.limb("Extra", (0, 3.6, 0), "sway,0,0,1,1.2,0.08")
         with f.pair():
@@ -268,7 +270,7 @@ def BellPenitent():
     f.plate("E:1B1230", [(x * .74, y) for x, y in ((-1, 3), (1, 3), (1, 3.9), (.6, 4.45), (0, 4.6), (-.6, 4.45), (-1, 3.9))], .1, (0, 0, -.42), bevel=0)
     f.limb("Clapper", (0, 5, 0), "sway,0,0,1,1.8,-0.18")
     f.eyeball(1.22, (0, 3.68, -.62), "F0603A", "FFF3DC", size=.64)
-    f.lid("S:6F58A6", 1.28, (0, 3.74, -.62), (-16, 0, 0), sides=9)
+    f.lid("S:6F58A6", 1.28, (0, 3.74, -.62), (20, 0, 8), sides=9)
     with f.pair("Arm", (1.05, 2.7, 0), "sway,1,0,0,1.8,0.05"):
         f.tube("P", [(1.0, 2.85, 0), (1.5, 2.1, -.45), (.85, 1.75, -1.2), (.4, 1.95, -1.42)], [.42, .5, .46, .4], sides=6, smooth=1)
         f.tube("P:E4D2F0", [(.42, 1.85, -1.38), (.17, 2.15, -1.58), (.12, 2.55, -1.6)], [.24, .27, .22], sides=5, smooth=1)
@@ -282,14 +284,14 @@ def BellPenitent():
             f.ball("G", .28, (1.75, 1.08, .3), seg=5, rings=3)
     with f.stage(3):
         f.limb("Halo", (0, 4.2, 1.1), "spin,0,0,1,0.35")
-        f.ring("A", 2.05, .15, (0, 4.2, 1.1), seg=12, sides=3, shade=.85)
-        rays(f, "A", 8, 2.0, [.95, .6], .2, (0, 4.2, 1.1), belly=.2)
+        f.ring("A", 2.0, .15, (0, 4.05, 1.1), seg=12, sides=3, shade=.85)
+        rays(f, "A", 8, 1.95, [.6, .85], .2, (0, 4.05, 1.1), belly=.2)
     with f.stage(4):  # it is the tower too
         with f.pair("Wing", (1.3, 2.6, .7)):
             f.box("S", (.8, 3.9, .8), (2.35, 2.4, .7), (0, 0, -4), bevel=.08, taper=.85)
-            f.lathe("P", [(.72, 0), (.58, .3), (0, 1.55)], (2.48, 4.3, .7), (0, 45, -4), sides=4, angle=20)
+            f.lathe("S:654F8E", [(.72, 0), (.58, .3), (0, 1.55)], (2.48, 4.3, .7), (0, 45, -4), sides=4, angle=20)
             f.plate("G", [(-.17, -.4), (.17, -.4), (.17, .2), (0, .5), (-.17, .2)], .1, (2.42, 3.5, .3), (0, 0, -4), bevel=0)
-            f.box("A", (.95, .2, .95), (2.3, 2.5, .7), (0, 0, -4), bevel=0)
+            f.box("S:D49A3E", (.95, .2, .95), (2.3, 2.5, .7), (0, 0, -4), bevel=0)
     return f.finish(tris=1400)
 
 
@@ -334,7 +336,7 @@ def BloodMoon():
     with f.stage(4):
         f.limb("Shards", (0, 2.2, 0), "spin,0.35,1,0,0.9")
         for k in range(5):
-            f.ball("S:8C7488", (.8, .55, .6), polar(3.0, k * 72, 2.2 + (k % 3 - 1) * .4), (k * 40, k * 70, 0), seg=5, rings=3, flat=True)
+            f.ball("S:8C7488", (.8, .55, .6), polar(3.0, k * 72 - 26, 2.2 + (k % 3 - 1) * .4), (k * 40, k * 70, 0), seg=5, rings=3, flat=True)
     return f.finish(tris=1400)
 
 
@@ -348,7 +350,6 @@ def Watcher():
     f.dome("E:B86A12", .86, .32, (0, 3.6, -1.03), seg=13, name="Rim")
     f.dome("E:FFC44D", .7, .2, (0, 3.6, -1.21), seg=12, name="Iris")
     f.dome("E:0B0812", (.2, .52), .1, (0, 3.6, -1.37), seg=8, name="Pupil")
-    f.dome("E:FFFFFF", .14, .06, (.3, 3.92, -1.36), seg=5, name="Shine")
     f.limb("LidUp", mid, "gaze;bob,0,1,0,0.9,0.07;blink,0,-0.7,0,0,0.6")
     lid = f.ball("S", (2.95, 2.9, 2.95), (0, 3.62, -.1), seg=13, rings=7, angle=70)
     f.carve(lid, (4, 3, 4), (0, 2.66, -.6), (10, 0, 0))
@@ -378,17 +379,16 @@ def Watcher():
         rays(f, "G", 4, 2.1, .7, .19, (0, 3.6, .75), belly=.3)
     with f.stage(3):
         with f.pair("Wing", (1.2, 3.9, .7)):
-            for role, a, l, w in (("S", 52, 2.3, .85), ("P", 28, 2.7, .9), ("S", 4, 2.4, .85), ("P", -20, 1.8, .75)):
+            for role, a, l, w in (("S", 52, 2.3, .85), ("S:5A41B0", 28, 2.7, .9), ("S", 4, 2.4, .85), ("S:5A41B0", -20, 1.8, .75)):
                 c, s = math.cos(math.radians(a)), math.sin(math.radians(a))
                 f.feather(role, (1.0, 3.75, .75), (1.1 + c * l, 3.7 + s * l, 1.15), w, (0, .3, 0))
-            f.dome("A", (.24, .32), .12, (2.35, 4.75, .72), (0, 0, -40), seg=6)
+            f.dome("S:FFB83D", (.24, .32), .12, (2.35, 4.75, .72), (0, 0, -40), seg=6)
     with f.stage(4):  # the crown sees too
         f.limb("Crown", (0, 5.4, 0), "bob,0,1,0,1.4,0.12")
         f.ring("A", .82, .16, (0, 5.7, .1), (90, 0, 0), seg=10, sides=4)
         for k in range(5):
             x, y, z = polar(.82, k * 72 - 90, 5.65)
             f.spike("A", (x, y, z + .1), (x * 1.15, y + (1.3 if k == 0 else .9), z * 1.15 + .1), .24, belly=.25)
-        f.dome("G", (.15, .22), .12, (0, 5.95, -.9), seg=6)
     return f.finish(tris=1900)
 
 

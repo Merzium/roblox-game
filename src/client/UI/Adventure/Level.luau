@@ -133,15 +133,12 @@ return function(f: Frame, maid: Kit.Maid, setBadge: (GuiObject) -> (string?) -> 
 		task.delay(0.06, Kit.scale, link :: Frame, 1, 0.3, Enum.EasingStyle.Back)
 		local until_ = player:GetAttribute("ChainUntil")
 		task.delay(left + 0.05, function()
-			if player:GetAttribute("ChainUntil") == until_ then
+			if f.Parent and player:GetAttribute("ChainUntil") == until_ then -- a HUD that was redrawn has its own
 				chain()
 			end
 		end)
 	end
 	maid.add(player:GetAttributeChangedSignal("ChainUntil"):Connect(chain))
 	maid.add(player:GetAttributeChangedSignal("Chain"):Connect(chain))
-	maid.add(function()
-		player = nil :: any -- timers of a HUD that is gone do nothing
-	end)
 	chain()
 end

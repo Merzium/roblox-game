@@ -159,49 +159,6 @@ function M.hellgate(parent, cf, w, h, o)
 	return m
 end
 
--- Pointed ruin arch; o.broken drops one shoulder on the ground.
-function M.arch(parent, cf, w, h, o)
-	o = o or {}
-	local m = model(parent, "Arch")
-	local st, sd = o.stone or C.stone, o.stoneD or C.stoneD
-	local t = o.t or h * 0.2
-	for s = -1, 1, 2 do
-		local x = s * (w / 2 + t / 2)
-		part(m, "Foot", t * 1.4, t * 0.6, t * 1.4, cf * CFrame.new(x, t * 0.3, 0), sd, { pat = "U" })
-		part(m, "Pier", t, h * 0.7, t, cf * CFrame.new(x, h * 0.35, 0), st, { pat = "S" })
-		part(m, "Capital", t * 1.3, t * 0.4, t * 1.3, cf * CFrame.new(x, h * 0.7, 0), sd, DECO)
-		if not (o.broken and s == 1) then
-			local run, rise = w / 2 + t * 0.6, h * 0.36
-			local L = math.sqrt(run * run + rise * rise)
-			part(m, "Rib", L, t * 0.8, t * (if s > 0 then 0.9 else 0.86), cf * CFrame.new(s * run / 2, h * 0.7 + rise / 2, 0) * spin(-s * math.deg(math.atan2(rise, run))), st, { pat = "S", deco = true })
-		else
-			part(m, "Fallen", w * 0.36, t * 0.8, t * 0.9, cf * CFrame.new(x + t * 1.6, t * 0.4, -t * 1.5) * CFrame.Angles(0, math.rad(30), 0), st, { pat = "S" })
-		end
-	end
-	part(m, "Keystone", t, t * 1.3, t, cf * CFrame.new(0, h * 1.07, 0), sd, DECO)
-	if o.glow then part(m, "KeyRune", t * 0.5, t * 0.5, t * 1.1, cf * CFrame.new(0, h * 1.09, 0) * spin(45), o.glow, GLOW) end
-	return m
-end
-
--- Round temple open to the sky: columns with gold capitals and a ring on top. Players walk through it.
-function M.rotunda(parent, cf, R, h, n, o)
-	o = o or {}
-	local m = model(parent, "Rotunda")
-	local st, sd, trim = o.stone or C.stone, o.stoneD or C.stoneD, o.trim or C.gold
-	for k = 0, n - 1 do
-		local c = cf * CFrame.Angles(0, math.rad((k + 0.5) * 360 / n), 0) * CFrame.new(0, 0, -R)
-		local broken = o.broken and k % 3 == 1
-		local hh = if broken then h * 0.5 else h
-		part(m, "Foot", h * 0.2, h * 0.08, h * 0.2, c * CFrame.new(0, h * 0.04, 0), sd, { pat = "U" })
-		part(m, "Column", h * 0.12, hh, h * 0.12, c * CFrame.new(0, hh / 2, 0), st, { pat = "S" })
-		if not broken then
-			part(m, "Capital", h * 0.19, h * 0.07, h * 0.19, c * CFrame.new(0, h * 0.98, 0), trim, STUD)
-			part(m, "Ring", 2 * R * math.tan(math.pi / n) * 1.04, h * 0.1, h * (0.15 + (k % 2) * 0.004), c * CFrame.new(0, h * 1.06, 0), st, { pat = "S", deco = true })
-		end
-	end
-	return m
-end
-
 -- Feathers of stone or light fanned from cf towards +X * side.
 function M.wing(parent, cf, len, n, side, color, color2, o)
 	for k = 1, n do

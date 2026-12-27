@@ -18,10 +18,10 @@ local GRASS, GRASS2, GRASS3, BANK = rgb(66, 138, 108), rgb(54, 120, 102), rgb(84
 local ROCK = { rgb(104, 122, 128), rgb(86, 104, 116), rgb(126, 142, 142) }
 local WEST = Common.curve({ { 0, 118 }, { -62, 104 }, { -118, 60 }, { -138, -8 }, { -110, -72 }, { -52, -92 }, { 0, -86 } }, false, 2)
 local EAST = Common.curve({ { 0, 118 }, { 66, 108 }, { 122, 66 }, { 140, 4 }, { 116, -62 }, { 60, -88 }, { 0, -86 } }, false, 2)
-local SPINE = Common.curve({ { 0, 160 }, { 0, 118 }, { -3, 62 }, { -4, 12 }, { -26, -16 }, { -14, -52 }, { 0, -86 }, { 0, -128 } }, false, 3)
+local SPINE = Common.curve({ { 0, 160 }, { 0, 118 }, { -3, 62 }, { -6, 14 }, { -33, -14 }, { -24, -56 }, { 0, -86 }, { 0, -128 } }, false, 3)
 local RIVER = Common.curve({ { -96, -170 }, { -88, -128 }, { -64, -52 }, { -40, 22 }, { 34, 40 }, { 88, 34 }, { 150, 74 }, { 226, 104 } }, false, 8)
 local RUNE_AT = { -166, 112 } -- behind the west hill, reached by an unmarked gap in the rocks
-local HEAD, TOWER, CAVE = { 4, -20 }, { 114, 118 }, { -62, 140 }
+local HEAD, TOWER, CAVE = { 16, -36 }, { 114, 118 }, { -62, 140 }
 local JADE = rgb(79, 224, 180)
 local SECRET = { { -124, 50 }, { -160, 66 }, { -176, 100 }, RUNE_AT }
 
@@ -35,7 +35,8 @@ local function height(x, z)
 	local river = Common.dist(RIVER, x, z)
 	local t = trail(x, z)
 	if z > -136 and (river < 9 or lake(x, z)) then return -5 end
-	if t < 10 or Common.dist(SECRET, x, z) < 9 or around(CAVE, x, z) < 17 or around(HEAD, x, z) < 40 then return 0 end
+	if t < 10 or Common.dist(SECRET, x, z) < 9 or around(CAVE, x, z) < 17 then return 0 end
+	if around(HEAD, x, z) < 42 then return 6 end -- the head rests on a hill of its own
 	if z > -136 and river < 16 and B.noise(x, z, 30, 40) > 0.1 then return -2 end
 	local keep = ((x - TOWER[1]) / 38) ^ 2 + ((z - TOWER[2]) / 30) ^ 2 -- the hill of the watchtower
 	if keep < 0.36 then return 12 elseif keep < 1 then return 6 end
@@ -141,23 +142,23 @@ return function(map)
 	for _, s in { -1, 1 } do part(m, "SignPost", 1.2, 9, 1.2, at(O.X - 24.4, 4.5, O.Z + 122.7, 30) * CFrame.new(s * 6, 0, 0), C.woodD, { pat = "W" }) end
 
 	-- the landmark: a stone head asleep by its lake, facing whoever arrives. Floating rocks climb round it.
-	local head = P.put(m, "RuinHead", O.X + HEAD[1], 0, O.Z + HEAD[2], 180, 1.75, { streaming = "Persistent", light = { JADE, 46, 1.6 } })
-	N.oct(m, "HeadMound", at(O.X + HEAD[1], 0.2, O.Z + HEAD[2]), 44, 1, GRASS2, { pat = "S", shadow = false })
+	local head = P.put(m, "RuinHead", O.X + HEAD[1], 6, O.Z + HEAD[2], 180, 2.8, { streaming = "Persistent", light = { JADE, 46, 1.6 } })
 	local crown = assert(P.top(head, O.X + HEAD[1], O.Z + HEAD[2]), "the head has no top")
 	local rock = { cap = GRASS3, rock = ROCK }
-	for k = 1, 5 do
-		local a = math.rad(-150 + k * 42)
-		X.drift(m, O.X + HEAD[1] + math.sin(a) * 24, crown * k / 6 + 0.4, O.Z + HEAD[2] + math.cos(a) * 24, 8, rock)
+	for k = 1, 6 do
+		local a = math.rad(-150 + k * 38)
+		X.drift(m, O.X + HEAD[1] + math.sin(a) * 35, 6 + (crown - 6) * k / 7, O.Z + HEAD[2] + math.cos(a) * 35, 9, rock)
 	end
 	X.fragment(m, "forest4", O.X + HEAD[1], crown, O.Z + HEAD[2])
 
 	-- arches the trails still pass under
 	local ru = model(m, "Ruins")
-	for _, q in { { 0, 96, 0, 2 }, { -130, 26, 78, 1.35 }, { 134, 34, -72, 1.35 }, { -4, -66, 20, 1.35 } } do P.put(ru, "RuinArch", O.X + q[1], 0, O.Z + q[2], q[3], q[4]) end
+	for _, s in { -1, 1 } do P.put(ru, if s < 0 then "RuinPillar" else "RuinPillarBroken", O.X + s * 13, 0, O.Z + 98, 180, 1.8) end -- low on purpose: the head shows between them
+	for _, q in { { -130, 26, 78, 1.35 }, { 134, 34, -72, 1.35 }, { -4, -66, 20, 1.35 } } do P.put(ru, "RuinArch", O.X + q[1], 0, O.Z + q[2], q[3], q[4]) end
 	for k = -2, 2 do if k ~= 0 then P.put(ru, if k % 2 == 0 then "RuinPillarBroken" else "RuinPillar", O.X + k * 13, y0(O.X + k * 13, O.Z - 104), O.Z - 104, 180, 1.2) end end
 
 	-- gather nodes along both loops
-	local taken = { { O.X, O.Z + 150, 44 }, { O.X - 30, O.Z + 134, 26 }, { O.X, O.Z - 120, 60 }, { O.X + RUNE_AT[1], O.Z + RUNE_AT[2], 26 }, { O.X + HEAD[1], O.Z + HEAD[2], 62 }, { O.X, O.Z + 96, 30 }, { O.X - 130, O.Z + 26, 32 }, { O.X + 134, O.Z + 34, 32 }, { O.X + TOWER[1], O.Z + TOWER[2], 36 }, { O.X + CAVE[1], O.Z + CAVE[2], 40 }, { O.X + 24, O.Z + 134, 22 } }
+	local taken = { { O.X, O.Z + 150, 44 }, { O.X - 30, O.Z + 134, 26 }, { O.X, O.Z - 120, 60 }, { O.X + RUNE_AT[1], O.Z + RUNE_AT[2], 26 }, { O.X + HEAD[1], O.Z + HEAD[2], 92 }, { O.X, O.Z + 96, 30 }, { O.X - 130, O.Z + 26, 32 }, { O.X + 134, O.Z + 34, 32 }, { O.X + TOWER[1], O.Z + TOWER[2], 36 }, { O.X + CAVE[1], O.Z + CAVE[2], 40 }, { O.X + 24, O.Z + 134, 22 } }
 	for k = -2, 2 do table.insert(taken, { O.X + k * 13, O.Z - 104, 12 }) end
 	local function keep(x, z, d) table.insert(taken, { O.X + x, O.Z + z, d }) end
 
@@ -180,7 +181,7 @@ return function(map)
 		if k == 2 then X.fragment(m, "forest3", O.X + q[1], P.top(p, O.X + q[1], O.Z + q[2]) or 11, O.Z + q[2]) end
 		keep(q[1], q[2], 9)
 	end
-	X.fragment(m, "forest5", O.X - 4, -5, O.Z + 31) -- under the bridge of the lake
+	X.fragment(m, "forest5", O.X - 1, -5, O.Z + 25) -- under the bridge of the lake
 	X.fragment(m, "forest6", O.X + 6, ground(6, -164), O.Z - 164) -- on top of the sealed gate
 	X.vista(m, "vista_forest_falls", O.X - 34, ground(-34, -156), O.Z - 156, { stone = ROCK[2], lamp = "UmbralLantern", glow = JADE })
 	-- mushrooms as steps to a chest on the biggest cap
@@ -193,7 +194,7 @@ return function(map)
 	chest(56, 136, 150)
 	local isle = P.put(m, "RuinRock", O.X + 40, -5, O.Z + 28, 30, 2.1)
 	chest(40, 28, 180, P.top(isle, O.X + 40, O.Z + 28))
-	chest(18, -48, 0)
+	chest(22, -84, 0)
 	chest(-104, 0, 90)
 	chest(-70, -152, 180)
 	chest(52, -112, 200)
@@ -201,7 +202,7 @@ return function(map)
 	X.drifts(m, { { O.X - 118, 11, O.Z + 118, 9 }, { O.X - 128, 20, O.Z + 128, 11 } }, rock) -- a double jump each
 	chest(-128, 128, 140, 20)
 	local course = {}
-	for _, q in { { 58, 109 }, { 106, 88 }, { 142, 104 }, { 106, 134 }, { 64, 148 }, { 16, 114 }, { -32, 104 }, { -80, 98 }, { -126, 84 }, { -118, 114 }, { -72, 110 }, { -34, 130 } } do
+	for _, q in { { 58, 109 }, { 106, 88 }, { 142, 104 }, { 106, 134 }, { 64, 148 }, { 16, 114 }, { -32, 104 }, { -80, 98 }, { -126, 84 }, { -106, 106 }, { -70, 114 }, { -30, 134 } } do
 		table.insert(course, { O.X + q[1], ground(q[1], q[2]), O.Z + q[2] })
 		keep(q[1], q[2], 15)
 	end

@@ -1,6 +1,5 @@
 -- Pieces shared by all zones: big plants, drop spots, runes, event spots, arrival markers, scatter.
 local B = require("../lib/brick")
-local N = require("../lib/nature")
 local S = require("../lib/structures")
 local roblox = require("@lune/roblox")
 local CFrame, Vector3 = roblox.CFrame, roblox.Vector3

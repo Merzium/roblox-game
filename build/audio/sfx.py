@@ -29,6 +29,19 @@ def sweep(sec, f0, f1, env, h2=0.3):
     return edge((np.sin(ph) + h2 * np.sin(2 * ph)) * env(t))
 
 
+def wind(sec):
+    """A loop: the end is folded into the start so that the seam is not heard."""
+    n, k = int(sec * SR), int(0.5 * SR)
+    out = []
+    for _ in range(2):
+        x = band(rng.normal(size=n + k), 250, 1500)
+        x *= 1 + 0.25 * np.sin(2 * np.pi * np.arange(n + k) / n)
+        u = np.linspace(0, np.pi / 2, k)
+        x[:k] = x[:k] * np.sin(u) + x[n:] * np.cos(u)
+        out.append(x[:n])
+    return np.stack(out)
+
+
 def whoosh(sec, f0, f1, peak=0.5):
     """Filtered noise whose centre moves: overlapping bands, faded one into the next."""
     t = t_of(sec)
@@ -110,4 +123,34 @@ SFX = {
     "voice_ancient": (lambda: lay(1.1, *[(i * .13, I.tom(1, f), .9) for i, f in enumerate((96, 74, 60))], (.02, growl(.8, 62, 3, 420, swell(.8, .4)), .7), (.0, noise(.5, 300, 1400, dec(8)), .7)), .17),
     "voice_machine": (lambda: lay(.9, *[(i * .11, I.wood(1, f), .9, (-1) ** i * .4) for i, f in enumerate((620, 830, 620))], (.33, sweep(.34, 180, 520, swell(.34, .6), .6), .6), (.3, noise(.4, 2500, 9000, dec(9)), .6)), .15),
     "voice_nightmare": (lambda: lay(1.2, (0, growl(1.0, 98, 13, 1500, swell(1.0, .25)), .7), (.08, choir(1.0, ("D#5", "E5", "A5"), swell(1.0, .4), .5), .8)), .15),
+    # powers
+    "dash": (lambda: lay(.5, (0, whoosh(.34, 900, 4800, .25), 1.3), (0, sweep(.16, 240, 620, dec(12)), .5), (.05, I.snap(1), .25)), .19),
+    "leap": (lambda: lay(.45, (0, whoosh(.24, 1400, 6200, .3), .9), (0, sweep(.2, 300, 900, dec(9)), .6), (.07, I.kalimba(hz("D6"), .3), .5)), .17),
+    "glide": (lambda: wind(3), .1),
+    "sense": (lambda: lay(2, (0, sweep(.5, 200, 420, dec(5)), .8), *[(.12 + i * .22, I.bell(hz(n), 1.4), .8 - .2 * i, p) for i, (n, p) in enumerate((("G5", 0), ("G5", -.6), ("G5", .6)))], (.1, whoosh(1.2, 300, 3600, .3), .5)), .18),
+    "veil": (lambda: lay(1.3, (0, whoosh(.9, 4200, 260, .35), 1), (.05, choir(1.1, ("E4", "B4"), swell(1.1, .3)), .5), (.3, I.bell(hz("E6"), .8), .3)), .16),
+    # challenges
+    "hop": (lambda: lay(.45, (0, sweep(.18, 260, 760, dec(9)), 1), (.02, noise(.22, 500, 3400, dec(16)), 1.2)), .19),
+    "warn": (lambda: lay(.4, (0, I.pluck(hz("B5"), .15), 1), (.11, I.pluck(hz("B5"), .2), 1)), .18),
+    "stones": (lambda: lay(1.1, *[(i * .13, boom(58 + 7 * i), .7) for i in range(4)], (0, noise(.8, 200, 1500, dec(4)), .8)), .19),
+    **{f"seal{i}": (lambda n=n: lay(1.2, (0, I.bell(hz(n), 1), 1), (0, I.marimba(hz(n), .5), .8), (0, noise(.12, 3000, 9000, dec(30)), .3)), .19) for i, n in ((1, "E5"), (2, "G5"), (3, "B5"))},
+    "lost": (lambda: lay(.9, *arp(["B4", "G4", "E4"], .13, I.marimba, 1), (.3, boom(52), .6)), .18),
+    "tick": (lambda: lay(.12, (0, I.wood(1), 1)), .16),
+    "eye": (lambda: lay(.9, (0, growl(.7, 70, 7, 1100, dec(5)), .8), (0, whoosh(.3, 400, 3200, .7), .8), (.16, I.brass(hz("F4"), .35), .5)), .2),
+    "seen": (lambda: lay(1, *[(k * .11, I.brass(hz(n), .22), 1) for k, n in enumerate(("F5", "E5"))], (0, boom(60), 1)), .22),
+    "won": (lambda: lay(1.7, *arp("G5 B5 D6 G6".split(), .08, I.marimba, 1), *[(.34, I.bell(hz(n), 1.2), .7, p) for n, p in (("B5", -.4), ("D6", .4), ("G6", 0))], (.32, I.snap(1), .5)), .21),
+    # hidden things and races
+    "chest": (lambda: lay(1.5, (0, I.wood(1), 1.1), (.05, sweep(.3, 140, 300, dec(6)), .7), (.2, noise(.7, 5000, 12000, dec(6)), .4), *arp("D5 G5 B5 D6 G6".split(), .06, I.kalimba, .8, .2)), .2),
+    "memory": (lambda: lay(3, (0, choir(2.6, ("G4", "D5", "B5"), swell(2.6, .3)), .7), *arp("B5 A5 D6 G6".split(), .2, I.bell, .8)), .18),
+    "memory_call": (lambda: lay(1.5, (0, I.bell(hz("B5"), .6), .7), (.22, I.bell(hz("A5"), .6), .7), (.44, I.bell(hz("D6"), 1), .9)), .13),
+    "ring": (lambda: lay(.9, (0, I.bell(hz("G5"), .7), 1), (0, I.kalimba(hz("G6"), .4), .5), (0, whoosh(.22, 800, 5000, .4), .5)), .2),
+    "medal": (lambda: lay(2.6, *arp("G4 B4 D5 G5".split(), .1, I.brass, .6), *[(.42, I.brass(hz(n), 1.4), .42, p) for n, p in (("G4", -.5), ("B4", .5), ("D5", -.2), ("G5", .2))], (.42, I.bell(hz("G6"), 1.6), .6), (.42, I.tom(1, 74), 1)), .22),
+    # growing
+    "level": (lambda: lay(1.7, *arp("G4 D5 G5 B5 D6".split(), .07, I.marimba, 1), (.36, I.bell(hz("G6"), 1.2), .7), (.36, I.bell(hz("D6"), 1.2), .6), (0, whoosh(.45, 300, 5200, .85), .5)), .2),
+    "rank": (lambda: lay(3, (0, whoosh(.5, 200, 5200, .85), .9), (.46, boom(48), 1.6), *[(.48, I.brass(hz(n), 1.6), .42, p) for n, p in (("G4", -.5), ("D5", .5), ("G5", 0))], *arp("G5 B5 D6 G6 B6".split(), .09, I.bell, .6, .5)), .22),
+    "power": (lambda: lay(2.2, (0, sweep(.6, 160, 660, lambda t: (t / .6) ** 1.5), .7), (.58, I.tom(1, 70), 1.3), *[(.6, I.bell(hz(n), 1.4), .7, p) for n, p in (("E5", -.4), ("B5", .4), ("E6", 0))]), .21),
+    # hands and body
+    "pick": (lambda: lay(.4, (0, I.kalimba(hz("G5"), .3), 1), (0, sweep(.09, 380, 760, dec(20)), .6)), .18),
+    "heart": (lambda: lay(.5, (0, I.kick(1, 90, 48, 16), 1), (.17, I.kick(1, 80, 44, 16), .7)), .2),
+    "land": (lambda: lay(.3, (0, I.kick(1, 130, 60, 26), .8), (0, noise(.12, 300, 1800, dec(28)), 1)), .15),
 }

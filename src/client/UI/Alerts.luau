@@ -160,7 +160,7 @@ local function eventBanner(stack: Frame): () -> ()
 		Icons.set(icon, Events.ICON[e.id] or "star")
 		local left = Format.time(e.endsAt - workspace:GetServerTimeNow())
 		title.Text = T("event_" .. e.id)
-		local shared = e.phase == "active" and e.maxHp ~= nil -- the whole server fills one bar
+		local shared = e.phase == "active" and e.maxHp ~= nil and (e.hp or 0) > 0 -- the whole server fills one bar
 		calm.Visible, line.Visible = shared, not shared
 		if shared then
 			setCalm(1 - (e.hp or 0) / e.maxHp, if e.id == "hunt" then T("ui_event_hunt", { n = e.maxHp - (e.hp or 0), goal = e.maxHp, time = left }) else T("ui_event_calm", { n = math.floor(100 * (1 - (e.hp or 0) / e.maxHp)), time = left }))

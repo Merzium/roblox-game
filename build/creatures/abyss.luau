@@ -321,7 +321,7 @@ end
 
 -- One wing remembers the sky. The other remembers the landing.
 local function FallenSeraph()
-	local k = Kit.new("FallenSeraph", { P = "E9E2F2", S = "8D7FA8", A = "3A2036", G = "FF4B3E" })
+	local k = Kit.new("FallenSeraph", { P = "E9E2F2", S = "8D7FA8", A = "3A2036", G = "FFA23C" })
 	k:float(0.04)
 	k:limb("Body", 0, 3, 0)
 	k:box("P", { 1.4, 1.7, 0.9 }, { 0, 4, 0.1 }, { 10, 0, 0 })

@@ -15,7 +15,7 @@ def HaloNovice():
     f.limb("Head", (0, 2.9, 0))
     f.lathe("P", [(0, 1.25), (.62, 1.5), (1.2, 2.2), (1.36, 2.95), (1.16, 3.7), (.62, 4.25), (0, 4.42)], sides=14)
     f.tube("A", [(0, 4.3, 0), (.1, 4.75, 0), (.45, 4.95, 0), (.62, 4.65, 0)], [.22, .17, .13, 0], sides=5, smooth=2)
-    f.dome("E:2B3A6B", .86, .3, (0, 2.95, -1.12), (-2, 0, 0), seg=12)
+    f.dome("E:2B3A6B", .86, .3, (0, 2.95, -1.12), (-8, 0, 0), seg=12)
     f.dome("G", .54, .14, (-.06, 2.92, -1.34), seg=10)
     f.dome("E:0B0812", (.24, .32), .08, (-.08, 2.92, -1.46), seg=8)
     f.dome("E:FFFFFF", .13, .05, (.1, 3.12, -1.5), seg=6)
@@ -31,8 +31,9 @@ def HaloNovice():
     f.feather("P", (-1.05, 2.8, .45), (-1.7, 2.65, .7), .5, (0, .1, 0))
     f.limb("HaloA", (0, 2.5, 0), "spin,0.12,1,0,1.3")
     f.ring("A", 1.95, .2, (0, 2.1, 0), (76, 0, 9), seg=18, sides=5)
-    f.limb("HaloB", (0, 2.9, 0), "spin,1,0.2,0.4,-1")
-    f.ring("G", 2.5, .07, (0, 2.9, 0), (10, 40, 0), seg=20, sides=3)
+    f.limb("HaloB", (0, 3.9, 0), "spin,0,0.95,0.31,-1")
+    f.ring("G", 2.4, .08, (0, 3.9, 0), (-72, 0, 0), seg=20, sides=3)
+    f.crystal("G", .2, .6, (2.4, 3.6, 0), sides=4)
     f.limb("Tail", (0, 1.4, 0), "sway,0,0,1,2.2,0.16")
     f.tube("S", [(0, 1.6, 0), (-.06, .95, .05), (.12, .4, .05), (.55, .16, 0), (.72, .5, 0)], [.6, .42, .28, .18, 0], sides=7, smooth=2)
     with f.stage(2):
@@ -57,8 +58,7 @@ def GlassChoir():
     """Five singers blown in glass on one step of cloud. The tall one carries the note; the small one is flat, and proud of it."""
     f = Forge("GlassChoir", {"P": "9FD4FF", "S": "D8C2FF", "A": "F2F7FF", "G": "FF9FE0"})
     f.limb("Base", (0, 0, 0), "")
-    f.lathe("A", [(2.7, 0), (2.85, .2), (2.55, .45), (0, .5)], sides=14, squash=.62, folds=0)
-    f.lathe("A", [(2.0, .4), (2.05, .6), (1.8, .78), (0, .8)], (0, 0, .3), sides=12, squash=.55)
+    f.lathe("A", [(2.7, 0), (2.85, .2), (2.55, .45), (1.7, .5), (1.5, .75), (0, .8)], sides=12, squash=.62)
     f.limb("Heart", (0, 2, 0), "beat,0,0,0,2,0.2")
     singers = ((0, .7, 4.3, .45, 0, 1), (1.15, .45, 3.2, -.15, -9, 2), (-1.15, .45, 3.5, -.15, 7, 3), (2.05, .4, 2.0, .1, -12, 4), (-2.05, .4, 2.35, .1, 16, 4))
     for x, y0, h, z, tilt, n in singers:
@@ -68,30 +68,29 @@ def GlassChoir():
         f.lathe("G", [(0, .2), (.24, .5), (.13, h * .55), (0, h * .74)], (x, y0, z), turn, sides=5)
         f.limb(f"Voice{n}", (x if n < 4 else 0, .4, z), f"bob,0,1,0,2,0.14,{n * 1.2:g}")
         with f.look(alpha=.38, neon=False):
-            f.lathe("P" if n % 2 else "S", [(.68, .02), (.74, .16), (.5, h * .4), (.3, h * .72), (.42, h * .84), (.24, h * .92)], (x, y0, z), turn, sides=9)
-        f.lathe("A", [(.5, 0), (.56, .1), (.3, .3)], up(0, h * .84, 0), turn, sides=8)
+            f.lathe("P" if n % 2 else "S", [(.74, .02), (.5, h * .4), (.3, h * .72), (.42, h * .86)], (x, y0, z), turn, sides=8)
+        f.lathe("A", [(.52, 0), (.56, .1), (.3, .3)], up(0, h * .84, 0), turn, sides=7)
         head = (0, 0, tilt)
-        cy = h + .42
-        f.ball("A", (.98, 1.12, .95), up(0, cy, 0), head, seg=9, rings=6)
+        cy = h * .86 + .7
+        f.ball("A", (.98, 1.12, .95), up(0, cy, 0), head, seg=8, rings=5)
         f.tube("A", [up(0, cy + .45, .05), up(.05, cy + .85, .1), up(.28 if n != 3 else -.28, cy + 1.05, .1)], [.3, .16, 0], sides=5, smooth=1)
-        o = .2 if n == 1 else .15
-        f.dome("E:8A2F7C", (o, o * (1.5 if x >= 0 else 1.25)), .06, up(0 if n < 4 else x * .03, cy - .22, -.4), (10, 0, tilt), seg=8)
+        o = .15 if n == 1 else .12
+        f.dome("E:4A2A66", (o, o * (1.5 if x >= 0 else 1.25)), .06, up(0 if n < 4 else x * .03, cy - .24, -.42), (14, 0, tilt), seg=6)
         for s in (-1, 1):
-            f.plate("E:4A2A66", [(-.13, .06), (0, -.07), (.13, .06), (.1, -.03), (0, -.15), (-.1, -.03)], .14, up(s * .21, cy + .12, -.42), (0, -s * 22, tilt), bevel=0)
+            f.plate("E:4A2A66", [(-.15, .07), (0, -.04), (.15, .07), (0, -.17)], .14, up(s * .21, cy + .12, -.42), (0, -s * 22, tilt), bevel=0)
     with f.stage(2):
         f.limb("Sound", (0, 3.4, .5), "beat,0,0,0,2,0.12")
         f.ring("G", 2.9, .08, (0, 3.4, .7), seg=12, sides=4, start=18, end=162)
-        f.ring("G", 3.5, .07, (0, 3.4, .75), seg=10, sides=4, start=40, end=140)
     with f.stage(3):
-        f.limb("Halo", (0, 6.5, .45), "spin,0,1,0,0.6")
+        f.limb("Halo", (0, 6.75, .45), "spin,0,1,0,0.6")
         f.ring("A", .78, .1, (0, 6.75, .45), (90, 0, 0), seg=12, sides=4)
         for a, x, z in around(4, .78):
-            f.crystal("A", .11, .5, (x, 6.75, .45 + z), sides=4)
+            f.tube("A", [(x, 6.7, .45 + z), (x * 1.2, 7.3, .45 + z * 1.2)], [.16, 0], sides=4, smooth=1)
     with f.stage(4):
         with f.pair("Wing", (1.6, 2.6, .8)), f.look(alpha=.25, neon=False):
             for tx, ty, w in ((3.0, 6.2, .95), (3.9, 5.2, .95), (4.1, 3.9, .9), (3.6, 2.8, .75)):
                 f.feather("S", (1.4, 2.5, .85), (tx, ty, 1.6), w, (.1, .2, 0))
-    return f.finish(tris=1450)
+    return f.finish(tris=1270)
 
 
 def Astrolabe():
@@ -110,15 +109,14 @@ def Astrolabe():
     f.limb("RingB", (0, 3.9, 0), "spin,1,0.3,0,0.8")
     f.ring("A", 1.9, .15, (0, 3.9, 0), (68, 0, 0), seg=18, sides=4, flat=1.5)
     f.ball("G", .62, (1.9, 3.9, 0), seg=7, rings=5)
-    f.limb("RingC", (0, 3.9, 0), "spin,0.2,0.1,1,-1.1")
-    f.ring("P", 1.5, .11, (0, 3.9, 0), (20, 60, 0), seg=16, sides=4)
+    f.limb("RingC", (0, 3.9, 0), "spin,0.1,0.1,1,-1.1")
+    f.ring("P", 1.55, .11, (0, 3.9, 0), (24, 12, 0), seg=16, sides=4)
     f.limb("Head", (0, 3.9, 0), "gaze")
-    f.ball("E:F6EFE2", 2.0, (0, 3.9, 0), seg=12, rings=8)
-    f.dome("G", .62, .16, (0, 3.86, -.79), seg=10)
-    f.plate("E:16204A", [(0, .4), (.12, .12), (.3, 0), (.12, -.12), (0, -.4), (-.12, -.12), (-.3, 0), (-.12, .12)], .16, (0, 3.86, -.95), bevel=0)
-    f.lid("P", 2.06, (0, 3.92, .02), (4, 0, -10), sides=12)
-    f.lid("P", 2.02, (0, 3.86, .02), (150, 0, 0), sides=10)
-    f.tube("S", [(-1.0, 4.35, -.62), (0, 4.32, -1.12), (1.0, 4.0, -.6)], [.05, .13, .05], sides=5, smooth=2)
+    f.ball("E:F6EFE2", 2.3, (0, 3.9, 0), seg=11, rings=7)
+    f.dome("G", .72, .18, (0, 3.8, -.89), seg=10)
+    f.plate("E:16204A", [(0, .4), (.12, .12), (.3, 0), (.12, -.12), (0, -.4), (-.12, -.12), (-.3, 0), (-.12, .12)], .16, (0, 3.8, -1.08), bevel=0)
+    f.lid("P", 2.38, (0, 3.92, .02), (24, 0, -11), sides=11)
+    f.tube("S", [(-1.05, 4.62, -.62), (-.1, 4.52, -1.2), (1.05, 4.2, -.62)], [.06, .15, .06], sides=5, smooth=2)
     with f.stage(2):
         f.limb("RingA", (0, 3.9, 0))
         f.feather("P", (0, 6.15, 0), (0, 7.45, 0), .6, stem=.9)
@@ -137,7 +135,7 @@ def Astrolabe():
         for k in range(6):
             a = math.radians(-30 + k * 48)
             f.feather("G", (math.cos(a) * 2.6, 3.9 + math.sin(a) * 2.6, .1), (math.cos(a) * 3.4, 3.9 + math.sin(a) * 3.4, .1), .42, stem=.8)
-    return f.finish(tris=1450)
+    return f.finish(tris=1360)
 
 
 def StarShepherd():
@@ -155,7 +153,7 @@ def StarShepherd():
     for s in (-1, 1):
         star(f, "G", .3 if s > 0 else .24, (s * .3, 4.92, -.8), (4, -s * 12, 0), h=.1)
     f.crystal("A", .2, .62, (1.42, 6.12, .75), sides=5)  # the bell of the hood
-    f.tube("A:EDE4D0", [(0, 4.42, -.72), (.08, 3.85, -1.16), (-.12, 3.3, -1.3)], [.36, .34, 0], sides=6, smooth=1, flat=.6)  # beard of mist
+    f.mask("A:EDE4D0", [(-.62, .3), (-.2, .12), (.2, .12), (.62, .3), (.66, -.2), (.36, -.5), (.4, -.95), (.02, -.8), (-.12, -1.35), (-.3, -.7), (-.62, -.5)], .3, .2, 2, (0, 4.42, -.74), (-10, 0, 0), (0, -.2))  # beard of mist
     with f.pair("Arm", (1.0, 3.8, 0)):
         f.tube("S", [(.95, 3.85, 0), (1.6, 3.25, -.35), (1.95, 2.95, -1.0)], [.4, .46, .6], sides=8, smooth=1)
     f.limb("ArmR", (1.0, 3.8, 0))
@@ -172,8 +170,8 @@ def StarShepherd():
             if i == 3:
                 continue  # the missing one
             y, q = 1.0 + (i % 2) * .8, math.radians(a)
-            f.rock("G", (.8, .66, .95), (x, y, z), (0, -a, 0), chips=12, seed=i)
-            f.ball("E:0E1230", (.36, .42, .46), (x + math.sin(q) * .5, y + .08, z - math.cos(q) * .5), (0, -a, 0), seg=6, rings=4)
+            f.rock("G", (.9, .75, 1.05), (x, y, z), (0, -a, 0), chips=12, seed=i)
+            f.ball("E:0E1230", (.36, .42, .46), (x + math.sin(q) * .55, y + .1, z - math.cos(q) * .55), (0, -a, 0), seg=6, rings=4)
     with f.stage(3):
         f.limb("Halo", (0, 5, 1), "sway,0,0,1,0.7,0.08")
         moon = [(math.cos(math.radians(a)) * 2.5, math.sin(math.radians(a)) * 2.5) for a in range(150, 391, 24)] + [(.55 + math.cos(math.radians(a)) * 2.05, .75 + math.sin(math.radians(a)) * 2.05) for a in range(370, 160, -30)]
@@ -183,8 +181,8 @@ def StarShepherd():
         for i in range(7):
             a = math.radians(i * 51.4)
             star(f, "G", .42 if i % 2 else .28, (math.cos(a) * 3.0, 5 + math.sin(a) * 2.9, 1.5))
-    shrink(f, .98)
-    return f.finish(tris=1450)
+    shrink(f, .96)
+    return f.finish(tris=1360)
 
 
 def HollowMirror():
@@ -195,8 +193,8 @@ def HollowMirror():
     ring = [(x, y, .1) for x, y in oval(1)]
     f.tube("A", ring + ring[:1], .27, sides=6, smooth=1)
     f.plate("S", oval(1.0, 12), .2, (0, 0, .3), bevel=0)
-    with f.look(alpha=.15, neon=False):
-        f.plate("P", oval(.94, 12), .1, (0, 0, .1), bevel=0)
+    with f.look(alpha=.45, neon=True):
+        f.plate("G:4A7FB4", oval(.94, 12), .1, (0, 0, .1), bevel=0)
     with f.pair():
         f.tube("A", [(.7, 1.3, .1), (1.2, .75, .05), (1.15, .3, -.3), (1.5, .14, -.7)], [.3, .28, .24, .1], sides=6, smooth=2)  # clawed feet
         f.tube("A", [(1.5, 4.95, .05), (2.15, 5.2, 0), (2.25, 5.8, 0), (1.8, 5.85, 0)], [.24, .24, .17, 0], sides=5, smooth=2)
@@ -209,8 +207,8 @@ def HollowMirror():
     f.limb("Head", (0, 3.6, -.6), "gaze;bob,0,0,1,0.6,0.25")
     f.clay("S", [((.05, 4.4, -.95), (.78, .92, .75)), ((.0, 3.95, -1.05), (.5, .4, .5)), [(-.15, 5.0, -.7), (-.55, 5.45, -.4), .35, .14]], tris=170, rot=(0, 0, 0))
     for s in (-1, 1):
-        f.dome("G", (.2, .27), .1, (.05 + s * .32, 4.42, -1.62), (4, -s * 22, s * 6), seg=8)
-    f.plate("G", [(-.4, .12), (-.2, -.02), (.2, -.02), (.4, .12), (.22, -.12), (0, -.16), (-.22, -.12)], .12, (.05, 3.98, -1.56), bevel=0)
+        f.plate("G", [(-.17, -.24), (0, -.36), (.17, -.24), (.2, .1), (.02, .24 + s * .1), (-.2, .1)], .16, (.05 + s * .31, 4.42, -1.62), (4, -s * 22, 0), bevel=0)
+    f.plate("G", [(-.3, 0), (.08, -.06), (.42, .16), (.2, -.12), (-.05, -.15)], .12, (.05, 3.95, -1.56), bevel=0)
     with f.pair("Arm", (.8, 3.0, -.3), "bob,0,0,1,0.6,0.3"):
         f.tube("S", [(.75, 2.9, -.3), (1.5, 2.6, -.95), (1.85, 3.3, -.6)], [.3, .24, .26], sides=7, smooth=2)
         for k in (-1, 0, 1):  # fingers round the frame
@@ -230,8 +228,8 @@ def HollowMirror():
             q = (0, -26, 0)
             f.plate("A", [(-.75, -1.5), (-.85, 1.2), (-.4, 1.9), (.35, 2.3), (.8, 1.4), (.75, -1.1), (.2, -1.9)], .24, (3.05, 3.5, .75), q, bevel=.05)
             f.plate("P", [(-.52, -1.3), (-.6, 1.1), (-.3, 1.6), (.3, 1.9), (.56, 1.25), (.52, -.95), (.12, -1.5)], .3, (3.05, 3.5, .75), q, bevel=0)
-            f.peep(1.0, (2.98, 3.75, .55), "G", "S", q, "E:12143A", sides=8)
-    return f.finish(tris=1450)
+            f.peep(1.0, (2.98, 3.75, .55), "G", None, q, "E:12143A", sides=8)
+    return f.finish(tris=1335)
 
 
 def VoidAngel():
@@ -255,8 +253,9 @@ def VoidAngel():
         f.tube("P", [(.75, 4.25, .05), (1.5, 3.85, 0), (2.05, 3.65, -.35)], [.3, .32, .46], sides=7, smooth=1)
         f.hand("P", (2.55, 3.95, -.7), (.35, .75, -.5), .62, curl=(0, -.05, -.1))  # the hands follow on their own
         f.ring("A", .34, .07, (2.32, 3.78, -.55), mix((0, 35, 0), (0, 0, 45), (0, 90, 0)), seg=8, sides=4)
-    f.limb("HaloA", (0, 5.75, 0), "spin,0.4,1,0,1")
-    f.ring("G", 1.5, .07, (0, 5.75, 0), (80, 0, 0), seg=18, sides=4)
+    f.limb("HaloA", (0, 5.75, 0), "spin,0,0.85,-0.53,1")
+    f.ring("G", 1.75, .08, (0, 5.75, 0), (58, 0, 0), seg=16, sides=4)
+    f.crystal("G", .16, .6, (1.75, 5.45, 0), sides=4)
     f.limb("HaloB", (0, 5.75, 0), "spin,1,0.2,0.5,-0.7")
     f.ring("A", 1.85, .12, (0, 5.75, 0), (15, 0, 0), seg=18, sides=4, start=30, end=330)
     with f.stage(2):
@@ -277,7 +276,7 @@ def VoidAngel():
             n = 3.0 if k % 2 else 2.5
             f.feather("G", (math.cos(a) * 1.95, 5.75 + math.sin(a) * 1.95, 1.6), (math.cos(a) * n, 5.75 + math.sin(a) * n, 1.6), .36, stem=.8)
     shrink(f, .92)
-    return f.finish(tris=1900)
+    return f.finish(tris=1735)
 
 
 def Seraph09():
@@ -295,7 +294,7 @@ def Seraph09():
     f.plate("G", [(-.08, .5), (.08, .5), (.05, -.6), (0, -.8), (-.05, -.6)], .1, (0, 1.4, -.46), (-10, 0, 0), bevel=0)
     f.limb("Head", (0, 4.8, 0))
     f.lathe("P", [(.42, 0), (.62, .28), (.7, .75), (.55, 1.2), (.2, 1.45), (0, 1.48)], (0, 4.85, .1), (6, 0, 0), sides=10, squash=1.15)
-    f.mask("A", [(-.6, .3), (0, .42), (.6, .3), (.5, -.2), (0, -.62), (-.5, -.2)], .32, .3, 1, (0, 5.5, -.5), angle=30)
+    f.mask("S:4C5676", [(-.6, .3), (0, .42), (.6, .3), (.5, -.2), (0, -.62), (-.5, -.2)], .32, .3, 1, (0, 5.5, -.5), angle=30)
     f.mask("G", [(-.52, .2), (0, .06), (.52, .2), (.42, -.02), (0, -.2), (-.42, -.02)], .3, .1, 1, (0, 5.58, -.66), angle=30)  # visor, a little cross
     f.mask("P", [(-.44, -.02), (0, .1), (.44, -.02), (.2, -.5), (0, -.62), (-.2, -.5)], .34, .2, 1, (0, 5.3, -.56), angle=30)
     f.feather("S", (0, 5.9, -.4), (0, 7.3, .7), .5, (0, .2, .1), thick=.5)
@@ -312,8 +311,8 @@ def Seraph09():
         f.plate("P", [(0, .25), (.4, .4), (2.4, .4), (2.8, .1), (1.6, -.05), (.3, -.2)], .16, (.5, 2.9, .5), mix((0, -20, 0), (0, 0, -36)), bevel=.03)
     with f.stage(2):
         with f.pair("Arm", (1.1, 4.0, -.1)):
-            f.tube("A", [(1.15, 4.0, -.1), (1.5, 3.2, -.35), (1.25, 2.6, -.95)], [.24, .22, .26], sides=6, smooth=1)
-            f.feather("G", (1.24, 2.62, -.95), (1.05, 1.7, -2.6), .44, thick=.4)
+            f.tube("P", [(1.15, 4.0, -.1), (1.55, 3.2, -.35), (1.3, 2.6, -.95)], [.24, .2, .32], sides=6, smooth=1)
+            f.feather("P", (1.3, 2.62, -.95), (1.05, 1.75, -2.7), .5, thick=.4)
     with f.stage(3):
         f.limb("Halo", (0, 5.7, .8), "tick,0,0,1,2.4,0.3927")
         f.ring("S", 1.5, .14, (0, 5.7, .9), seg=16, sides=4, flat=1.3)
@@ -350,9 +349,9 @@ def FateLoom():
     at = lambda x, y, z: tuple((m @ frame((x, y, z))).translation)
     for s in (-1, 1):
         f.plate("E:2A1636", [(-.28, -.06), (0, -.16), (.26, .06), (.28, .2), (0, .14), (-.2, .08)] if s > 0 else [(.28, -.06), (0, -.16), (-.26, .06), (-.28, .2), (0, .14), (.2, .08)], .16, at(s * .37, .18, -.34), (8, -s * 24, 6), bevel=0)
-        f.dome("G", (.11, .09), .06, at(s * .38, .2, -.42), (8, -s * 24, 6), seg=6)
-        f.dome("G", (.09, .11), .05, at(s * .27, .62, -.34), (0, -s * 20, 6), seg=6)
-        f.dome("G", .07, .05, at(s * .16, .95, -.26), (-10, -s * 12, 6), seg=6)
+        f.dome("G", (.17, .12), .07, at(s * .38, .07, -.42), (8, -s * 24, 6), seg=6)
+        f.dome("G", (.12, .15), .07, at(s * .28, .62, -.33), (0, -s * 20, 6), seg=6)
+        f.dome("G", .1, .06, at(s * .16, .95, -.26), (-10, -s * 12, 6), seg=6)
     f.plate("E:2A1636", [(-.2, .02), (0, -.04), (.2, .02), (0, -.12)], .12, at(0, -.55, -.28), (14, 0, 6), bevel=0)
     f.tube("A", [at(.42, 1.45, .0), at(.36, .5, -.42), at(.2, -.3, -.42), at(.3, -1.0, -.1)], [.06, .07, .07, .06], sides=4, smooth=1)
     for s in (-1, 1):
@@ -387,7 +386,7 @@ def FateLoom():
         for k in range(4):
             f.box("S", (5.3, .16, .16), (0, 4.6, 3.0), (0, 0, k * 45), bevel=0)
     shrink(f, .97)
-    return f.finish(tris=1900)
+    return f.finish(tris=1850)
 
 
 def DawnWheel():
@@ -407,19 +406,18 @@ def DawnWheel():
         b = math.radians(a + 30)
         f.crystal("P", .26, .75, (math.cos(b) * 2.9, c + math.sin(b) * 2.9, 0), (0, 0, a + 30 - 90), sides=4)
     f.limb("WheelB", (0, c, 0), "spin,1,0,0,0.75")
-    f.ring("S", 2.1, .2, (0, c, 0), (90, 0, 0), seg=20, sides=5, flat=1.4)
-    f.limb("WheelC", (0, c, 0), "spin,0,1,0,-1")
-    f.ring("A", 1.62, .13, (0, c, 0), (0, 90, 0), seg=18, sides=4, flat=1.4)
+    f.ring("S", 2.1, .2, (0, c, 0), (58, 0, 0), seg=20, sides=4, flat=1.4)
+    f.limb("WheelC", (0, c, 0), "spin,0.15,0,1,-1")
+    f.ring("A", 1.72, .14, (0, c, 0), (20, 14, 0), seg=18, sides=4, flat=1.4)
     f.limb("Head", (0, c, 0), "gaze")
-    f.ball("E:FFFDF4", 2.2, (0, c, 0), seg=12, rings=8)
-    f.dome("A", .74, .2, (0, c, -.83), seg=12)
-    f.dome("G", .5, .1, (0, c, -1.0), seg=10)
-    f.dome("E:3A1020", (.17, .36), .08, (0, c, -1.08), seg=8)
-    f.lid("P", 2.3, (0, c + .06, 0), (30, 0, 0), sides=12)
-    f.lid("P", 2.24, (0, c - .06, 0), (142, 0, 0), sides=12)
+    f.ball("E:FFFDF4", 2.5, (0, c, 0), seg=12, rings=8)
+    f.dome("A", .84, .22, (0, c, -.94), seg=12)
+    f.dome("G", .56, .1, (0, c, -1.13), seg=10)
+    f.dome("E:3A1020", (.2, .42), .08, (0, c, -1.22), seg=8)
+    f.lid("P", 2.6, (0, c + .04, 0), (38, 0, 0), sides=12)
     for k in range(5):  # lashes of light
         a = math.radians(30 + k * 30)
-        f.feather("G", (math.cos(a) * 1.0, c + .1 + math.sin(a) * 1.0, -.55), (math.cos(a) * 1.55, c + .1 + math.sin(a) * 1.6, -.95), .3, stem=1)
+        f.feather("G", (math.cos(a) * 1.05, c + .1 + math.sin(a) * .95, -.7), (math.cos(a) * 1.6, c + .1 + math.sin(a) * 1.55, -1.1), .3, stem=1)
     with f.stage(2):
         f.limb("Rays", (0, c, .4), "spin,0,0,1,-0.25")
         for k in range(10):
@@ -435,7 +433,7 @@ def DawnWheel():
         for a, x, z in around(4, 3.7, 45):
             f.tube("A", [(x, 3.1, z), (x + .1, 3.7, z), (x - .12, 4.3, z), (x + .1, 5.0, z)], [.18, .4, .26, 0], sides=5, smooth=1)
     shrink(f, .98)
-    return f.finish(tris=2400)
+    return f.finish(tris=2350)
 
 
 MODELS = {k.__name__: k for k in (HaloNovice, GlassChoir, Astrolabe, StarShepherd, HollowMirror, VoidAngel, Seraph09, FateLoom, DawnWheel)}

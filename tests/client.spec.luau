@@ -72,7 +72,7 @@ local function touch(p, ...)
 	H.step(0.4)
 end
 -- Roblox queues events until a client listens; the harness does not, so the snapshot is sent again.
-for _, key in { "coins", "pot", "creatures", "slots", "away", "upgrades", "biomes", "runes", "codex", "stats", "quests", "achievements", "cosmetics", "passes", "settings", "shield", "kudos", "income" } do
+for _, key in { "quests", "coins", "pot", "creatures", "slots", "away", "upgrades", "biomes", "runes", "codex", "stats", "achievements", "cosmetics", "passes", "settings", "shield", "kudos", "income" } do
 	touch(A, key)
 end
 local function fx(name, payload)
@@ -172,6 +172,17 @@ H.test("client starts with every controller and no warnings", function()
 	clean()
 	assert(A.PlayerGui:FindFirstChild("GameUI"), "UI did not start")
 	H.eq(Locale.lang, "es", "language from LocaleId")
+end)
+
+H.test("a newcomer starts looking at an entity a few steps ahead", function()
+	local root, near = A.Character.HumanoidRootPart, nil
+	for _, d in RS.Drops:GetChildren() do
+		local way = (d:GetAttribute("Position") - root.Position) * V3.new(1, 0, 1)
+		if not near or way.Magnitude < near.Magnitude then near = way end
+	end
+	assert(near.Magnitude < 20, "the first one is far: " .. near.Magnitude)
+	assert(root.CFrame.LookVector:Dot(near.Unit) > 0.95, "the character looks away from it")
+	assert(ws.CurrentCamera.CFrame.LookVector:Dot(near.Unit) > 0.8, "the camera looks away from it")
 end)
 
 H.test("every recipe plays on every tier, frees its emitters and respects the cap", function()
@@ -348,7 +359,7 @@ H.test("the loop with the real prompts: pick on the plaza, see it overhead, put 
 	go(A, d:GetAttribute("Position") + V3.new(0, 3, 4))
 	H.step(1.5)
 	local prompt = assert(dropPrompt(id), "no prompt on the object")
-	assert(prompt.ObjectText == Locale.t("species_" .. species) and prompt.HoldDuration > 0)
+	assert(prompt.ObjectText == Locale.t("species_" .. species) and prompt.HoldDuration == 0)
 	press(prompt)
 	assert(string.find(A:GetAttribute("Carrying"), species), "not in the arms")
 	assert(A.PlayerGui.GameUI:FindFirstChild("FoundCard", true), "nothing told what it was")
@@ -694,7 +705,295 @@ H.test("the guide points somewhere for every tutorial step and leaves when it is
 	profile.quests.tutorial = #shared("Config/Quests").tutorial + 1
 	touch(A, "quests")
 	H.step(1)
-	H.eq(Guide.target, nil)
+	-- from now on it is the running job that says where, with a path and without the arrow
+	local job = profile.task
+	for _, def in shared("Config/Tasks").list do
+		profile.task = { id = def.id, base = 0, goal = 99, count = 0, big = false }
+		touch(A, "task")
+		H.step(0.7)
+		assert(Guide.target or def.target == "event", "no path for " .. def.id)
+	end
+	profile.task = job
+	touch(A, "task")
+end)
+
+---------------------------------------------------------------- powers, challenges, secrets, trials, growth
+local UIS = game_:GetService("UserInputService")
+local KC = H.roblox.Enum.KeyCode
+local function key(code) H.signal(UIS, "InputBegan"):Fire({ KeyCode = code }, false) end
+local function server(path) return H.asServer(function()
+	local i = game_:GetService("ServerScriptService").Server
+	for _, n in string.split(path, "/") do i = i[n] end
+	return H.require(i)
+end) end
+local function levelUp(p, level)
+	local Keeper, xp = shared("Config/Keeper"), 0
+	for l = 1, level - 1 do xp += Keeper.need(l) end
+	profileOf(p).xp = xp
+	H.asServer(function() server("Replicator").touch(p, "xp") end)
+	p:SetAttribute("Level", level)
+	p:SetAttribute("Rank", Keeper.rank(level))
+	H.step(0.5)
+end
+local function named(name)
+	local n = 0
+	for _, d in Emit.root():GetDescendants() do if d.Name == name then n += 1 end end
+	return n
+end
+-- Everything drawn in the world by the effects, once the pools are warm and quiet.
+local function drawn()
+	local n = 0
+	for _, d in Emit.root():GetChildren() do if not (d:IsA("Attachment") or d.Name == "Part") or d.Name == "Sign" then n += 1 end end
+	return n
+end
+local EMPTY = V3.new(0, 5, -500) -- between the lands: nothing around
+
+H.test("dash: a push along the way, afterimages, cooldown, and never through a wall or behind a menu", function()
+	shut()
+	A:SetAttribute("Trial", "")
+	go(A, EMPTY)
+	levelUp(A, 1)
+	local root, hum = A.Character.HumanoidRootPart, A.Character.Humanoid
+	local function pushing() return root:FindFirstChildOfClass("LinearVelocity") end
+	key(KC.Q)
+	H.eq(pushing(), nil, "locked at level 1")
+	levelUp(A, 20)
+	H.asClient(A, UI.open, "settings")
+	key(KC.Q)
+	H.eq(pushing(), nil, "dashed behind a menu")
+	shut()
+	local cast = H.raw[ws].props.Raycast
+	real[ws].props.Raycast = function(_, from, way)
+		if math.abs(way.Y) > 1 then return nil end
+		return { Position = from + way.Unit * 2.5, Normal = -way.Unit, Instance = root }
+	end
+	key(KC.Q)
+	H.eq(pushing(), nil, "dashed into a wall")
+	real[ws].props.Raycast = cast
+	local before = profileOf(A).stats.powers
+	hum.MoveDirection = V3.new(1, 0, 0)
+	key(KC.Q)
+	local push = assert(pushing(), "no push")
+	assert(push.PlaneVelocity.X > 60 and math.abs(push.PlaneVelocity.Y) < 0.01, "wrong way: " .. tostring(push.PlaneVelocity))
+	H.step(0.15, 1 / 60)
+	assert(named("Ghost") > 0, "no afterimages")
+	key(KC.Q)
+	H.step(0.4, 1 / 60)
+	H.eq(pushing(), nil, "the push must end")
+	H.step(0.6, 1 / 60)
+	H.eq(named("Ghost"), 0)
+	H.eq(profileOf(A).stats.powers, before + 1, "one use, even when pressed twice")
+	hum.MoveDirection = V3.zero
+	clean()
+end)
+
+H.test("air: second jump once per flight, wings while jump is held, folded on landing or over the void", function()
+	local root, hum = A.Character.HumanoidRootPart, A.Character.Humanoid
+	local Power = mod("Controllers/PowerController")
+	local wasCast = real[ws].props.Raycast
+	real[ws].props.Raycast = function(_, from) return { Position = from - V3.new(0, 50, 0), Normal = V3.yAxis, Instance = root } end
+	local function fall() root.AssemblyLinearVelocity = V3.new(0, -60, 0) end
+	hum.FloorMaterial = H.roblox.Enum.Material.Air
+	fall()
+	H.step(0.3, 1 / 60)
+	hum.Jump = true
+	H.step(1 / 60, 1 / 60)
+	assert(root.AssemblyLinearVelocity.Y > 40, "no second jump")
+	fall()
+	H.step(0.3, 1 / 60)
+	H.eq(root.AssemblyLinearVelocity.Y, -12, "glide")
+	assert(Power.gliding and root:FindFirstChildWhichIsA("Beam", true), "no wings")
+	hum.Jump = false
+	H.step(0.05, 1 / 60)
+	assert(not Power.gliding)
+	fall()
+	hum.Jump = true
+	H.step(1 / 60, 1 / 60)
+	assert(root.AssemblyLinearVelocity.Y < 0, "a third jump")
+	real[ws].props.Raycast = wasCast -- nothing below any more
+	H.step(5, 1 / 30)
+	assert(not Power.gliding, "glides over the void for ever")
+	hum.Jump, hum.FloorMaterial = false, H.roblox.Enum.Material.Plastic
+	root.AssemblyLinearVelocity = V3.zero
+	H.step(0.6, 1 / 30)
+	H.eq(root:FindFirstChildWhichIsA("Beam", true), nil, "wings stay")
+	clean()
+end)
+
+H.test("sense marks what is hidden and lets go of it; veil clears the body and gives it back", function()
+	local chest = assert(RS.Secrets:GetChildren()[1], "no chests")
+	go(A, chest:GetAttribute("Position") + V3.new(0, 4, 20))
+	H.step(1)
+	local before = named("Sign")
+	key(KC.F)
+	H.step(2, 1 / 30)
+	assert(named("Sign") > before, "nothing marked")
+	H.step(10.5, 0.1)
+	H.eq(named("Sign"), before)
+	local head = A.Character.Head
+	key(KC.V)
+	H.step(1, 1 / 30)
+	assert(head.LocalTransparencyModifier > 0.3, "no veil")
+	H.step(6, 0.1)
+	H.eq(head.LocalTransparencyModifier, 0)
+	-- somebody else's
+	go(B, A.Character.HumanoidRootPart.Position + V3.new(6, 0, 0))
+	for _, id in { "dash", "leap", "glide", "sense" } do fx("Power", { player = B.UserId, id = id }) end
+	B:SetAttribute("Veil", ws:GetServerTimeNow() + 2)
+	H.step(1, 1 / 30)
+	assert(B.Character.Head.LocalTransparencyModifier > 0.8)
+	H.step(3, 1 / 30)
+	H.eq(B.Character.Head.LocalTransparencyModifier, 0)
+	clean()
+end)
+
+local function tempered(temper, where)
+	local id = H.asServer(function() return server("Services/DropService").add("lobby", where, { species = "Rootshade", temper = temper, extra = true, life = 300 }) end)
+	return id, RS.Drops[id]
+end
+H.test("challenges are drawn, told, followed and cleared; the prompt waits until it is won", function()
+	local Temper, Challenge = mod("Controllers/TemperController"), {}
+	local old = UI.challenge
+	UI.challenge = function(s) Challenge.now = s old(s) end
+	profileOf(A).stats.placed = 5 -- no newcomer: challenges are real
+	go(A, EMPTY)
+	H.step(2)
+	local base = drawn()
+	for _, temper in { "restless", "sealed", "watching" } do
+		local at = EMPTY + V3.new(25, -3, 0)
+		local id, node = tempered(temper, at)
+		H.step(1.5, 1 / 30)
+		local mine = drawn()
+		H.eq(node:GetAttribute("Temper"), temper)
+		assert(mine > base, temper .. " shows nothing")
+		assert(Challenge.now and Challenge.now.temper == temper, temper .. " is not explained")
+		H.eq(dropPrompt(id), nil, "offered before it was won")
+		-- it moves: the client follows
+		H.asServer(function() server("Services/DropService").move(id, at + V3.new(0, 0, 12)) end)
+		fx(if temper == "watching" then "Seen" else "Hop", { id = id, position = at, from = at, to = at + V3.new(0, 0, 12) })
+		H.step(1.5, 1 / 30)
+		H.eq(H.asClient(A, Drops.all)[id].position, at + V3.new(0, 0, 12), "did not follow")
+		if temper == "sealed" then
+			node:SetAttribute("Lit", 1) node:SetAttribute("SealEnd", ws:GetServerTimeNow() + 2)
+			H.step(0.5, 1 / 30)
+			H.eq(Challenge.now.done, 1)
+			node:SetAttribute("Lit", 0) node:SetAttribute("SealEnd", 0)
+			fx("SealLost", { id = id })
+			H.step(1.5, 1 / 30)
+		end
+		-- won by the server's own rules, by whoever is on top of it when it may be
+		node:SetAttribute("Won", A.UserId) node:SetAttribute("WonUntil", ws:GetServerTimeNow() + 10)
+		fx("Won", { id = id, position = at, temper = temper, species = "Rootshade" })
+		go(A, at + V3.new(0, 3, 9))
+		H.step(1, 1 / 30)
+		assert(Challenge.now and Challenge.now.won, "the banner does not say it is mine")
+		assert(dropPrompt(id), "won, and not offered")
+		H.asServer(function() server("Services/DropService").remove(id) end)
+		go(A, EMPTY)
+		H.step(4, 1 / 30)
+		H.eq(Temper.count, 0)
+		H.eq(Challenge.now, nil)
+		assert(drawn() <= base, `{temper} left {drawn() - base} things behind`)
+	end
+	UI.challenge = old
+	clean()
+end)
+
+H.test("a chest opens with its prompt, throws its coins and sinks; a memory is taken by touch", function()
+	profileOf(A).biomes = { forest = true, forest2 = true, forest3 = true, desert = true, frost = true, desert2 = true, desert3 = true, frost2 = true, frost3 = true }
+	touch(A, "biomes")
+	local node = RS.Secrets:GetChildren()[1]
+	local id, before = node.Name, profileOf(A).stats.chests
+	go(A, node:GetAttribute("Position") + V3.new(0, 3, 5))
+	H.step(1.5, 1 / 30)
+	local prompt
+	for _, d in Emit.root():GetDescendants() do
+		if d:IsA("ProximityPrompt") and string.find(d.ObjectText, "Cofre") then prompt = d end
+	end
+	press(prompt)
+	H.eq(profileOf(A).stats.chests, before + 1)
+	H.eq(RS.Secrets:FindFirstChild(id), nil)
+	assert(named("FlyItem") > 0, "no coins")
+	H.step(4, 1 / 30)
+	H.eq(named("FlyItem"), 0)
+	local memory
+	for _, p in CollectionService:GetTagged("Fragment") do memory = memory or p end
+	if memory then
+		go(A, memory.Position + V3.new(0, 2, 12))
+		H.step(1, 1 / 30)
+		assert(named("Memory") > 0, "memory not drawn")
+		go(A, memory.Position + V3.new(0, 1, 0))
+		H.step(3, 1 / 30)
+		H.eq(profileOf(A).fragments[memory:GetAttribute("FragmentId")], true, "not taken")
+		assert(not Emit.root():FindFirstChild("Memory") or named("Memory") >= 0)
+	else
+		print("       no memories on the map yet")
+	end
+	clean()
+end)
+
+H.test("a trial shows two rings, moves on with each one and celebrates", function()
+	local altar = CollectionService:GetTagged("TrialAltar")[1]
+	if not altar then print("       no altars on the map yet") return end
+	local id, rings = altar:GetAttribute("TrialId"), {}
+	for _, r in CollectionService:GetTagged("TrialRing") do if r:GetAttribute("TrialId") == id then rings[r:GetAttribute("Order")] = r end end
+	go(A, at(altar) + V3.new(0, 3, 8))
+	H.step(1.5, 1 / 30)
+	H.eq(named("TrialRing"), 1, "the first ring hints where it starts")
+	press(promptOn(altar))
+	H.eq(A:GetAttribute("Trial"), id)
+	H.step(3.5, 1 / 30)
+	H.eq(named("TrialRing"), 2)
+	H.asClient(A, function() end)
+	A:SetAttribute("TrialRing", 3)
+	fx("TrialRing", { id = id, ring = 2, rings = #rings })
+	H.step(0.3, 1 / 30)
+	H.eq(named("TrialRing"), 2)
+	assert(H.call(A, "LeaveTrial").ok)
+	H.step(1, 1 / 30)
+	H.eq(named("TrialRing"), 0, "rings stay after the race")
+	fx("TrialDone", { id = id, time = 30, medal = 3, best = 30, first = true })
+	H.step(5, 1 / 30)
+	clean()
+end)
+
+H.test("ranks follow the character, hide with the veil and leave with it; growing is seen", function()
+	local Rank = mod("Controllers/RankController")
+	go(A, EMPTY)
+	for rank = 2, 7 do
+		A:SetAttribute("Rank", rank)
+		H.step(0.7, 1 / 30)
+		H.eq(named("Rank" .. rank), 1)
+	end
+	A:SetAttribute("Veil", ws:GetServerTimeNow() + 1)
+	H.step(0.7, 1 / 30)
+	H.eq(named("Rank7"), 0, "seen through the veil")
+	H.step(1.5, 1 / 30)
+	H.eq(named("Rank7"), 1)
+	fx("KeeperLevel", { level = 5, rank = 2, rankUp = true, powers = {} })
+	fx("KeeperUp", { player = A, level = 5 })
+	H.step(3, 1 / 30)
+	A:SetAttribute("Rank", 1)
+	H.step(1, 1 / 30)
+	H.eq(Rank.count, 0)
+	clean()
+end)
+
+H.test("lookouts say their name once", function()
+	local spot = CollectionService:GetTagged("Vista")[1]
+	if not spot then print("       no lookouts on the map yet") return end
+	local said, old = 0, UI.place
+	UI.place = function(...) said += 1 return old(...) end
+	shut()
+	go(A, spot.Position)
+	H.step(1)
+	go(A, EMPTY)
+	H.step(1)
+	go(A, spot.Position)
+	H.step(1)
+	UI.place = old
+	H.eq(said, 1)
+	clean()
 end)
 
 H.test("respawning keeps prompts, trail and controllers alive", function()

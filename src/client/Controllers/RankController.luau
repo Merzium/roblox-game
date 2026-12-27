@@ -18,7 +18,6 @@ local Where = require(Client.Fx.Where)
 local RankController = { count = 0 }
 local SCAN, VIEW = 0.3, { 60, 110, 160 } -- studs, by tier
 local FIRST_PERSON = 2.5 -- studs from the camera to my own head
-local BACK = CFrame.new(0, 0.2, 0.55)
 local GOLD = Color3.fromRGB(255, 220, 120)
 
 type Look = { rank: number, figure: Figure.Figure, at: CFrame, root: BasePart }
@@ -30,7 +29,7 @@ local function frame(t: number, dt: number)
 		local root = look.root
 		if root.Parent and look.figure.shown then
 			-- it trails a little behind the turns of the body and opens with speed
-			local goal = root.CFrame * BACK
+			local goal = root.CFrame
 			look.at = (if (goal.Position - look.at.Position).Magnitude > 12 then goal else look.at:Lerp(goal, math.min(1, dt * 16))).Rotation + goal.Position
 			local speed = math.min(root.AssemblyLinearVelocity.Magnitude / 24, 1)
 			look.figure:pose(look.at, t + player.UserId % 7, nil, nil, 0.8 + speed * 0.7)
@@ -62,7 +61,7 @@ local function scan()
 			look = nil :: any
 		end
 		if not look and root and rank > 1 and distance < VIEW[Quality.tier] - 5 then
-			look = { rank = rank, figure = Figure.new("Rank" .. rank), at = root.CFrame * BACK, root = root }
+			look = { rank = rank, figure = Figure.new("Rank" .. rank), at = root.CFrame, root = root }
 			looks[player] = look
 		end
 		local now = looks[player]

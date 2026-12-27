@@ -1,9 +1,9 @@
 """The arena: where the eclipse sits down."""
 import math
 from forge import Forge
-from carving import block, crack, hull, placed, rune, top
+from carving import block, hull, placed, rune
 
-INK, VIOLET, PLUM, GOLD, MAGENTA = "2A2048", "4A3A78", "6A55A0", "FFD978", "FF5C92"
+INK, VIOLET, PLUM, GOLD, MAGENTA = "3C3064", "5A4892", "7C66B8", "FFD978", "FF5C92"
 
 
 def EclipseThrone():
@@ -20,16 +20,20 @@ def EclipseThrone():
         hull(f, gold, [(3.6 + x, 6 + y, z) for x in (-.95, .95) for z, y in ((-1.8, 0), (-1.5, .9), (2.8, 0), (2.8, .9))], bevel=.14)
         f.tube(f"P:{PLUM}", [(3.0, 8.4, 3.4), (5.4, 10.2, 3.4), (6.6, 13.2, 3.0), (5.6, 16.6, 2.4)], [1.0, .9, .62, 0], sides=6, smooth=2, angle=30)
         rune(f, "G", "flame", .8, (3.6, 4.1, -1.36), width=.24, thick=.2)
-    rune(f, "G", "sleep", 1.5, (0, 8.4, 2.95), (6, 0, 0), width=.2, thick=.3)
+    rune(f, "G", "eye", 1.5, (0, 8.6, 2.98), (6, 0, 0), width=.2, thick=.2)
     f.limb("Corona", (0, 13.2, 4.6), "spin,0,0,1,0.18")
     f.ring("G", 4.1, .24, (0, 13.2, 4.6), seg=24, sides=4)
     f.limb("Rays", (0, 13.2, 4.6), "spin,0,0,1,0.18")
-    f.cyl("P:140E26", 3.9, .8, (0, 13.2, 5.0), (-90, 0, 0), sides=20, bevel=.2)
+    f.cyl("P:1E1638", 3.9, .8, (0, 13.2, 5.0), (-90, 0, 0), sides=20, bevel=0)
+    for turn in (0, 180):  # craters of the dark moon
+        for x, y, r in ((-1.6, 1.5, .8), (1.5, 1.9, .5), (2.0, -.6, .7), (-2.2, -1.2, .6), (.2, -2.4, .5)):
+            with placed(f, (0, 13.2, 4.6), (0, turn, 0)):
+                f.plate("P:3A2C66", [(x + math.cos(i * math.tau / 7) * r, y + math.sin(i * math.tau / 7) * r) for i in range(7)], .06, (0, 0, -.42), bevel=0)
     for i in range(10):
         with placed(f, (0, 13.2, 4.6), (0, 0, i * 36)):
             l = 1.0 if i == 3 else (2.0 if i % 2 else 1.3)
             f.plate(gold, [(-.6, 4.3), (.6, 4.3), (.1, 4.3 + l), (-.1, 4.3 + l)], .5, bevel=0)
-    return f.finish(tris=1300, solid=[((12.4, 1, 10.4), (0, .5, 0)), ((9.6, 1, 8.2), (0, 1.5, .8)), ((6, 2.9, 4.2), (0, 3.4, 1.2)), ((1.8, 5, 4.4), (3.6, 4.4, .8)), ((1.8, 5, 4.4), (-3.6, 4.4, .8)), ((6, 11, 1.6), (0, 7.5, 3.6))])
+    return f.finish(tris=1700, solid=[((12.4, 1, 10.4), (0, .5, 0)), ((9.6, 1, 8.2), (0, 1.5, .8)), ((6, 2.9, 4.2), (0, 3.4, 1.2)), ((1.8, 5, 4.4), (3.6, 4.4, .8)), ((1.8, 5, 4.4), (-3.6, 4.4, .8)), ((6, 11, 1.6), (0, 7.5, 3.6))])
 
 
 MODELS = {"EclipseThrone": EclipseThrone}

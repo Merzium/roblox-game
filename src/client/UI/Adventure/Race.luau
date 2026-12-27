@@ -105,15 +105,15 @@ end
 local function countdown(start: number)
 	count += 1
 	local mine = count
-	local size = if Screen.compact then 130 else 220
+	local size = 96 -- Roblox draws no text over 100
 	while mine == count and state do
 		local left = start - workspace:GetServerTimeNow()
 		if left <= -0.1 then
 			break
 		end
 		local n = math.ceil(left)
-		local label = Kit.text(root, if n > 0 then tostring(n) else T("ui_trial_go"), size, { Name = "Countdown", ZIndex = 30, outlined = true, center = true, TextColor3 = if n > 0 then Theme.bone else Theme.money, AnchorPoint = MID, Position = UDim2.fromScale(0.5, 0.42), Size = UDim2.fromOffset(600, size) })
-		local scale = Kit.new("UIScale", { Scale = 1.7 }, label)
+		local label = Kit.text(root, if n > 0 then tostring(n) else T("ui_trial_go"), size, { Name = "Countdown", ZIndex = 30, outlined = true, center = true, TextColor3 = if n > 0 then Theme.bone else Theme.money, AnchorPoint = MID, Position = UDim2.fromScale(0.5, 0.42), Size = UDim2.fromOffset(320, size) })
+		local scale = Kit.new("UIScale", { Scale = 0.3 }, label)
 		Kit.tween(scale, 0.25, { Scale = 1 }, Enum.EasingStyle.Back)
 		task.wait(if n > 0 then left - (n - 1) else 0.6)
 		label:Destroy()

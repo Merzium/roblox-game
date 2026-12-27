@@ -424,10 +424,10 @@ end
 K.FULL = 22 -- pedestals without rebirths
 function K.fill(p, level) -- a full plot: every upgrade at its top and an object on each of the 22 pedestals
 	local shared = H.game.ReplicatedStorage.Shared
-	local Species, Upgrades = H.require(shared.Config.Species), H.require(shared.Config.Upgrades)
+	local Species, Upgrades, Quests = H.require(shared.Config.Species), H.require(shared.Config.Upgrades), H.require(shared.Config.Quests)
 	local d = K.profile(p)
 	for _, u in Upgrades.list do d.upgrades[u.id] = u.max end
-	d.stats.playtime, d.creatures, d.slots, d.quests.tutorial = 5000, {}, {}, 7
+	d.stats.playtime, d.creatures, d.slots, d.quests.tutorial = 5000, {}, {}, #Quests.tutorial + 1
 	for s = 1, K.FULL do
 		local uid = `c{p.UserId}_{s}`
 		d.creatures[uid] = { uid = uid, species = Species.list[(p.UserId * 5 + s) % #Species.list + 1].id, level = level, mutation = "none", locked = false, echo = false }

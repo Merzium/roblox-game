@@ -77,73 +77,12 @@ function N.pine(parent, x, y, z, r, o)
 	return m
 end
 
-function N.palm(parent, x, y, z, r, o)
-	o = o or {}
-	local h = o.h or r.f(15, 22)
-	local m = model(parent, "Palm")
-	local seg = h / 5
-	local cf = at(x, y - 0.2, z, o.yaw or r.i(0, 23) * 15)
-	for k = 1, 5 do
-		local w = 2.1 - k * 0.16
-		local p = part(m, "Trunk", w, seg + 0.5, w, cf * CFrame.new(0, seg / 2, 0), if k % 2 == 0 then B.rgb(160, 104, 66) else B.rgb(178, 118, 74), { pat = "W" })
-		if k == 1 then m.PrimaryPart = p end
-		cf = cf * CFrame.new(0, seg, 0) * CFrame.Angles(math.rad(-5), 0, 0)
-	end
-	local leaf = o.leaf or r.pick({ B.rgb(88, 178, 70), B.rgb(72, 160, 66) })
-	for k = 0, 5 do
-		local f = cf * at(0, 0.2, 0, k * 60)
-		part(m, "Frond", 2.3, 0.4, 5.4, f * CFrame.Angles(math.rad(15), 0, 0) * CFrame.new(0, 0, -2.6), leaf, DECO)
-		part(m, "Frond", 1.9, 0.38, 4.6, f * CFrame.new(0, 1.2, -4.9) * CFrame.Angles(math.rad(-30), 0, 0) * CFrame.new(0, 0, -2), leaf, DECO)
-	end
-	part(m, "Heart", 2, 1.2, 2, cf * CFrame.new(0, 0.1, 0), leaf, DECO)
-	part(m, "Coconut", 1.1, 1.1, 1.1, cf * CFrame.new(0.9, -0.9, 0.5), C.woodD, DECO)
-	return m
-end
-
-function N.cactus(parent, x, y, z, r, o)
-	o = o or {}
-	local h = o.h or r.f(8, 14)
-	local m = model(parent, "Cactus")
-	local g = o.color or r.pick({ B.rgb(92, 158, 74), B.rgb(78, 142, 70) })
-	local cf, w = at(x, y, z, r.i(0, 11) * 15), h * 0.2
-	m.PrimaryPart = part(m, "Stem", w, h, w, cf * CFrame.new(0, h / 2, 0), g, { pat = "U" })
-	part(m, "Stem", w * 0.97, h - 0.3, w * 0.97, cf * at(0, h / 2 - 0.2, 0, 45), B.rgb(112, 178, 84), { deco = true })
-	for k, s in { -1, 1 } do
-		local ay, al = h * (0.34 + 0.14 * k), h * 0.36
-		part(m, "Arm", w * 1.5, w * 0.72, w * 0.72, cf * CFrame.new(s * w * 0.95, ay, 0), g, DECO)
-		part(m, "Arm", w * 0.74, al, w * 0.74, cf * CFrame.new(s * w * 1.55, ay + al / 2 - w * 0.36, 0), g, DECO)
-	end
-	part(m, "Bloom", 1.3, 0.8, 1.3, cf * at(0, h + 0.3, 0, 45), B.rgb(255, 120, 170), { deco = true, pat = "N" })
-	return m
-end
-
 -- Small flat blossom (3 parts).
 function N.flower(parent, cf, color, k)
 	k = k or 1
 	part(parent, "Petals", 1.2 * k, 0.4 * k, 1.2 * k, cf * CFrame.new(0, 0.2 * k, 0), color, { deco = true, pat = "N" }) -- two turned squares: an eight-point bloom, never a plus
 	part(parent, "Petals", 1.2 * k, 0.44 * k, 1.2 * k, cf * CFrame.new(0, 0.21 * k, 0) * CFrame.Angles(0, math.rad(45), 0), color, { deco = true, pat = "N" })
 	part(parent, "Center", 0.62 * k, 0.6 * k, 0.62 * k, cf * CFrame.new(0, 0.32 * k, 0), C.gold, { deco = true, pat = "N" })
-end
-
-function N.mushroom(parent, x, y, z, r, o)
-	o = o or {}
-	local h = o.h or r.f(10, 20)
-	local k = h / 14
-	local m = model(parent, "Mushroom")
-	local cap, spot = o.cap or B.rgb(92, 70, 160), o.spot or C.crystal[2]
-	local cf = at(x, y, z, r.yaw(), 0, o.tilt or 0)
-	m.PrimaryPart = part(m, "Stem", 2.8 * k, 9 * k, 2.8 * k, cf * CFrame.new(0, 4.5 * k, 0), B.rgb(206, 200, 224), { pat = "U" })
-	part(m, "Stem", 3.1 * k, 4 * k, 3.1 * k, cf * at(0, 2 * k, 0, 45), B.rgb(178, 170, 204), { deco = true })
-	part(m, "Ring", 4.2 * k, 0.7 * k, 4.2 * k, cf * at(0, 6.8 * k, 0, 15), C.cream, DECO)
-	N.oct(m, "Gills", cf * CFrame.new(0, 8.3 * k, 0), 9.6 * k, 0.9 * k, o.glow or C.cyan, { deco = true, neon = true })
-	N.oct(m, "Cap", cf * CFrame.new(0, 9.7 * k, 0), 13 * k, 2.4 * k, cap, DECO)
-	N.oct(m, "Cap", cf * CFrame.new(0, 11.5 * k, 0), 10 * k, 2.2 * k, cap, DECO)
-	part(m, "Cap", 6 * k, 1.6 * k, 6 * k, cf * CFrame.new(0, 13 * k, 0), cap, DECO)
-	for q, a in { 20, 100, 190, 280 } do
-		part(m, "Spot", 2 * k, 1.5 * k, 0.6 * k, cf * at(0, (9.8 + (q % 2) * 1.6) * k, 0, a) * CFrame.new(0, 0, -(6.5 - (q % 2) * 1.5) * k), spot, { deco = true, pat = "S" })
-	end
-	part(m, "Spot", 2.4 * k, 0.6 * k, 1.8 * k, cf * CFrame.new(0.8 * k, 13.8 * k, 0.4 * k), spot, { deco = true, pat = "S" })
-	return m
 end
 
 -- One faceted crystal: square shaft with a pyramid tip (5 parts), or a roof-shaped tip when small (3 parts).
@@ -238,11 +177,6 @@ function N.waterfall(parent, cf, w, h, r, o)
 		part(m, "Mist", w * 0.8, 2.6, 2.6, cf * CFrame.new(0, -h + 2.4, -1.8), C.foam, { t = 0.6, deco = true, pat = "N", shadow = false })
 	end
 	return m
-end
-
--- Light streaks lying on a water surface.
-function N.ripples(parent, x, y, z, len, yaw, r)
-	part(parent, "Ripple", r.f(0.4, 0.8), 0.14, len, at(x, y + 0.03, z, yaw), B.rgb(160, 226, 240), { deco = true, pat = "N", t = 0.1, shadow = false })
 end
 
 -- Small floating island with grass, a rock keel and something on top. fn(model, cf) dresses it.

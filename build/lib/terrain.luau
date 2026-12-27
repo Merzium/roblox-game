@@ -211,13 +211,6 @@ function T.land(parent, s)
 		end
 		return true
 	end
-	if require("@lune/process").env.HEIGHTS and s.half and s.half > 200 then
-		for z = -210, 210, 14 do
-			local row = string.format("%5d ", z)
-			for x = -210, 210, 14 do local y = land.y(ox + x, oz + z) row ..= if y then string.format("%4d", y - oy) else "   ." end
-			print(row)
-		end
-	end
 	return land
 end
 

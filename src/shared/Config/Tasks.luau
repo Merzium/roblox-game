@@ -45,7 +45,6 @@ return {
 	RECENT = 3, -- jobs that do not come back until this many others were given
 	DISCOVER_ODDS = 12, -- k_discover needs an open area where this % of what appears is still new
 	LEVEL_SECONDS = 240, -- k_level is offered when this much income pays for it
-	EVENTS = { rain = true, hunt = true, meteor = true, invasion = true, boss = true } :: { [string]: boolean }, -- the ones that give points to everybody
 	-- The gift of the day: choose one of three, all in plain sight. Nothing is lost by missing a day and there are no streaks.
 	GIFTS = {
 		{ id = "coins", minutes = 10, coins = 500 },

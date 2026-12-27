@@ -11,7 +11,6 @@ local X = require("./explore")
 local roblox = require("@lune/roblox")
 local CFrame, Vector3 = roblox.CFrame, roblox.Vector3
 local part, model, at, C, rgb = B.part, B.model, B.at, B.C, B.rgb
-local DECO = { deco = true, pat = "U" }
 local O = Vector3.new(-1100, 0, 0)
 
 local SNOW, SNOW2, SNOW3 = rgb(212, 206, 228), rgb(194, 188, 216), rgb(226, 220, 238)
@@ -208,7 +207,7 @@ return function(map)
 	local arch = X.drift(m, O.X + 30, py + 12, O.Z - 14, 9, rock)
 	chest(30, -14, 200, arch)
 	local course = {}
-	for _, q in { { 54, 122 }, { 92, 134 }, { 124, 108 }, { 112, 84 }, { 74, 76 }, { 28, 76 }, { -26, 78 }, { -70, 76 }, { -112, 90 }, { -136, 112 }, { -104, 118 }, { -52, 110 } } do
+	for _, q in { { 54, 122 }, { 92, 134 }, { 132, 112 }, { 166, 84 }, { 112, 84 }, { 56, 74 }, { -4, 76 }, { -64, 74 }, { -122, 82 }, { -160, 100 }, { -104, 118 }, { -46, 114 } } do
 		table.insert(course, { O.X + q[1], ground(q[1], q[2]), O.Z + q[2] })
 		keep(q[1], q[2], 15)
 	end

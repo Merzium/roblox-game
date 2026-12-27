@@ -156,7 +156,7 @@ def Unmade():
         for sx, sy in ((1, 1), (1, -1), (-1, -1), (-1, 1)):  # the cursor that selected it
             x, y = sx * 3.2, 3.9 + sy * 3.2
             f.plate("G", [(0, 0), (-1.2 * sx, 0), (-1.2 * sx, -.26 * sy), (-.26 * sx, -.26 * sy), (-.26 * sx, -1.2 * sy), (0, -1.2 * sy)], .26, (x, y, .1), bevel=0)
-    return f.finish(tris=1480)
+    return f.finish(tris=1270)
 
 
 def CometHeart():
@@ -260,7 +260,7 @@ def TitanHand():
             f.ring("A", .42, .13, (x, y, -.3), (0, 0, a), seg=9, sides=3)
             tx, ty = polar(3.4, a, (0, 4.55))
             f.crystal("G", .2, .52, (tx, ty, -.3), (0, 0, a - 90), sides=4)
-    return f.finish(tris=1900)
+    return f.finish(tris=1720)
 
 
 def ForgottenGod():
@@ -325,7 +325,7 @@ def ForgottenGod():
             for px, py in (((-.2, .28), (.2, -.2)) if i % 2 else ((.0, .3), (-.24, -.22))):
                 q = frame((x, y, 1.6), m) @ Vector((px, py, 0))
                 f.box("G", (.15, .36, .14), q, m, bevel=0)
-    return f.finish(tris=1900)
+    return f.finish(tris=1850)
 
 
 def Paradox():
@@ -383,7 +383,7 @@ def Eclipse():
     for s, role in ((1, "A"), (-1, "S:6A55C8")):
         f.lathe(role, [(1.15, 0), (1.3, .2), (.75, .55), (.5, .5)], (0, 4.25, 0), sides=14, squash=.8)
         f.carve(f.shapes[-1], (8, 20, 8), (-4 * s, 4, 0))
-    f.crystal("G", .24, .8, (0, 3.75, -.95), sides=4)
+    f.crystal("A:FFE58A", .24, .8, (0, 3.75, -.95), sides=4)
     f.limb("Head", (0, 4.8, 0), "gaze")
     halves(lambda role: f.clay(role, [((0, 5.65, 0), (.72, .9, .68)), ((0, 5.2, -.12), (.46, .5, .5))], tris=150))
     f.ball("E:3A1C22", (.42, .2, .16), (.33, 5.6, -.62), (0, -20, -10), seg=8, rings=4)
@@ -518,13 +518,13 @@ def Nameless():
         f.plate("P", [(px * k, py * k) for px, py in egg], .16, (x, y, z), (0, 0, r), bevel=0, dome=.26)
         f.tube("P", [(x - .02, y + .2, z - .24), (x, y - .14, z - .42)], [.07, .13], sides=4)
         f.plate("E:0D0712", mouths[i], .1, (x, y - .42 * k, z - .27), (14, 0, r), bevel=0)
-        f.box("E:0D0712", (1.5 * k, .32, .2), (x, y + .16, z - .3), (0, 0, r + (i - 1) * 4), bevel=0)
+        f.box("E:0D0712", (1.72 * k, .24, .3), (x + (.14, -.16, .1)[i], y + .19, z - .26), bevel=0)
     with f.stage(2):
         with f.pair("Arm", (1.2, 4.6, .3), "sway,1,0,0.7,1.1,0.1"):  # the hands that try them on
             f.tube("S", [(1.2, 4.7, .5), (2.7, 4.4, .3), (2.75, 5.7, -.5)], [.3, .24, .18], sides=6, smooth=3)
             hand(f, "S", (2.75, 5.95, -.62), (70, 0, 0), .8, curl=.15, tris=100)
             f.plate("P", [(px * .8, py * .8) for px, py in egg], .12, (2.75, 6.55, -1.12), (0, 0, -10), bevel=0, dome=.2)
-            f.box("P:0D0712", (1.2, .26, .14), (2.75, 6.68, -1.32), (0, 0, -10), bevel=0)
+            f.box("P:0D0712", (1.35, .2, .2), (2.8, 6.7, -1.3), bevel=0)
     with f.stage(3):
         f.limb("Wound", (0, 4, -.8), "beat,0,0,0,1.6,0.1")
         for s in (-1, 1):
@@ -608,8 +608,8 @@ def Zero():
     f.limb("Head", (0, y0, -.6), "gaze;blink,0,0,1,0,0.5")
     for s in (-1, 1):
         almond = [(s * x, y) for x, y in ((-.36, -.1), (-.05, -.26), (.32, -.05), (.42, .24), (.05, .2), (-.25, .1))]
-        f.plate("G", almond, .16, (s * .52, y0 + .55, -1.22), (12, -s * 20, 0), bevel=0, dome=.08)
-        f.plate("E:0B0616", [(-.07, -.2), (.07, -.2), (.09, 0), (.07, .2), (-.07, .2), (-.09, 0)], .2, (s * .54, y0 + .54, -1.3), (12, -s * 20, 0), bevel=0, dome=.04)
+        f.plate("G", almond, .16, (s * .46, y0 + .55, -1.26), (12, -s * 20, 0), bevel=0, dome=.08)
+        f.plate("E:0B0616", [(-.07, -.2), (.07, -.2), (.09, 0), (.07, .2), (-.07, .2), (-.09, 0)], .2, (s * .48, y0 + .54, -1.34), (12, -s * 20, 0), bevel=0, dome=.04)
     f.limb("DiscA", (0, y0, 0), turn + "1.6")
     for k in range(5):
         lay(f.plate("G", [(x, z) for x, z in [polar(1.75, k * 72), polar(2.0, k * 72 + 20), polar(2.35, k * 72 + 62), polar(2.05, k * 72 + 70), polar(1.72, k * 72 + 66), polar(1.7, k * 72 + 32)]], .2, (0, 0, 0), (90, 0, 0), bevel=0))
@@ -640,7 +640,7 @@ def Zero():
 
 def FirstDream():
     """The first thing that was ever imagined. It sleeps, and it is still imagining you."""
-    f = Forge("FirstDream", {"P": "FFD9EC", "S": "8FD8FF", "A": "FFC24B", "G": "FFFDF2"}, float=.08, ground=.9)
+    f = Forge("FirstDream", {"P": "FFD9EC", "S": "8FD8FF", "A": "FFD062", "G": "FFFDF2"}, float=.08, ground=.92)
     f.limb("Head", (0, 3.4, 0), "sway,0,0,1,0.6,0.06")
     f.clay("P", [((0, 4.3, -.1), (1.12, 1.2, .98)), ((0, 3.75, -.2), (.95, .75, .85)), [(0, 4.05, -1.0), (0, 3.9, -1.12), .1, .14]], tris=240)
     for s in (-1, 1):  # asleep
@@ -655,13 +655,13 @@ def FirstDream():
     eye(f, 1.0, (0, 4.95, -.72), "FFB52E", "FFFFFF", slit=.24, tall=.42, seg=10)
     f.limb("Tail", (0, 3.0, 0), "sway,0,0,1,0.8,0.1")
     f.lathe("P", [(.62, 0), (1.15, -.1), (1.0, .5), (.66, 1.2), (.4, 1.7)], (0, 1.75, .05), sides=12, folds=6, fold=.16, squash=.85)
-    f.tube("P:8FD8FF", [(0, 2.4, .0), (.35, 1.45, .1), (-.15, .85, .0), (.45, .35, -.15), (1.1, .5, -.3)], [.7, .6, .42, .26, 0], sides=8, smooth=3)
+    f.tube("P:8FD8FF", [(0, 2.4, .0), (.3, 1.4, .1), (-.35, .75, .0), (.35, .3, -.2), (1.45, .55, -.5)], [.7, .68, .5, .34, 0], sides=8, smooth=3)
     for i in range(6):  # three pairs of wings
         s, tier = (1, -1)[i % 2], i // 2
         root, z = (.75, (4.1, 3.5, 3.0)[tier]), .55 + (1 - tier) * .22
         f.limb(f"Petal{i}", (s * root[0], root[1], z), f"sway,0,0,1,0.9,{.1 * s:g},{tier}")
         for j, (a, long, wide) in enumerate((((82, 3.9, 1.1), (64, 4.2, 1.2), (46, 3.7, 1.05)), ((30, 3.7, 1.1), (13, 3.8, 1.15), (-4, 3.1, 1.0)), ((-30, 2.9, .95), (-48, 2.9, .95), (-66, 2.3, .8)))[tier]):
-            feather(f, ("P", "P:8FD8FF", "P:FFC24B")[(j + tier) % 3], (root[0] - .2, root[1], z + j * .1), a, long, wide, s, sweep=(14, 8, -14)[tier], tip=.55 if tier < 2 else -.55)
+            feather(f, (("P:FFFFFF", "P", "P:FFB8DC"), ("P:C8EEFF", "P:8FD8FF", "P:9DB4FF"), ("P:E6D2FF", "P:C4B0FF", "P:9DB4FF"))[tier][j], (root[0] - .2, root[1], z + j * .1), a, long, wide, s, sweep=(14, 8, -14)[tier], tip=.55 if tier < 2 else -.55)
     f.limb("Halo", (0, 4.6, 1.2), "spin,0,0,1,0.25")
     f.ring("A", 2.05, .13, (0, 4.6, 1.25), seg=26, sides=4)
     for k in range(8):

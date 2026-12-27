@@ -278,7 +278,7 @@ local function race(left, ring, result)
 	F.client(function() F.UI.trial({ id = "forest", ring = ring, rings = 9, start = now() - left, result = result }) end)
 	H.step(0.7, 1 / 30)
 end
-scene("trial_countdown", function() race(-2.6, 0) end)
+scene("trial_countdown", function() race(-2.4, 0) end)
 scene("trial_running", function() race(36.8, 4) end)
 scene("trial_result", function() race(41, 9) race(41, 9, { time = 41.3, medal = 2, best = 41.3, first = true }) end)
 scene("trial_lost", function() race(41, 6) race(41, 6, { medal = 0, best = 44.1 }) end)

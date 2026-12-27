@@ -22,7 +22,7 @@ upgrades:  { [upgradeId]: level }   biomes: { [biomeId or areaId]: true }    run
 codex:     { ["Species:mutation"]: true }
 stats:     { [statId]: number }     -- picked placed collected leveled expanded rares discovered stealAttempts stolen snatched defended
                                     -- kudosGiven kudosReceived eventPoints runes rebirths lifetimeCoins playtime trades
-quests:    { tutorial: number (index, 7 = done), tutorialBase: number, daily: {day, list}, weekly: {week, list} }
+quests:    { tutorial: number (index into Quests.tutorial, #Quests.tutorial + 1 = done; its steps pay by themselves), tutorialBase: number, daily: {day, list}, weekly: {week, list} }
              list = { { id, base: number, claimed: boolean } }     progress = stats[stat] - base
 achievements: { [id]: number }      -- tiers claimed
 cosmetics: { owned: {[id]:true}, trail: id?, aura: id?, theme: id?, arrival: id?, decor: {["1".."6"]: id} }
@@ -34,7 +34,8 @@ Growth keys (Config/Keeper, Secrets, Trials, Tasks):
 ```
 xp: number                          -- Keeper.progress(xp) -> level, xp in it, xp it asks for
 talents: { [talentId]: points }     fragments: { ["forest3"]: true }       trials: { [trialId]: { best, medal, paid } }
-task: { id, base, goal, count }     -- the job on the HUD; progress = stats[task.stat] - base; id "" during the tutorial
+task: { id, base, goal, count, big: boolean }     -- the job on the HUD; progress = stats[task.stat] - base; id "" during the tutorial
+                                    -- Tasks.reward(task, income, haggle) -> coins, gems, xp is what it pays
 gift: number (unix day of the last one)      charm: number (lucky finds left)
 stats also: tamed chests fragments trials tasks powers
 ```
@@ -49,7 +50,10 @@ Everything is decided by the server from positions it sees; clients only draw it
 - **Replies**: `OpenChest -> { coins, gems, xp }`, `TakeFragment -> { zone, found, total }`, `UsePower -> { cooldown }`, `StartTrial -> { starts, rings }`, `ClaimGift -> { id, coins?, gems?, finds? }`, `SpendTalent -> { points }`.
 - **Fx**: `Xp {amount, chain, at?}`, `KeeperLevel {level, rank, rankUp, powers = {ids}}` (to the player) and `KeeperUp {player, level}` (to all), `Won {id, position, temper, species}`, `Hop {id, from, to}`, `Seal {id, stone, lit, stones}`, `SealLost {id}`, `Seen {id, position}`,
   `Chest {chest, position, coins, gems}`, `Fragment {id, zone, found, total, complete}`, `TrialRing {id, ring, rings}`, `TrialDone {id, time, medal, best, first}`, `TrialLost {id}`, `Power {player, id}` (to the others), `TaskDone {id, coins, gems, xp}`.
-- Server API: `KeeperService.xp(player, kind, amount, at?)`, `.level(player)`, `.talent(player, id) -> share`, `.veiled(player)`; `TaskService`, `GiftService`, `TemperService`, `SecretsService`, `TrialService`.
+- Server API: `KeeperService.xp(player, kind, amount, at?)`, `.level(player)`, `.talent(player, id) -> share`, `.veiled(player)`; `EventService.current() -> run?`; `TaskService`, `GiftService`, `TemperService`, `SecretsService`, `TrialService`.
+- XP is given by `KeeperService.xp` where the thing happens, or by `XpService`, which listens to catches, counters (`QuestsService.bump`) and new zones. Jobs, talents and the gift start after the tutorial or level 2 (`err_tutorial`, `err_no_points`).
+- Economy with talents (all optional, the pure defaults are as before): `levelCost(o, thrift?)`, `offlineCoins(income, seconds, slumber?)`, `Boosts.yield` and `Boosts.memories = Economy.memories(fragments)`. Client and server must pass the same.
+- `ProfileSchema.VERSION` 2: a profile without a known version counts as 1 and its tutorial step is moved once to the new list.
 - **Map tags**: `ChestSpot` (Attachment; its LookVector = front of the chest; at least 9 per zone lobby/forest/desert/frost, at least a third of them up high or out of sight), `Fragment` (invisible anchored Part, attribute `FragmentId`), `TrialAltar` (Model with PrimaryPart, `TrialId`), `TrialRing` (invisible Part whose -Z is the way through; `TrialId`, `Order` 1..n, n = 9..12), `Vista` (Part at a lookout; `Name` = Locale key; first visit is celebrated by the client).
 - **MeshProp** (Model): PrimaryPart `Root`, attributes `Mesh` (file in assets/meshes) and `MeshScale`, child Model `Fallback` (the same thing in Parts, no collisions) and invisible collider Parts. `Fx/MeshProps` swaps Fallback for the sculpted mesh.
 

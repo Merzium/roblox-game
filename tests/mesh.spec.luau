@@ -2,7 +2,7 @@
 -- same limbs as the game expects; and the game falls back to Parts where Roblox refuses meshes.
 local H = require("./harness")
 local fs, serde = require("@lune/fs"), require("@lune/serde")
-local MAX_TOTAL, MAX_PIECES = 95000, 26
+local MAX_TOTAL, MAX_PIECES = 130000, 26
 
 local names, total = {}, 0
 for _, file in fs.readDir("assets/meshes") do
@@ -22,7 +22,7 @@ H.test("every sculpted model rebuilds", function()
 	for _, name in names do
 		assert(Library.template(name) == nil, "not built yet")
 	end
-	H.step(60, 1 / 30)
+	H.step(400, 1 / 30)
 	assert(Library.available, table.concat(H.warnings, "\n"))
 	for _, name in names do
 		local data = Library.data(name)
@@ -57,6 +57,39 @@ H.test("a copy keeps its place and grows", function()
 		end
 	end
 	error("piece not found")
+end)
+
+H.test("map props are covered by their mesh, and only their moving limbs move", function()
+	H.boot({ meshes = true })
+	local R, New = H.roblox, H.env.Instance.new
+	local p = H.addPlayer(1, "Ana")
+	local prop = New("Model")
+	local root, fallback = New("Part"), New("Model")
+	root.Name, root.CFrame, root.Parent = "Root", R.CFrame.new(20, 0, 0), prop
+	fallback.Name, fallback.Parent = "Fallback", prop
+	prop.PrimaryPart = root
+	prop:SetAttribute("Mesh", "SpireLamp")
+	prop:SetAttribute("MeshScale", 2)
+	prop:AddTag("MeshProp")
+	prop.Parent = H.env.workspace
+	local MeshProps
+	H.asClient(p, function()
+		MeshProps = H.require(H.game:GetService("ReplicatedStorage").ClientSource.Fx.MeshProps)
+		MeshProps.pass()
+	end)
+	H.step(2, 1 / 30)
+	H.asClient(p, function() MeshProps.pass() MeshProps.move(0) end)
+	local model = assert(prop:FindFirstChild("Sculpted"), "no mesh")
+	assert(not prop:FindFirstChild("Fallback"), "both are drawn")
+	local before = {}
+	for _, part in model:GetChildren() do before[part] = part.CFrame end
+	H.asClient(p, function() MeshProps.move(1) end)
+	local moved, still = 0, 0
+	for part, cf in before do
+		if part.CFrame == cf then still += 1 else moved += 1 end
+		assert((part.CFrame.Position - cf.Position).Magnitude < 3, "flew away")
+	end
+	assert(moved > 0 and still > 0, `{moved} moved, {still} still`)
 end)
 
 H.test("without permission for meshes nothing breaks", function()

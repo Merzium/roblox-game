@@ -54,7 +54,7 @@ end
 -- Free lane under the topbar, between the menu and the goal card: centre x and width.
 function Screen.lane(): (number, number)
 	if Screen.compact then
-		local from, to = 170, Screen.w - 262
+		local from, to = 170, Screen.w - 278
 		return (from + to) / 2, math.min(460, to - from)
 	end
 	return Screen.w / 2, 460

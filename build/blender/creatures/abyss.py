@@ -3,8 +3,6 @@ import math
 from forge import Forge, frame
 from layout import around, mix, shrink
 
-BONE = "E6D3B3"
-
 
 def Emberscribe():
     """A grimoire that burns every night: it stares and grins across its two open pages, hair of fire, a fuse for a bookmark."""
@@ -52,46 +50,46 @@ def Shackle():
     """The cage that learned: one keyhole eye behind bent bars, a rusty brow and cuffs that would like to hold your hand."""
     f = Forge("Shackle", {"P": "565270", "S": "8A87A6", "A": "B0482E", "G": "FF5A36"}, float=.05)
     f.limb("Body", (0, 2.6, 0))
-    f.lathe("P", [(0, 0), (.3, .42), (.14, .62), (.7, .86), (1.62, 1.0), (1.72, 1.24), (1.4, 1.42), (0, 1.42)], sides=10, angle=30)
+    f.lathe("P", [(0, 0), (.3, .42), (.14, .62), (.7, .86), (1.62, 1.0), (1.72, 1.24), (1.4, 1.42), (0, 1.42)], sides=8, angle=30)
     for a, x, z in around(8, 1, 22.5):
         if 230 < a < 310:  # the two in front were pushed aside
             s = 1 if x > 0 else -1
-            f.tube("S", [(s * .5, 1.3, -1.3), (s * 1.12, 2.1, -1.45), (s * 1.16, 3.0, -1.4), (s * .5, 4.2, -1.2)], .14, sides=5, smooth=1)
+            f.tube("S", [(s * .5, 1.3, -1.3), (s * 1.12, 2.1, -1.45), (s * 1.16, 3.0, -1.4), (s * .5, 4.2, -1.2)], .14, sides=4, smooth=1)
         elif 10 < a < 40:  # and this one gave up
-            f.tube("S", [(x * 1.4, 1.3, z * 1.4), (x * 1.8, 1.9, z * 1.8), (x * 2.5, 2.3, z * 2.2)], [.14, .15, .1], sides=5, smooth=1)
-            f.tube("S", [(x * 1.35, 4.2, z * 1.35), (x * 1.75, 3.6, z * 1.75), (x * 1.8, 3.2, z * 1.8)], [.14, .15, .1], sides=5, smooth=1)
+            f.tube("S", [(x * 1.4, 1.3, z * 1.4), (x * 1.8, 1.9, z * 1.8), (x * 2.5, 2.3, z * 2.2)], [.14, .15, .1], sides=4, smooth=1)
+            f.tube("S", [(x * 1.35, 4.2, z * 1.35), (x * 1.75, 3.6, z * 1.75), (x * 1.8, 3.2, z * 1.8)], [.14, .15, .1], sides=4, smooth=1)
         else:
-            f.tube("S", [(x * 1.4, 1.3, z * 1.4), (x * 1.85, 2.2, z * 1.85), (x * 1.75, 3.2, z * 1.75), (x * 1.3, 4.2, z * 1.3)], .14, sides=5, smooth=1)
+            f.tube("S", [(x * 1.4, 1.3, z * 1.4), (x * 1.85, 2.2, z * 1.85), (x * 1.75, 3.2, z * 1.75), (x * 1.3, 4.2, z * 1.3)], .14, sides=4, smooth=1)
     f.limb("Heart", (0, 2.65, -.2), "gaze;beat,0,0,0,4.4,0.1")
     f.ball("G", 2.0, (0, 2.7, -.35), seg=10, rings=7)
     f.peep(2.3, (0, 2.62, -1.14), "G:FFD08A", white=None, pupil=None)
     f.plate("E:1A0B12", [(-.2, -.46), (.2, -.46), (.1, -.02), (.2, .16), (.12, .36), (-.12, .36), (-.2, .16), (-.1, -.02)], .2, (0, 2.6, -1.42), bevel=0)
     f.lid("P", 2.14, (0, 2.72, -.33), (24, 0, -13))
     f.limb("Head", (0, 4.2, 0), "sway,0,0,1,0.9,0.05")
-    f.lathe("P", [(1.5, 3.95), (1.74, 4.1), (1.6, 4.34), (1.2, 4.62), (.8, 5.1), (.32, 5.4), (.36, 5.6), (0, 5.72)], sides=10, angle=30)
-    f.ring("S", .42, .13, (.05, 6.0, 0), (0, 25, 8), seg=9, sides=5)
+    f.lathe("P", [(1.5, 3.95), (1.74, 4.1), (1.6, 4.34), (1.2, 4.62), (.8, 5.1), (.32, 5.4), (.36, 5.6), (0, 5.72)], sides=8, angle=30)
+    f.ring("S", .42, .13, (.05, 6.0, 0), (0, 25, 8), seg=8, sides=4)
     f.plate("A", [(-1.0, .32), (-.62, -.1), (0, -.34), (.62, -.02), (1.0, .4), (.5, .5), (-.5, .46)], .3, (0, 4.18, -1.55), (12, 0, 0), bevel=.06, dome=.12)
     with f.pair("Arm", (1.6, 4.1, 0)):
-        f.ball("A", .7, (1.72, 4.1, 0), seg=7, rings=5)
+        f.ball("A", .7, (1.72, 4.1, 0), seg=6, rings=4)
         for k, (x, y, z, r) in enumerate(((2.02, 3.72, -.05, 28), (2.3, 3.2, -.2, 22), (2.44, 2.66, -.45, 8))):
-            f.ring("S", .27, .1, (x, y, z), mix((0, 0, r), (0, 90 * (k % 2) + 20, 0)), seg=7, sides=4)
-        f.ring("A", .52, .2, (2.5, 1.95, -.75), (0, -20, 0), seg=9, sides=5, start=-50, end=230, flat=1.4)
-        f.box("P", (.3, .3, .34), (2.5, 2.45, -.72), (0, -20, 0), bevel=.05)
+            f.ring("S", .27, .11, (x, y, z), mix((0, 0, r), (0, 90 * (k % 2) + 20, 0)), seg=6, sides=3)
+        f.ring("A", .52, .2, (2.5, 1.95, -.75), (0, -20, 0), seg=7, sides=4, start=-50, end=230, flat=1.4)
+        f.box("P", (.3, .3, .34), (2.5, 2.45, -.72), (0, -20, 0), bevel=0)
     with f.stage(2):
         f.limb("Body", (0, 2.6, 0))
         for a, x, z in around(6, 1, 30):
-            f.tube("A", [(x * 1.55, 1.14, z * 1.55), (x * 2.1, 1.1, z * 2.1), (x * 2.45, 1.55, z * 2.45)], [.24, .17, 0], sides=5, smooth=1)
+            f.tube("A", [(x * 1.55, 1.14, z * 1.55), (x * 2.1, 1.1, z * 2.1), (x * 2.45, 1.55, z * 2.45)], [.24, .17, 0], sides=4, smooth=1)
     with f.stage(3):
         f.limb("Hands", (0, 2.6, 0), "sway,0,1,0,1.2,0.06")
         for s in (-1, 1):  # whoever is still inside holds the bars
             y = 1.95 - s * .25
-            f.tube("P:2A2238", [(s * .5, y - .3, -.2), (s * .95, y - .1, -.9), (s * 1.1, y, -1.3)], [.2, .17, .2], sides=5, smooth=1)
+            f.tube("P:2A2238", [(s * .5, y - .3, -.2), (s * .95, y - .1, -.9), (s * 1.1, y, -1.3)], [.2, .17, .2], sides=4, smooth=1)
             for k in (-1, 0, 1):
                 f.tube("P:2A2238", [(s * .92, y + k * .2, -1.3), (s * 1.1, y + k * .22, -1.68), (s * 1.38, y + k * .2, -1.42)], [.09, .11, 0], sides=4, smooth=1)
     with f.stage(4):
         f.limb("Halo", (0, 5.1, 0), "spin,0.1,1,0.05,-0.8")
-        f.ring("G", 2.5, .12, (0, 5.1, 0), (84, 0, 0), seg=14, sides=4, start=0, end=250)
-    return f.finish(tris=1100)
+        f.ring("G", 2.5, .12, (0, 5.1, 0), (84, 0, 0), seg=12, sides=3, start=0, end=250)
+    return f.finish(tris=1060)
 
 
 def FurnaceSaint():
@@ -144,7 +142,7 @@ def FurnaceSaint():
         f.ring("A", 2.1, .17, (0, 5.2, .75), seg=16, sides=4, flat=1.2)
         for k in range(8):
             f.box("A", (.42, .5, .3), (math.cos(k * math.pi / 4) * 2.36, 5.2 + math.sin(k * math.pi / 4) * 2.36, .75), (0, 0, k * 45 + 90), bevel=0, taper=.7)
-    return f.finish(tris=1500)
+    return f.finish(tris=1320)
 
 
 def ObsidianTwins():
@@ -196,7 +194,7 @@ def ObsidianTwins():
         for s, role in ((0, "A"), (180, "S")):
             f.ring(role, 2.2, .16, (0, 5, 1.1), seg=8, sides=4, start=s + 18, end=s + 162, angle=1)
             f.feather(role, (math.cos(math.radians(s + 90)) * 2.2, 5 + math.sin(math.radians(s + 90)) * 2.2, 1.1), (math.cos(math.radians(s + 90)) * 3.0, 5 + math.sin(math.radians(s + 90)) * 3.0, 1.1), .5)
-    return f.finish(tris=1500)
+    return f.finish(tris=1360)
 
 
 
@@ -218,8 +216,6 @@ def GlitchDemon():
     f.limb("SliceB", (0, 3.2, 0), "glitch,1,0,0,2.3,-0.5,2")
     slab("P", 2.8, 3.8, -.34, 420)
     slab("G", 2.76, 2.88, -.7, 420)
-    for x, y, w in ((-.55, 3.55, 1.0), (-.2, 3.3, .7), (-.75, 3.05, .5)):
-        f.box("G", (w, .14, .3), (x, y, -.88), bevel=0)
     f.limb("Head", (0, 3.9, 0), "gaze;glitch,1,0.4,0,1.7,0.35,4")
     slab("P", 3.86, 4.72, .22, 420)
     slab("S", 4.8, 7, -.12, 420)
@@ -247,14 +243,14 @@ def GlitchDemon():
         f.limb("Bits", (0, 3, 0), "glitch,0,1,0,2.7,0.8;tick,0,1,0,2,0.7854")
         for i, (a, x, z) in enumerate(around(7, 2.9, 20)):
             d = (.5, .3, .4)[i % 3]
-            f.box("GA"[i % 2], (d, d, d), (x, .7 + i * .8, z), bevel=0)
+            f.box("G", (d, d, d), (x, .7 + i * .8, z), bevel=0)
     with f.stage(4):  # the error message is wearing it
         f.limb("Halo", (0, 4.8, 1.3), "glitch,1,1,0,1.9,0.4")
         f.box("G", (4.9, .5, .2), (0, 7.3, 1.4), bevel=0)
         f.box("G", (.22, 3.6, .2), (-2.34, 5.1, 1.4), bevel=0)
         f.box("A", (.22, 2.2, .2), (2.34, 5.8, 1.4), bevel=0)
         f.box("A", (2.6, .22, .2), (-1.15, 3.2, 1.4), bevel=0)
-    return f.finish(tris=1450)
+    return f.finish(tris=1310)
 
 
 def PyreJudge():
@@ -313,12 +309,12 @@ def PyreJudge():
             f.box("S", (.95, .2, .24), (x, 2.95, z), (0, 90 - a, 0), bevel=0)
             f.box("S", (.2, .6, .2), (x, 3.3, z), (0, 90 - a, 0), bevel=0)
     shrink(f, .93)
-    return f.finish(tris=1950)
+    return f.finish(tris=1780)
 
 
 def FallenSeraph():
     """One wing remembers the sky, the other the landing. It leans on the sword it fell with and cries embers."""
-    f = Forge("FallenSeraph", {"P": "E9E2F2", "S": "9C8DBA", "A": "4A2C48", "G": "FF4B3E"}, float=.04)
+    f = Forge("FallenSeraph", {"P": "E9E2F2", "S": "9C8DBA", "A": "4A2C48", "G": "FFA23C"}, float=.04)
     f.limb("Body", (0, 3, 0))
     f.lathe("P", [(1.5, .45), (1.2, 1.3), (.78, 2.6), (.7, 3.2), (.95, 3.9), (.7, 4.5), (.3, 4.8)], (0, 0, .15), sides=16, folds=5, fold=.16, torn=.55, squash=.8)
     f.tube("G", [(.1, 4.3, -.55), (.36, 3.7, -.66), (.05, 3.3, -.5), (.3, 2.6, -.56)], [0, .11, .1, 0], sides=4, smooth=1)  # where it cracked
@@ -328,7 +324,6 @@ def FallenSeraph():
     f.plate("P", [(-.5, .38), (-.26, .62), (.26, .62), (.5, .38), (.46, -.12), (.16, -.62), (-.16, -.62), (-.46, -.12)], .3, (0, 5.4, -.52), (10, 0, 0), bevel=.05, dome=.16)
     with f.pair():
         f.plate("G", [(-.22, .06), (0, -.07), (.24, -.02), (.2, .06), (0, .03), (-.18, .13)], .14, (.25, 5.38, -.82), (10, -14, 0), bevel=0)
-    f.tube("G", [(.3, 5.3, -.8), (.32, 5.05, -.78), (.3, 4.72, -.7)], [.04, .08, 0], sides=4, smooth=1)
     f.limb("WingL", (-.6, 4.3, .6))
     f.tube("P", [(-.5, 4.1, .6), (-1.3, 5.0, .85), (-2.0, 6.0, .95), (-2.5, 6.2, .95)], [.3, .34, .3, .12], sides=6, smooth=1)
     for k, (x, y, tx, ty, w) in enumerate(((-2.2, 6.0, -3.3, 7.3, .7), (-2.1, 5.9, -4.1, 6.3, .8), (-1.9, 5.7, -4.3, 5.1, .85), (-1.6, 5.3, -4.0, 3.9, .85), (-1.2, 4.9, -3.2, 2.9, .8), (-.8, 4.4, -2.2, 2.3, .7))):
@@ -423,7 +418,7 @@ def CinderThrone():
             f.plate("A", [(-.52, 0), (-.62, .62), (-.24, .3), (0, .74), (.24, .3), (.62, .62), (.52, 0)], .44, at(0, .42, .02), turn, bevel=0)
             for s in (-1, 1):
                 f.plate("G", [(-.13, .05), (0, -.09), (.13, .05)], .12, at(s * .21, .06, -.34), turn, bevel=0)
-    shrink(f, .89)
+    shrink(f, .88)
     return f.finish(tris=2400)
 
 

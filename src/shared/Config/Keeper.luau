@@ -67,9 +67,9 @@ local Keeper = {
 
 -- XP needed to go from `level` to the next one. By hand for the first two hours, so that the second half of the first
 -- hour still has a level every five or six minutes (tests/economy_sim); from there on a slow curve to the top.
-local NEED = { 24, 150, 300, 700, 1100, 1200, 1200, 1100, 1100, 1150, 1200, 1150, 1200, 6000, 9500 }
+local NEED = { 24, 150, 300, 700, 1100, 1200, 1200, 1100, 1100, 1150, 1200, 1250, 1500, 6500, 10500 }
 function Keeper.need(level: number): number
-	return NEED[level] or math.floor(8500 + 620 * (level - #NEED - 1) ^ 1.25)
+	return NEED[level] or math.floor(10500 + 570 * (level - #NEED - 1) ^ 1.25)
 end
 
 -- level, XP inside it, XP it asks for (0 at the top)

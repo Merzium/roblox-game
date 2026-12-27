@@ -8,7 +8,6 @@ local Where = require(script.Parent.Where)
 return {
 	new = function(color: Color3)
 		local a, b, beam = Instance.new("Attachment"), Instance.new("Attachment"), Instance.new("Beam")
-		a.Name, a.CFrame = "PathStart", CFrame.new(0, -2.4, 0)
 		beam.Attachment0, beam.Attachment1 = a, b
 		beam.Texture, beam.TextureMode, beam.TextureLength, beam.TextureSpeed = Textures.star, Enum.TextureMode.Wrap, 4.5, 0.9
 		beam.Width0, beam.Width1, beam.FaceCamera, beam.Segments = 1, 1, true, 2
@@ -25,7 +24,10 @@ return {
 				b.Parent, beam.Parent = home, home
 			end
 			if a.Parent ~= root then
-				a.Parent = root
+				a:Destroy() -- the last one went away with its character
+				a = Instance.new("Attachment")
+				a.Name, a.CFrame, a.Parent = "PathStart", CFrame.new(0, -2.4, 0), root
+				beam.Attachment0 = a
 			end
 		end
 		return {

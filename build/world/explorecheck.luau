@@ -11,7 +11,7 @@ local Secrets, Trials = config("Secrets"), config("Trials")
 local ZONES = { { "Lobby", "lobby", "UmbralGate" }, { "Forest", "forest", "RuinHead" }, { "Desert", "desert", "AbyssSkull" }, { "Frost", "frost", "SpireOrrery" } }
 local CELL, BODY = 2, 5
 local JUMP, LEAP, DASH, GLIDE = 6.2, 12.5, 26, 1.5 -- height of a jump and of a double one, length of a dash, studs glided per stud of height
-local PACE = 24 -- studs/s of somebody running at 18 with dashes and corners
+local PACE = 18 -- plain running; dashes make up for corners and jumps
 local WAYS = {}
 for _, d in { { 1, 0 }, { 1, 1 }, { 0, 1 }, { -1, 1 }, { -1, 0 }, { -1, -1 }, { 0, -1 }, { 1, -1 } } do for n = 1, 3 do table.insert(WAYS, { d[1] * n, d[2] * n, n }) end end
 
@@ -238,12 +238,12 @@ return function(map, zones, tagged, solids, grid, check, note)
 					check(step >= 18 and step <= 72, "%s: ring %d is %.0f studs from the one before", name, k, step)
 					check(p.Z - c.Z > AREA1 + 5, "%s: ring %d is behind the first wall", name, k)
 					check(near(firstLand, p, 5, 9, 1, function(i, j, top) local s = first[firstLand.key(i, j)] return s and s[top] end), "%s: ring %d cannot be reached with a plain jump (%.0f, %.0f, %.0f)", name, k, p.X - c.X, p.Y - c.Y, p.Z - c.Z)
-					for _, s in grid(list)(p.X, p.Z) do check(s[2] < p.Y - 1 or s[1] > p.Y + 1, "%s: ring %d is blocked", name, k) end
+					for _, s in grid(list)(p.X, p.Z) do check(s[2] < p.Y - 1 or s[1] > p.Y + 1, "%s: ring %d at %.0f is blocked (%.0f to %.0f)", name, k, p.Y - c.Y, s[1] - c.Y, s[2] - c.Y) end
 					length += step
 					last = p
 				end
 				local share = length / PACE / race.times[3]
-				check(share > 0.7 and share < 1.02, "%s: the course takes %.0f%% of the gold time", name, share * 100)
+				check(share > 0.85 and share < 1.25, "%s: the course takes %.0f%% of the gold time at a plain run", name, share * 100)
 				note("%s trial: %d rings, %.0f studs, about %.0f s (gold %d s)", name, #rings, length, length / PACE, race.times[3])
 			end
 		end

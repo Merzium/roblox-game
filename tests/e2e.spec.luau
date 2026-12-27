@@ -8,6 +8,8 @@ local ws, tags = H.env.workspace, H.game:GetService("CollectionService")
 local A = K.join(1, "Ana")
 local B, Guide, Events
 local World = H.require(H.game.ReplicatedStorage.Shared.Config.World)
+local Quests = H.require(H.game.ReplicatedStorage.Shared.Config.Quests)
+local Tempers = H.require(H.game.ReplicatedStorage.Shared.Config.Tempers)
 
 local function island(p) return ws.Islands["Island" .. p:GetAttribute("Island")] end
 local function slot(p, i) return island(p).Slots["Slot" .. i] end
@@ -45,12 +47,16 @@ local function arrow(what, at, slack)
 	end
 	return Guide.target
 end
-local function claim(id, step)
-	assert(K.has(A, "GoalClaim"), id .. " is done but cannot be claimed")
-	local coins = pr(A).coins
-	K.press(A, "GoalClaim")
-	H.eq(pr(A).quests.tutorial, step, id .. " claimed")
-	assert(pr(A).coins > coins, id .. " pays")
+-- The step before `id` is over: it was paid by itself, there is nothing to claim. nil = the tutorial is finished.
+local paid = 0
+local function onto(id)
+	H.step(0.5)
+	local step = Quests.tutorial[pr(A).quests.tutorial]
+	H.eq(step and step.id, id, "step of the tutorial")
+	local done = 0
+	for _, m in H.remoteLog[A] do if m.name == "Fx" and m.args[1] == "QuestDone" then done += 1 end end
+	H.eq(done, paid + 1, "payments") paid = done
+	assert(not K.has(A, "GoalClaim"), "a button to claim what is already paid")
 	K.readAll(A)
 end
 local function walkIn(p, portal) -- walks into a portal and waits for the trip
@@ -70,7 +76,8 @@ local function pickNearest(p, wanted)
 			local spot, area = node:GetAttribute("Position"), node:GetAttribute("Area")
 			local open = area == "lobby" or pr(p).biomes[area] == true
 			local far = (spot - at).Magnitude
-			if open and far < math.min(d, 330) and node:GetAttribute("Expires") - ws:GetServerTimeNow() > far / 12 + 3 and (not wanted or wanted(node)) then best, d = node, far end
+			local free = node:GetAttribute("Temper") == "" or node:GetAttribute("Won") == p.UserId -- the others have to be won first
+			if open and free and far < math.min(d, 330) and node:GetAttribute("Expires") - ws:GetServerTimeNow() > far / 12 + 3 and (not wanted or wanted(node)) then best, d = node, far end
 		end
 		if not best then
 			H.step(2)
@@ -88,6 +95,52 @@ local function pickNearest(p, wanted)
 		end
 	end
 	error("nothing could be picked")
+end
+-- Follows the arrow, through the portals too, until it points at one of `list` (instances with a Position); returns that one.
+local function followArrow(what, list, wanted)
+	for _ = 1, 40 do
+		local to = arrow(what)
+		for _, node in list do
+			if node.Parent and (node:GetAttribute("Position") - to).Magnitude < 8 and wanted(node) then return node end
+		end
+		local portal
+		for _, one in tags:GetTagged("Portal") do if (here(one) - to).Magnitude < 14 then portal = one end end
+		if portal then walkIn(A, portal) elseif (to - K.at(A)).Magnitude > 20 and K.path(K.at(A), to, 14) then K.walk(A, to, 14) else H.step(1) end
+	end
+	error(what .. ": the arrow leads nowhere")
+end
+-- Wins an entity that does not let itself be taken, the way a child would. false = it left or went out of reach.
+local function tame(p, node)
+	local kind = node:GetAttribute("Temper")
+	local function won() return node.Parent and node:GetAttribute("Won") == p.UserId end
+	for _ = 1, 30 do
+		if won() then return true elseif not node.Parent then return false end
+		local at = node:GetAttribute("Position")
+		if kind == "sealed" then
+			K.walk(p, at, 16)
+			for i = 1, node:GetAttribute("Stones") do
+				if won() or not node.Parent then break end
+				K.walk(p, Tempers.stone(at, i, node:GetAttribute("Stones"), node:GetAttribute("Phase")), 2)
+			end
+		elseif kind == "restless" then
+			K.walk(p, at, 5)
+		else -- it looks around: closer while its eye is shut, still while it is open
+			K.walk(p, at, Tempers.watching.sees + 3)
+			for _ = 1, 400 do
+				if won() or not node.Parent or node:GetAttribute("Position") ~= at then break end
+				local open, left = Tempers.looking(ws:GetServerTimeNow(), node:GetAttribute("Phase"), node:GetAttribute("Tier"))
+				if not open and left > 0.7 then
+					local from = K.at(p)
+					local way = (at - from) * V3.new(1, 0, 1)
+					if way.Magnitude > 4 then K.walk(p, from + way.Unit * math.min(6, way.Magnitude - 3), 1) end
+				else
+					H.step(0.2)
+				end
+			end
+		end
+		H.step(0.5)
+	end
+	return won()
 end
 local function emptyHands(p) -- a jump that no walk could make
 	local at = K.at(p)
@@ -143,65 +196,85 @@ H.test("a new player starts on their island, protected, with an object and a goa
 	assert(K.mod(A, "Controllers/CreatureController").getModel(A:GetAttribute("Island"), 1), "the object is not drawn")
 	K.clean()
 end)
-H.test("tutorial 1: the arrow leads to an object on the plaza, and it is picked up", function()
+H.test("tutorial 1: the arrow leads to the entity waiting at the door, and it is picked up", function()
 	local target = arrow("t_pick")
-	H.eq(K.client(A, K.mod(A, "Fx/Where").zone, target), "lobby")
+	H.eq(K.client(A, K.mod(A, "Fx/Where").zone, target), "home")
 	near(pickNearest(A), target, 25, "the arrow and the nearest object")
 	assert(A:GetAttribute("Carrying") ~= "", "hands empty")
 	assert(K.has(A, "FoundCard"), "nothing says what it is")
-	K.readAll(A)
-	claim("t_pick", 2)
+	onto("t_place")
 end)
 H.test("tutorial 2: carried home and put on a pedestal, it earns", function()
 	H.step(0.7)
 	local income = K.mod(A, "Store").get("income")
 	H.eq(bringHome(A), 2)
 	assert(K.mod(A, "Store").get("income") > income, "it earns nothing")
-	K.readAll(A)
-	claim("t_place", 3)
+	onto("t_collect")
 end)
 H.test("tutorial 3: collect", function()
 	K.walk(A, arrow("t_collect", here(island(A).CollectPad)), 2)
 	H.step(4)
 	H.eq(pr(A).stats.collected >= 1, true, "the pad did not pay")
-	claim("t_collect", 4)
+	onto("t_level")
 end)
 H.test("tutorial 4: level up at the pedestal", function()
 	K.walk(A, arrow("t_level", here(slot(A, 1))), 6)
 	H.step(0.4)
 	K.use(A, slot(A, 1))
 	H.eq(slot(A, 1):GetAttribute("Level"), 2)
-	claim("t_level", 5)
+	onto("t_dash")
 	print(`       first object placed, collected and levelled up {math.floor(H.now - started)} s after joining`)
 end)
-H.test("tutorial 5: five more objects", function()
-	local trips = 0
-	while not K.has(A, "GoalClaim") do
-		trips += 1
-		assert(trips <= 6, "the goal never fills")
-		if not freeSlot(A) then -- full: the weakest makes room
-			K.walk(A, here(slot(A, 1)), 6)
-			H.step(0.4)
-			K.use(A, slot(A, 1), nil, true)
-			K.press(A, "ToStorage")
-			K.shut(A)
-		end
-		arrow("t_fill")
-		pickNearest(A)
-		bringHome(A)
-	end
-	claim("t_fill", 6)
+H.test("tutorial 5: the first power, already learned, with its button", function()
+	assert(A:GetAttribute("Level") >= 2, "Dash is not learned yet")
+	H.step(0.7) H.eq(Guide.target, nil, "there is nowhere to go for this one")
+	K.walk(A, here(island(A).SpawnPad), 2) -- against a wall it does nothing
+	H.signal(assert(K.find(A, "Power_dash"), "no button"), "InputBegan"):Fire({ UserInputType = H.env.Enum.UserInputType.MouseButton1 }) -- it acts on touch, not on release
+	H.step(1) K.follow(A)
+	H.eq(pr(A).stats.powers, 1)
+	onto("t_chest")
 end)
-H.test("tutorial 6: the first piece of land, at the board", function()
-	K.walk(A, arrow("t_land", here(island(A).CollectPad), 60), 6)
+H.test("tutorial 6: the arrow leads to a chest, and it is opened", function()
+	for _ = 1, 5 do
+		local chest = followArrow("t_chest", H.game.ReplicatedStorage.Secrets:GetChildren(), function() return true end)
+		K.walk(A, chest:GetAttribute("Position"), 5)
+		H.step(0.6)
+		local spot
+		for prompt, owner in K.prompts do
+			local parent = H.raw[prompt].parent
+			if owner == A and parent and prompt.Enabled ~= false and (parent.WorldPosition - chest:GetAttribute("Position")).Magnitude < 5 then spot = parent end
+		end
+		assert(spot, "no prompt on the chest")
+		K.use(A, spot)
+		if pr(A).stats.chests > 0 then break end
+	end
+	H.eq(pr(A).stats.chests, 1)
+	onto("t_tame")
+end)
+H.test("tutorial 7: the arrow leads to an entity with a temper, and it is won", function()
+	local tries, kind = 0, nil
+	while pr(A).stats.tamed == 0 do
+		tries += 1 assert(tries <= 8, "it cannot be won")
+		local node = followArrow("t_tame", H.game.ReplicatedStorage.Drops:GetChildren(), function(d) return d:GetAttribute("Temper") ~= "" end)
+		kind = node:GetAttribute("Temper")
+		tame(A, node)
+	end
+	print(`       won a {kind} one at try {tries}, {math.floor(H.now - started)} s after joining`)
+	onto("t_land")
+end)
+H.test("tutorial 8: the first piece of land, at the board", function()
+	if World.zoneAt(K.at(A)) ~= "home" then
+		pickNearest(A, function(node) return node:GetAttribute("Won") == A.UserId end)
+		K.put(A, here(island(A).SpawnPad) + V3.new(0, 3, 0)) -- the way back is walked in other tests
+		H.step(1)
+	end
 	local waited = 0
 	while pr(A).coins < 500 and waited < 240 do
-		H.step(10, 0.5) waited += 10
 		K.walk(A, here(island(A).CollectPad), 2)
-		H.step(2)
+		H.step(10, 0.5) waited += 10
 	end
 	print(`       {waited} s of waiting for the land with an income of {string.format("%.1f", K.mod(A, "Store").get("income"))}/s`)
-	K.walk(A, here(island(A).UpgradeBoard), 6)
+	K.walk(A, arrow("t_land", here(island(A).UpgradeBoard)), 6)
 	H.step(0.4)
 	K.use(A, island(A).UpgradeBoard)
 	K.readAll(A)
@@ -210,9 +283,11 @@ H.test("tutorial 6: the first piece of land, at the board", function()
 	K.shut(A)
 	H.step(0.5)
 	H.eq(#island(A).Nests:GetChildren(), 10, "pedestals")
-	claim("t_land", 7)
-	H.step(1)
-	H.eq(Guide.target, nil, "the arrow leaves with the tutorial")
+	onto(nil)
+	H.eq(pr(A).quests.tutorial, #Quests.tutorial + 1)
+	H.step(3)
+	assert(pr(A).task.id ~= "", "no job after the tutorial")
+	assert(K.has(A, "GoalText") and K.text(A, "GoalText") ~= "", "the job is not on screen")
 	print(`       tutorial finished {math.floor(H.now - started)} s after joining`)
 	K.clean()
 end)
@@ -222,7 +297,7 @@ H.test("an upgrade is bought at the board and the island changes", function()
 	K.walk(A, here(island(A).UpgradeBoard), 6)
 	K.use(A, island(A).UpgradeBoard)
 	K.readAll(A)
-	local tree, lands = #island(A).WorldTree:GetDescendants(), #island(A).Lands:GetChildren()
+	local lands = #island(A).Lands:GetChildren()
 	K.press(A, "BuyLand2")
 	K.press(A, "Tab_capacity")
 	K.press(A, "Buy_hands")
@@ -233,7 +308,7 @@ H.test("an upgrade is bought at the board and the island changes", function()
 	H.eq(#island(A).Nests:GetChildren(), 14, "pedestals on the plot")
 	H.eq(#island(A).Lands:GetChildren(), lands + 1, "the new land is there")
 	H.eq(pr(A).upgrades.tree, 10)
-	assert(#island(A).WorldTree:GetDescendants() > tree, "the World Tree did not grow")
+	assert(island(A).WorldTree:FindFirstChild("WorldTree2"), "the World Tree did not grow")
 	K.ground = nil -- new land, new ground
 end)
 H.test("the desert opens, its objects and rune work, and the forest rune too", function()
@@ -290,7 +365,9 @@ H.test("every panel and tab opens in play, and quests and achievements pay when 
 		end
 		K.shut(A)
 	end
-	local Quests = H.require(H.game.ReplicatedStorage.Shared.Config.Quests)
+	local gems = pr(A).gems -- the gift of the day waits in the panel of quests
+	K.press(A, "Open_quests") K.press(A, "Tab_gift") K.press(A, "Choose_gems") K.readAll(A) K.shut(A)
+	assert(pr(A).gems > gems and pr(A).gift > 0, "the gift")
 	for _, group in { "daily", "weekly" } do
 		local list = pr(A).quests[group].list
 		H.eq(#list, if group == "daily" then 3 else 2)
@@ -299,7 +376,7 @@ H.test("every panel and tab opens in play, and quests and achievements pay when 
 				if q.id == row.id then K.skip("progress of quest " .. q.id, A, function(p) p.stats[q.stat] = math.max(p.stats[q.stat], row.base + q.goal) end, "stats") end
 			end
 			K.press(A, "Open_quests")
-			if group == "weekly" then K.press(A, "Tab_weekly") end
+			K.press(A, "Tab_" .. group)
 			local coins = pr(A).coins
 			K.press(A, "Claim_" .. row.id)
 			H.eq(row.claimed, true)
@@ -513,13 +590,13 @@ H.test("two hours later on another server: everything is there, plus offline ear
 	assert(sees(A, "toast_welcome_back"), "no welcome back message")
 	for uid, c in now.creatures do H.eq(`{c.species}|{c.level}`, owned[uid], "object") index += 1 end
 	H.eq(index, count(owned))
-	H.eq(now.quests.tutorial, 7)
+	H.eq(now.quests.tutorial, #Quests.tutorial + 1)
 	H.eq(now.upgrades.tree, 10)
 	H.eq(now.biomes.desert, true)
 	H.eq(now.runes.forest and now.runes.desert, true)
 	H.eq(#island(A).Nests:GetChildren(), 14, "pedestals")
 	H.step(1)
-	H.eq(K.mod(A, "Controllers/GuideController").target, nil)
+	assert(now.task.id ~= "" and K.text(A, "GoalText") ~= "", "the job goes on")
 	K.readAll(A)
 	K.clean()
 end)

@@ -19,7 +19,7 @@ local rules = Tempers.sealed
 local DARK, LIT, HURRY, CHAIN = Color3.fromRGB(64, 78, 96), Color3.fromRGB(110, 255, 204), Color3.fromRGB(255, 96, 82), Color3.fromRGB(116, 98, 160)
 local RISE, APART, SINK, DEPTH = 0.55, 0.12, 0.4, 5 -- seconds to come up, between one and the next, to go down; studs
 local HURRY_SECONDS = 3
-local NOTE = { 1, 1, 1, 1.335, 1.682 } -- the pentatonic goes on after the three recorded notes
+local NOTE = { 1, 1, 1, 1.335, 1.587 } -- after the three recorded notes the chord goes on climbing
 
 type Stone = { figure: Figure.Figure, at: CFrame, beam: Beam, a: Attachment, b: Attachment, lit: boolean, flash: number }
 

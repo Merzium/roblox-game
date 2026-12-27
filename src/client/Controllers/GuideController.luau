@@ -87,7 +87,7 @@ local function firstLook()
 		local camera, character = workspace.CurrentCamera, me.Character
 		if at and root and camera and character and (at - root.Position).Magnitude < FIRST_LOOK then
 			local way = (at - root.Position) * Vector3.new(1, 0, 1)
-			if way.Magnitude > 2 and camera.CameraType == Enum.CameraType.Custom then
+			if way.Magnitude > 2 and camera.CameraType ~= Enum.CameraType.Scriptable then
 				character:PivotTo(CFrame.lookAt(root.Position, root.Position + way))
 				local eye = root.Position - way.Unit * 13 + Vector3.new(0, 6, 0)
 				camera.CFrame = CFrame.lookAt(eye, at + Vector3.new(0, 2, 0)) -- the camera scripts go on from here

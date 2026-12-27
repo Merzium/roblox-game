@@ -31,6 +31,7 @@ for _, group in { map:GetChildren(), assets:GetChildren() } do
 end
 local errors, info = require("./world/validate")(map, assets)
 for _, line in info do print(line) end
+for name in require("./lib/props").missing do print(name .. " is not sculpted yet: stand-in and box collider only") end
 for k, line in errors do if k <= 40 then print("FAIL " .. line) end end
 if #errors > 0 then
 	save("out/world/part.rbxm", map)

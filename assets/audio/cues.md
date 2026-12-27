@@ -46,3 +46,30 @@ Until then SFX fall back to Roblox's built-in sounds and music stays silent.
 | sfx_voice_ancient | voice of ancient entities | E minor | - | 1.10 s | -19.6 | -8.7 | - | 0 |
 | sfx_voice_machine | voice of machine entities | E minor | - | 0.92 s | -18.4 | -6.1 | - | 0 |
 | sfx_voice_nightmare | voice of nightmare entities | E minor | - | 1.20 s | -16.9 | -8.7 | - | 0 |
+| sfx_dash | power: dash | E minor | - | 0.50 s | -13.9 | -4.3 | - | 0 |
+| sfx_leap | power: second jump | E minor | - | 0.45 s | -15.3 | -6.3 | - | 0 |
+| sfx_glide | power: wind of the glide (loops) | E minor | - | 3.00 s | -19.6 | -8.7 | - | 0 |
+| sfx_sense | power: sense | E minor | - | 2.00 s | -18.7 | -7.2 | - | 0 |
+| sfx_veil | power: veil | E minor | - | 1.30 s | -16.1 | -5.4 | - | 0 |
+| sfx_hop | an entity jumps away | E minor | - | 0.45 s | -18.6 | -7.0 | - | 0 |
+| sfx_warn | about to jump or to look | E minor | - | 0.40 s | -12.6 | -6.1 | - | 0 |
+| sfx_stones | the seal rises | E minor | - | 1.10 s | -17.4 | -7.7 | - | 0 |
+| sfx_seal1 | first stone lit | E minor | - | 1.20 s | -20.7 | -8.7 | - | 0 |
+| sfx_seal2 | second stone | E minor | - | 1.20 s | -20.6 | -9.1 | - | 0 |
+| sfx_seal3 | third stone; further ones play it higher | E minor | - | 1.20 s | -20.9 | -8.8 | - | 0 |
+| sfx_lost | too late: seal or trial | E minor | - | 0.92 s | -17.6 | -6.4 | - | 0 |
+| sfx_tick | last seconds; power not ready | E minor | - | 0.12 s | - | -5.0 | - | 0 |
+| sfx_eye | the eye opens | E minor | - | 0.90 s | -14.9 | -4.4 | - | 0 |
+| sfx_seen | caught by the eye | E minor | - | 1.00 s | -14.5 | -6.1 | - | 0 |
+| sfx_won | an entity is won | E minor | - | 1.70 s | -15.0 | -4.9 | - | 0 |
+| sfx_chest | chest opens | E minor | - | 1.50 s | -14.8 | -4.5 | - | 0 |
+| sfx_memory | memory found | E minor | - | 3.00 s | -16.0 | -6.6 | - | 0 |
+| sfx_memory_call | song of a memory nearby | E minor | - | 1.50 s | -18.9 | -9.4 | - | 0 |
+| sfx_ring | trial ring (pitch climbs) | E minor | - | 0.92 s | -17.5 | -7.6 | - | 0 |
+| sfx_medal | trial finished | E minor | - | 2.60 s | -14.2 | -2.8 | - | 0 |
+| sfx_level | player level | E minor | - | 1.70 s | -15.3 | -4.7 | - | 0 |
+| sfx_rank | new look of the player | E minor | - | 3.00 s | -15.0 | -3.4 | - | 0 |
+| sfx_power | new power | E minor | - | 2.20 s | -18.3 | -4.2 | - | 0 |
+| sfx_pick | picking up (pitch climbs with the chain) | E minor | - | 0.40 s | - | -6.9 | - | 0 |
+| sfx_heart | heartbeat of a thief | E minor | - | 0.50 s | -20.7 | -7.8 | - | 0 |
+| sfx_land | landing | E minor | - | 0.30 s | - | -7.5 | - | 0 |

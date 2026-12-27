@@ -15,7 +15,7 @@ One world: **things that were worshipped, forgotten, and are still awake**, on i
 - Glow is an accent: eyes, runes, cores, flames. Never a body.
 
 ## Budgets (triangles, everything on)
-Common/Uncommon 1100, Rare/Epic 1400, Legendary/Mythic 1900, Divine and up 2400. Props 150-700, landmarks 1500. At most 20 pieces (limb x role x stage) per creature, 6 per prop. Whole library under 95000.
+Common/Uncommon 1100, Rare/Epic 1400, Legendary/Mythic 1900, Divine and up 2400. Props 150-700, landmarks 1500. At most 20 pieces (limb x role x stage) per creature, 6 per prop. Whole library under 130000 (built on demand, so nobody loads it all at once).
 
 ## Sculpted props (assets/meshes/<name>.json). Sizes in studs, standing on y 0, front -Z
 | Place | Names (height) |

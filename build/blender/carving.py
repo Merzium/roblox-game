@@ -3,6 +3,7 @@ Everything here ends in Forge._add, so occlusion, budgets and export work as alw
 import contextlib, math, random
 import bmesh, bpy
 from mathutils import Vector, noise
+from mathutils.bvhtree import BVHTree
 from forge import frame
 
 
@@ -47,9 +48,11 @@ def placed(f, pos=(0, 0, 0), rot=(0, 0, 0), scale=1):
             v.co = m @ (v.co * scale)
 
 
-def hull(f, role, points, chips=0, bite=.25, bevel=.1, edge=1.18, cuts=(), m=None, seed=None, low=False, sharp=24, **o):
+def hull(f, role, points, chips=0, bite=.25, bevel=.1, edge=1.18, cuts=(), m=None, seed=None, low=False, sharp=24, inset=0, **o):
     """Convex stone through `points`: `chips` corners knocked off (upper ones unless low), worn edges in a lighter tone;
     edges flatter than `sharp` degrees and those of the foot stay as they are.
+    inset: corners added this far inside the two biggest upright faces, for panels whose own corners hide behind posts (light is
+    baked per corner).
     cuts = [(size, pos, rot?, "ball"?)...] carved out before the edges wear."""
     rng = random.Random(f.rng.random() if seed is None else seed)
     P = [Vector(p) for p in points]
@@ -96,6 +99,10 @@ def hull(f, role, points, chips=0, bite=.25, bevel=.1, edge=1.18, cuts=(), m=Non
         foot = min(v.co.y for v in bm.verts) + .01
         edges = [e for e in bm.edges if len(e.link_faces) == 2 and e.calc_face_angle(0) > math.radians(sharp) and (not cuts or e.is_convex) and max(v.co.y for v in e.verts) > foot]
         bmesh.ops.bevel(bm, geom=edges, offset=min(bevel, small * .24), offset_type="OFFSET", segments=1, profile=.5, affect="EDGES", clamp_overlap=True, material=1)
+    if inset:
+        bm.normal_update()
+        big = sorted((p for p in bm.faces if abs(p.normal.y) < .5), key=lambda p: -p.calc_area())[:2]
+        bmesh.ops.inset_individual(bm, faces=big, thickness=inset)
     if m is not None:
         bm.transform(m)
     made = f._add(role, bm, **o)
@@ -134,7 +141,7 @@ def boulder(f, role, size, pos=(0, 0, 0), rot=(0, 0, 0), corners=13, seed=0, bev
     for i in range(corners):
         y = 1 - 2 * (i + .5) / corners
         a, q, k = i * 2.39996 + rng.uniform(-.35, .35), math.sqrt(1 - y * y), rng.uniform(.82, 1.08) * .5
-        pts.append((math.cos(a) * q * k * size[0], (max(y * k, -.36) + .36) / .86 * size[1], math.sin(a) * q * k * size[2]))
+        pts.append((math.cos(a) * q * k * size[0], (max(y * k, -.2) + .2) / .7 * size[1], math.sin(a) * q * k * size[2]))
     return hull(f, role, pts, bevel=bevel, m=frame(pos, rot), **o)
 
 
@@ -189,10 +196,55 @@ RUNES = {
 }
 
 
+def _sheet(f, role, bm, towards, **o):
+    """Open skins have no inside: turns them to look `towards`."""
+    made = f._add(role, bm, angle=60, **o)
+    for i, s in enumerate(_each(made)):
+        me = s["ob"].data
+        want = Vector(towards) if i == 0 else Vector((-towards[0], towards[1], towards[2]))
+        if sum((p.normal * p.area for p in me.polygons), Vector()).dot(want) < 0:
+            me.flip_normals()
+    return made
+
+
 def rune(f, role, name, s, pos=(0, 0, 0), rot=(0, 0, 0), width=.2, thick=.1, **o):
-    """Carved sign lying on a face that looks to the front, `s` = half its height."""
+    """Sign painted `thick` / 2 over a face that looks to the front, `s` = half its height."""
+    bm, m = bmesh.new(), frame(pos, rot)
     for line in RUNES[name]:
-        f.plate(role, ribbon([(x * s, y * s) for x, y in line], width * s), thick, pos, rot, bevel=0, **o)
+        P = [Vector((x * s, y * s, -thick / 2)) for x, y in line]
+        rows = []
+        for i, p in enumerate(P):
+            t = P[min(i + 1, len(P) - 1)] - P[max(i - 1, 0)]
+            n = Vector((-t.y, t.x, 0)).normalized() * width * s / 2
+            rows.append((bm.verts.new(m @ (p + n)), bm.verts.new(m @ (p - n))))
+        for a, b in zip(rows, rows[1:]):
+            bm.faces.new((a[0], a[1], b[1], b[0]))
+    return _sheet(f, role, bm, m.to_3x3() @ Vector((0, 0, -1)), **o)
+
+
+def vein(f, role, shapes, points, width, back=False, lift=.06, fine=3, **o):
+    """A crack that follows the skin of `shapes`: points (x, y) as seen from the front (or from behind), thrown on the surface."""
+    V, F = [], []
+    for s in shapes:
+        k = len(V)
+        V += [v.co.copy() for v in s["ob"].data.vertices]
+        F += [tuple(k + i for i in p.vertices) for p in s["ob"].data.polygons]
+    tree, side = BVHTree.FromPolygons(V, F), 1 if back else -1
+    P = []
+    for i, (a, b) in enumerate(zip(points, points[1:])):
+        wa, wb = (0 if j in (0, len(points) - 1) else width * (1 if j % 2 else .6) for j in (i, i + 1))
+        P += [(Vector(a).lerp(Vector(b), k / fine), wa + (wb - wa) * k / fine) for k in range(fine)]
+    P.append((Vector(points[-1]), 0))
+    bm, rows = bmesh.new(), []
+    for i, (p, w) in enumerate(P):
+        t = P[min(i + 1, len(P) - 1)][0] - P[max(i - 1, 0)][0]
+        n = Vector((-t.y, t.x)).normalized() * max(w, width * .08) / 2
+        hits = [tree.ray_cast(Vector((q.x, q.y, side * 500)), Vector((0, 0, -side)))[0] for q in (p + n, p - n)]
+        rows.append([bm.verts.new(h + Vector((0, 0, side * lift))) for h in hits] if all(hits) else None)
+    for a, b in zip(rows, rows[1:]):
+        if a and b:
+            bm.faces.new((a[0], a[1], b[1], b[0]))
+    return _sheet(f, role, bm, (0, 0, side), **o)
 
 
 def clump(f, role, size, pos=(0, 0, 0), rot=(0, 0, 0), lobes=7, tris=140, seed=None, soft=1, **o):

@@ -7,8 +7,8 @@ local Powers = require(script.Parent.Parent.Drawings.Powers)
 local Theme = require(script.Parent.Parent.Theme)
 
 local IN_OUT, LINEAR, SINE = Enum.EasingDirection.InOut, Enum.EasingStyle.Linear, Enum.EasingStyle.Sine
-local function loop(inst: Instance, seconds: number, goal: { [string]: any }, back: boolean, style: Enum.EasingStyle?, rest: number?)
-	TweenService:Create(inst, TweenInfo.new(seconds, style or SINE, IN_OUT, -1, back, rest or 0), goal):Play()
+local function loop(inst: Instance, seconds: number, goal: { [string]: any }, back: boolean, style: Enum.EasingStyle?, rest: number?, dir: Enum.EasingDirection?)
+	TweenService:Create(inst, TweenInfo.new(seconds, style or SINE, dir or IN_OUT, -1, back, rest or 0), goal):Play()
 end
 
 -- Fills `parent`, which should clip. px = side of the drawing.
@@ -27,8 +27,8 @@ return function(parent: Instance, id: string, px: number, alive: boolean?)
 	end
 	local at = UDim2.fromScale(0.5, 0.5)
 	if s.move == "dash" then
-		actor.Position = at - UDim2.fromScale(0.95, 0)
-		loop(actor, 1.1, { Position = at + UDim2.fromScale(1.05, 0) }, false, Enum.EasingStyle.Quint, 0.1)
+		actor.Position = at - UDim2.fromScale(0.4, 0)
+		loop(actor, 1.3, { Position = at }, false, Enum.EasingStyle.Quint, 0, Enum.EasingDirection.Out) -- shoots in and brakes, again and again
 	elseif s.move == "leap" then
 		actor.Position = at + UDim2.fromOffset(0, px * 0.1)
 		loop(actor, 0.5, { Position = at - UDim2.fromOffset(0, px * 0.18) }, true, Enum.EasingStyle.Quad)

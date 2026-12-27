@@ -8,12 +8,14 @@ local Shared = ReplicatedStorage.Shared
 local Drops = require(Shared.Config.Drops)
 local Economy = require(Shared.Logic.Economy)
 local Keeper = require(Shared.Config.Keeper)
+local Quests = require(Shared.Config.Quests)
 local Tasks = require(Shared.Config.Tasks)
 local World = require(Shared.Config.World)
 
 local Server = script.Parent.Parent
 local Profiles = require(Server.Profiles)
 local Replicator = require(Server.Replicator)
+local DropService = require(script.Parent.DropService)
 local EventService = require(script.Parent.EventService)
 local KeeperService = require(script.Parent.KeeperService)
 local QuestsService = require(script.Parent.QuestsService)
@@ -118,9 +120,7 @@ local CHECKS: { [string]: (Player, Profile, number) -> boolean } = {
 		return levelsCost(profile, goal) <= profile.coins + (Replicator.value(player, "income") or 0) * Tasks.LEVEL_SECONDS
 	end,
 	k_event = function()
-		local current: any = (EventService :: any).current
-		local run: any = if type(current) == "function" then (current :: any)() else nil
-		return if run then Tasks.EVENTS[run.id] == true else false
+		return EventService.current() ~= nil
 	end,
 	k_discover = function(_, profile)
 		return newOdds(profile) >= Tasks.DISCOVER_ODDS
@@ -160,10 +160,28 @@ local function assign(player: Player, profile: Profile, session: Session)
 	end
 end
 
+-- By chance there is none in the first area a third of the time, for minutes: the step of the tutorial would lead nowhere.
+local function oneToWin()
+	for _, drop in DropService.all() do
+		if drop.area == "forest" and drop.temper ~= "" and not drop.won then
+			return
+		end
+	end
+	local spot = DropService.freeSpot("forest")
+	if spot then
+		DropService.add("forest", spot, { temper = "restless" }) -- the easiest to understand, and it fits anywhere
+	end
+end
+
 -- Gives one to whoever has none, and changes one that stopped being possible (the event ended).
 local function check(player: Player, profile: Profile)
 	local session, job = sessions[player], profile.task
-	if not session or not QuestsService.tutorialDone(profile) then
+	if not session then
+		return
+	elseif not QuestsService.tutorialDone(profile) then
+		if Quests.tutorial[profile.quests.tutorial].target == "temper" then
+			oneToWin()
+		end
 		return
 	end
 	local def = Tasks.byId[job.id]

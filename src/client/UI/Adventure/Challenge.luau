@@ -8,7 +8,6 @@ local UI = script.Parent.Parent
 local Icons = require(UI.Icons)
 local Kit = require(UI.Kit)
 local Locale = require(Shared.Locale)
-local Parts = require(UI.Parts)
 local Screen = require(UI.Screen)
 local Tempers = require(Shared.Config.Tempers)
 local Theme = require(UI.Theme)
@@ -78,7 +77,7 @@ local function build(s: Types.Challenge): any
 		local mine = turn
 		while plate.Parent and mine == turn and not now.won do
 			local open, left = Tempers.looking(workspace:GetServerTimeNow(), now.phase or 0, now.tier)
-			Icons.set(icon, if open then "eye" else "shut")
+			Icons.set(icon, if open then "eye" else "shut", if open then nil else Theme.ramp.purple.face:Lerp(Theme.white, 0.35))
 			well.BackgroundColor3 = if open then Theme.ramp.red.face else Theme.ramp.green.lip
 			what.Text = T(if open then "ui_watch_stop" else "ui_watch_go")
 			name.TextColor3 = if open then Theme.bad else Theme.money
@@ -89,7 +88,7 @@ local function build(s: Types.Challenge): any
 	end
 	local function update(now: Types.Challenge)
 		local won = now.won == true
-		name.Text = `{T("temper_" .. now.temper)}: {Parts.name({ species = now.species, mutation = now.mutation })}`
+		name.Text = T("temper_" .. now.temper) -- whose it is stands in front of you, with its own label
 		plate.BackgroundColor3 = if won then Theme.mine else Theme.navy
 		if won then
 			turn += 1

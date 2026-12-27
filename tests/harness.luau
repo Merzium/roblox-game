@@ -876,15 +876,17 @@ env.warn = function(...)
 end
 env.shared, env._G = {}, {}
 
+local compiled = {} -- source -> bytecode: every simulated player loads the same modules
 local function loadSource(inst)
 	if raw[inst].json then
-		return function() return serde.decode("json", fs.readFile(raw[inst].json)) end
+		return function() return serde.decode("json", raw[inst].json) end
 	end
 	local src = raw[inst].source
 	local e = table.clone(env) -- luau.load ignores metatables on the environment
 	e.script = inst
 	e.require = function(m) return H.require(m) end
-	return luau.load(luau.compile(src, { debugLevel = 2 }), { debugName = METHODS.GetFullName(inst), environment = e, injectGlobals = true })
+	compiled[src] = compiled[src] or luau.compile(src, { debugLevel = 2 })
+	return luau.load(compiled[src], { debugName = METHODS.GetFullName(inst), environment = e, injectGlobals = true })
 end
 -- Modules are cached per side, like the real engine.
 function H.require(m)
@@ -940,6 +942,7 @@ function H.import(real, parent)
 		local ok, v = pcall(function() return real[p] end)
 		if ok and v ~= nil then raw[i].props[p] = v end
 	end
+	if real.ClassName == "ModuleScript" then raw[i].source = (real :: any).Source end
 	for k, v in real:GetAttributes() do raw[i].attrs[k] = v end
 	for _, t in real:GetTags() do raw[i].tags[t] = true end
 	local map = { [real] = i }
@@ -970,6 +973,9 @@ function H.spawnCharacter(p)
 	raw[ch].props.PrimaryPart = root
 	setParent(ch, H.game:GetService("Workspace"))
 	raw[p].props.Character = ch
+	-- physics does not run here: at rest on a floor until a test says otherwise
+	raw[root].props.AssemblyLinearVelocity = roblox.Vector3.zero
+	raw[hum].props.MoveDirection, raw[hum].props.FloorMaterial, raw[hum].props.Jump = roblox.Vector3.zero, roblox.Enum.Material.Plastic, false
 	signalOf(p, "CharacterAdded"):Fire(ch)
 	return ch
 end
@@ -1037,7 +1043,7 @@ function H.boot(opts)
 		for _, file in fs.readDir("assets/meshes") do
 			local module = wrap("ModuleScript")
 			module.Name = string.gsub(file, "%.json$", "")
-			raw[module].json = "assets/meshes/" .. file
+			raw[module].json = fs.readFile("assets/meshes/" .. file) -- now: reading yields, and a require must not
 			setParent(module, meshes)
 		end
 	end

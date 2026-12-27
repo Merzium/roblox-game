@@ -7,6 +7,7 @@ local RunService = game:GetService("RunService")
 local Config = ReplicatedStorage.Shared.Config
 local Balance = require(Config.Balance)
 local Economy = require(ReplicatedStorage.Shared.Logic.Economy)
+local Keeper = require(ReplicatedStorage.Shared.Config.Keeper)
 local Rarities = require(Config.Rarities)
 local World = require(Config.World)
 local Locale = require(ReplicatedStorage.Shared.Locale)
@@ -38,7 +39,6 @@ type Wanted = { [any]: Prompts.Spec }
 
 local SCAN, TOUCH = 0.25, 0.1
 local REACH = 22 -- prompts are created a little before they become usable
-local PICK_HOLD = 0.15 -- seconds per rarity step, up to Mythic
 local REVEAL = { Legendary = "reveal", Mythic = "reveal", Divine = "reveal_divine", Celestial = "reveal_divine", Forbidden = "reveal_forbidden", Secret = "reveal_secret" } :: { [string]: string }
 local TRAVEL_GAP, COLLECT_GAP, TAG_GAP = 3.2, 1.5, 0.4
 local PAD = Vector3.new(1, 6, 1) -- extra half size around pads
@@ -50,6 +50,8 @@ local insidePortal: Instance? = nil
 local fresh = true -- just spawned or arrived: portals underfoot do not count until left
 local kudosDone: { [number]: boolean } = {}
 local snatching: Player? = nil
+local snatchAt = 0 -- when the server will accept it
+local snatchSeconds: { [Player]: number } = setmetatable({}, { __mode = "k" }) :: any -- their talents make it longer
 
 -- Sends a request and shows a refusal, unless it is one of `quiet`.
 local function ask(quiet: any, action: string, ...: any): any
@@ -124,13 +126,17 @@ local function pickUp(d: DropController.Drop)
 			Audio.play("discover", { pitch = 0.95 + 0.05 * rarity.order })
 		end
 		Essence.speak(d.species)
-		UI.found(d.species, d.mutation)
+		UI.found(d.species, data.mutation or d.mutation) -- luck may have turned it into a variant
 	end
 end
 
 local function snatch(target: Player)
 	if snatching == target then
 		snatching = nil
+		local left = snatchAt - os.clock()
+		if left > 0 then -- the first time the prompt did not know how long it takes
+			task.wait(left)
+		end
 		ask(nil, "Snatch", target)
 	end
 end
@@ -181,7 +187,7 @@ local function pedestal(wanted: Wanted, slot: BasePart, i: number)
 	elseif load == "stolen" then
 		return
 	end
-	local cost = if object and home then Economy.levelCost(object) else nil
+	local cost = if object and home then Economy.levelCost(object, Keeper.talent(Store.get("talents"), "thrift")) else nil
 	if object and cost then
 		wanted[slot] = {
 			parent = slot, range = 10, action = T("fx_level", { coins = Format.number(cost) }), object = T("fx_level_of", { species = name, n = object.level }),
@@ -262,7 +268,7 @@ local function world(wanted: Wanted, from: Vector3)
 			local d = row.drop
 			if DropController.open(d) and DropController.free(d) then
 				wanted[d.id] = {
-					parent = row.part, range = Balance.PICK_RANGE - 4, hold = PICK_HOLD * math.min(d.order, 6), action = T("fx_pick"), object = T("species_" .. d.species),
+					parent = row.part, range = Balance.PICK_RANGE - 4, action = T("fx_pick"), object = T("species_" .. d.species),
 					run = function()
 						pickUp(d)
 					end,
@@ -337,12 +343,17 @@ local function world(wanted: Wanted, from: Vector3)
 			}
 		elseif hands(other) == "found" and hands(me) ~= "stolen" and not me:GetAttribute("Protected") and not other:GetAttribute("Protected") then
 			wanted[other] = {
-				parent = root, range = Balance.SNATCH_RANGE - 2, hold = Balance.SNATCH_SECONDS, action = T("fx_snatch"), object = other.DisplayName,
+				parent = root, range = Balance.SNATCH_RANGE - 2, hold = snatchSeconds[other] or Balance.SNATCH_SECONDS, action = T("fx_snatch"), object = other.DisplayName,
 				run = function()
 					snatch(other)
 				end,
 				began = function()
-					snatching = if ask(nil, "SnatchBegin", other) then other else nil
+					local reply = ask(nil, "SnatchBegin", other)
+					snatching = if reply then other else nil
+					if reply then
+						snatchSeconds[other] = reply.seconds
+						snatchAt = os.clock() + (reply.seconds or 0)
+					end
 				end,
 			}
 		end
