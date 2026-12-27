@@ -58,6 +58,7 @@ local function join(name, level)
 	pr.stats.playtime, pr.stats.placed, pr.shield["until"] = 5000, 1, 0
 	pr.quests.tutorial = #H.require(S.Config.Quests).tutorial + 1
 	pr.xp = xpFor(level or 1)
+	pr.task = { id = "k_level", base = 0, goal = 1e9, count = 1, big = false } -- a job that never ends: jobs pay by themselves
 	return p, pr
 end
 local function ok(reply, msg) if not reply.ok then error(`{msg or "call"} failed: {reply.err}`, 2) end return reply.data end
@@ -241,6 +242,7 @@ H.test("sealed: every stone in time, or from the start again", function()
 	local p, pr = join("Ana")
 	local id, node = put("Idol", "sealed")
 	H.eq(node:GetAttribute("Stones"), 3)
+	H.moveTo(p, OPEN + (stone(node, 2) - OPEN) * 2 + UP) -- from outside, so as not to brush another stone on the way
 	walk(p, stone(node, 2) + UP, 100)
 	H.step(0.2)
 	H.eq(node:GetAttribute("Lit"), 2, "bit of the second stone")
@@ -291,6 +293,7 @@ H.test("watching: seen when moving under its eye, won when nobody noticed", func
 	H.moveTo(p, OPEN + V3.new(0, 3, 30))
 	H.step(3.2)
 	H.eq(node:GetAttribute("Position"), OPEN, "standing still under the eye is safe")
+	while looking(node) do H.step(0.1) end -- a whole look, not the end of one
 	while not looking(node) do H.step(0.1) end
 	walk(p, OPEN + V3.new(0, 3, 14))
 	assert(node:GetAttribute("Position") ~= OPEN, "it melted away")
@@ -394,7 +397,7 @@ H.test("what falls goes back as it was, and nothing is earned twice", function()
 	seals(p, node)
 	stand(p, OPEN)
 	ok(H.call(p, "PickUp", id))
-	local tamed, xp = pr.stats.tamed, pr.xp
+	local tamed, xp, picked = pr.stats.tamed, pr.xp, pr.stats.picked
 	p:LoadCharacter()
 	H.step(0.5)
 	local back
@@ -406,7 +409,7 @@ H.test("what falls goes back as it was, and nothing is earned twice", function()
 	stand(p, OPEN)
 	ok(H.call(p, "PickUp", back.Name))
 	H.eq(p:GetAttribute("Carrying"), `Idol|{Tempers.LEVEL}|none`)
-	H.eq(pr.stats.tamed, tamed) H.eq(pr.xp, xp)
+	H.eq(pr.stats.tamed, tamed) H.eq(pr.xp, xp) H.eq(pr.stats.picked, picked, "picked: jobs and quests pay for it")
 	quiet()
 end)
 H.test("talents: patience gives time, fortune and the charm give variants once", function()
@@ -493,13 +496,14 @@ H.test("chests pay with the income of the finder and the talent, and a thousand 
 	pr.slots["2"] = "rich"
 	pr.talents.haggle = 2
 	Secrets.EVERY = 1
-	local income = H.asServer(H.require(H.game:GetService("ServerScriptService").Server.Services.CreatureService).income, p, pr)
+	local Creatures = H.require(H.game:GetService("ServerScriptService").Server.Services.CreatureService)
 	local seen = {}
 	for _ = 1, 150 do
 		local node = chests("forest")[1]
 		local def = Secrets.byId[node:GetAttribute("Chest")]
 		seen[def.id] = (seen[def.id] or 0) + 1
 		H.moveTo(p, node:GetAttribute("Position"))
+		local income = H.asServer(Creatures.income, p, pr) -- every time: the double earnings event may be running
 		local want = math.ceil(math.max(def.coins, income * 60 * def.minutes) * 1.2)
 		H.eq(ok(H.call(p, "OpenChest", node.Name)).coins, want)
 		H.step(2.1)

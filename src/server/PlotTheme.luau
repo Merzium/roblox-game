@@ -1,12 +1,13 @@
 --!strict
 -- Repaints a sanctuary with a theme (Config/Cosmetics, kind "theme"). Each part keeps its own light and shade: only the
 -- colour family changes. Roles: glow = neon, leaf and roof by name, ground = greens, stone = violet greys.
-local Cosmetics = require(game:GetService("ReplicatedStorage").Shared.Config.Cosmetics)
+local Shared = game:GetService("ReplicatedStorage").Shared
+local Cosmetics = require(Shared.Config.Cosmetics)
+local ThemeTint = require(Shared.Visual.ThemeTint)
 
 local LEAF = { Leaf = true, Leaves = true, LeafTip = true, Bud = true, Blossom = true }
 local ROOF = { Roof = true, Spire = true, PierTip = true, HoodTip = true }
 local SKIP = { Shield = true, Decor = true, NameSign = true, UpgradeBoard = true, KudosBox = true, KudosPost = true }
-local MIDDLE = { glow = 1, leaf = 0.88, roof = 0.42, ground = 0.5, stone = 0.55 } -- usual brightness of each role
 local original: { [BasePart]: Color3 } = setmetatable({}, { __mode = "k" }) :: any
 
 local function roleOf(part: BasePart, color: Color3): string?
@@ -39,9 +40,7 @@ return function(root: Instance, id: string)
 			original[node] = base
 			local role = palette and roleOf(node, base)
 			if palette and role then
-				local h, s, v = palette[role]:ToHSV()
-				local _, _, light = base:ToHSV()
-				node.Color = Color3.fromHSV(h, s, math.clamp(v * light / (MIDDLE :: any)[role], 0, 1))
+				node.Color = ThemeTint(base, palette :: any, role)
 			else
 				node.Color = base
 			end

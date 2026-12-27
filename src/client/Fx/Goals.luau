@@ -43,7 +43,7 @@ end
 
 -- Nothing of the kind is in sight: the first land is where there is always something.
 local function hunt(from: Vector3): Goal?
-	return to(from, World.Biomes.forest.center)
+	return to(from, World.Biomes.forest.center + Vector3.new(0, 0, World.AREA_Z[1] + 40)) -- its open area: the centre is behind a wall
 end
 
 local function nearest(from: Vector3, tag: string, wanted: (any) -> boolean): any

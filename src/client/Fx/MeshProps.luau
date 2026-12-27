@@ -5,7 +5,9 @@
 -- Limbs that were built with a movement (orbiting rings, flames, hanging fruit) play it while the player is near.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
+local Cosmetics = require(ReplicatedStorage.Shared.Config.Cosmetics)
 local MeshLibrary = require(ReplicatedStorage.Shared.Visual.MeshLibrary)
+local ThemeTint = require(ReplicatedStorage.Shared.Visual.ThemeTint)
 
 local Client = script.Parent.Parent
 local Limbs = require(Client.Fx.Limbs)
@@ -19,7 +21,14 @@ local PER_PASS = 40
 local NEAR = 150
 type Moving = { prop: any, cf: CFrame, scale: number, parts: { BasePart }, rests: { CFrame }, limbs: { string }, frames: { CFrame }, moves: { [string]: { Limbs.Move } }, pivots: { [string]: Vector3 } }
 local moving: { Moving } = {}
-local covered: { [any]: Instance } = {} -- prop -> its Fallback, kept out of the world
+-- What a sanctuary theme paints on the props of an island, by the start of their name: role of the mesh -> role of the theme.
+local THEMED: { [string]: { [string]: string } } = {
+	WorldTree = { Secondary = "leaf", Glow = "glow" },
+	Pedestal = { Primary = "stone", Glow = "glow" },
+}
+local themed: { [any]: { island: Instance, theme: string, roles: { [string]: string }, parts: { [BasePart]: Color3 } } } = {}
+local covered: { [any]: { root: BasePart, fallback: Instance, model: Model } } = {} -- the Fallback is kept out of the world
+local home: Folder? = nil -- ours: what hangs from an instance of the server is streamed out piece by piece
 
 local function animate(prop: any, model: Model, cf: CFrame)
 	local one: Moving = { prop = prop, cf = cf, scale = prop:GetAttribute("MeshScale") or 1, parts = {}, rests = {}, limbs = {}, frames = {}, moves = {}, pivots = {} }
@@ -40,6 +49,38 @@ local function animate(prop: any, model: Model, cf: CFrame)
 	end
 	if #one.parts > 0 then
 		table.insert(moving, one)
+	end
+end
+
+local function dress(prop: any, model: Model)
+	local islands = workspace:FindFirstChild("Islands")
+	local roles = THEMED[string.match(prop:GetAttribute("Mesh"), "^%a+") or ""]
+	if not islands or not roles or not prop:IsDescendantOf(islands) then
+		return
+	end
+	local island: Instance = prop
+	while island.Parent and island.Parent ~= islands do
+		island = island.Parent :: Instance
+	end
+	local parts = {}
+	for _, part in model:GetChildren() do
+		if part:IsA("BasePart") and roles[part:GetAttribute("Role") :: any] then
+			parts[part] = part.Color
+		end
+	end
+	themed[prop] = { island = island, theme = "", roles = roles, parts = parts }
+end
+
+local function repaint()
+	for prop, one in themed do
+		local theme = (one.island:GetAttribute("Theme") :: string?) or ""
+		if theme ~= one.theme then
+			one.theme = theme
+			local cosmetic: any = Cosmetics.byId[theme]
+			for part, base in one.parts do
+				part.Color = if cosmetic then ThemeTint(base, cosmetic.palette, one.roles[part:GetAttribute("Role") :: any]) else base
+			end
+		end
 	end
 end
 
@@ -64,28 +105,37 @@ end
 
 local function cover(prop: any): boolean
 	local root, fallback = prop.PrimaryPart, prop:FindFirstChild("Fallback")
-	if not root or not fallback then
+	if not root or not root:IsDescendantOf(workspace) or not fallback then
 		return false -- still streaming in
 	end
-	local model = MeshLibrary.place(prop:GetAttribute("Mesh"), root.CFrame, prop:GetAttribute("MeshScale"), prop)
+	if not home then
+		local folder = Instance.new("Folder")
+		folder.Name, folder.Parent = "SculptedProps", workspace
+		home = folder
+	end
+	local model = MeshLibrary.place(prop:GetAttribute("Mesh"), root.CFrame, prop:GetAttribute("MeshScale"), home)
 	if model then
 		model.Name = "Sculpted"
-		covered[prop] = fallback
+		covered[prop] = { root = root, fallback = fallback, model = model }
 		fallback.Parent = nil
 		animate(prop, model, root.CFrame)
+		dress(prop, model)
 	end
 	return model ~= nil
 end
 
 function MeshProps.pass()
-	for prop, fallback in covered do
-		if not prop.Parent then -- streamed out
-			fallback:Destroy()
-			covered[prop] = nil
+	for prop, one in covered do
+		if not one.root:IsDescendantOf(workspace) then -- streamed out or taken away; the same instances may come back
+			covered[prop], themed[prop] = nil, nil
+			one.model:Destroy()
+			pcall(function() -- fails when the server destroyed it
+				one.fallback.Parent = prop
+			end)
 		end
 	end
 	for i = #moving, 1, -1 do
-		if not moving[i].prop.Parent then
+		if not covered[moving[i].prop] then
 			table.remove(moving, i)
 		end
 	end
@@ -105,6 +155,7 @@ function MeshProps.pass()
 			left -= 1
 		end
 	end
+	repaint()
 end
 
 function MeshProps.start()

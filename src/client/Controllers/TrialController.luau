@@ -107,6 +107,9 @@ end
 local function scan()
 	local id, from = (me:GetAttribute("Trial") :: string?) or "", Where.position()
 	if id == "" then
+		if TrialController.id ~= "" then
+			UI.trial(nil) -- the cue that ends it may have come before its last attributes, and those started the clock again
+		end
 		TrialController.id, ring = "", -1
 		if os.clock() > over then
 			rings = 0

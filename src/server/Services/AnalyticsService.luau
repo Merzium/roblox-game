@@ -12,7 +12,7 @@ type Profile = Profiles.Profile
 type Flow = { currency: string, delta: number, source: string, balance: number }
 
 local FLUSH_EVERY = 60
-local FUNNEL = { "picked", "placed", "collected", "leveled", "expanded", "stolen", "rebirths" } -- step 1 = joined
+local FUNNEL = { "picked", "placed", "collected", "leveled", "powers", "chests", "tamed", "expanded", "stolen", "rebirths" } -- step 1 = joined
 local STEAL_STATS = { stealAttempts = true, stolen = true, snatched = true, defended = true }
 
 local AnalyticsService = {}

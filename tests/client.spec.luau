@@ -345,8 +345,8 @@ local function dropPrompt(id)
 	return nil
 end
 -- The one nearest to my gate, so that the way home crosses no portal.
-local function anyDrop(area)
-	local gate, best = ws.Islands["Island" .. A:GetAttribute("Island")].Gate.Position, nil
+local function anyDrop(area, near) -- the closest to `near`, or to my door
+	local gate, best = near or ws.Islands["Island" .. A:GetAttribute("Island")].Gate.Position, nil
 	for _, d in RS.Drops:GetChildren() do
 		if d:GetAttribute("Area") == area and d:GetAttribute("Expires") - ws:GetServerTimeNow() > 25
 			and (not best or (d:GetAttribute("Position") - gate).Magnitude < (best:GetAttribute("Position") - gate).Magnitude) then best = d end
@@ -403,7 +403,7 @@ end)
 H.test("someone who carries a found object can be relieved of it: prompt, countdown, and it changes hands", function()
 	for _, p in { A, B } do profileOf(p).stats.playtime = 5000 profileOf(p).shield["until"] = 0 touch(p, "stats", "shield") end
 	H.step(6) -- the server looks at who is still protected every few seconds
-	local d = anyDrop("lobby")
+	local d = anyDrop("lobby", World.LOBBY_SPAWN) -- never the one at a door: nobody is robbed at home
 	local spot = d:GetAttribute("Position") + V3.new(0, 3, 0)
 	go(B, spot)
 	H.step(0.5)
@@ -416,6 +416,7 @@ H.test("someone who carries a found object can be relieved of it: prompt, countd
 	H.signal(prompt, "PromptButtonHoldBegan"):Fire(A)
 	H.step(prompt.HoldDuration)
 	press(prompt)
+	H.step(0.2) -- the client waits out the last instants the server asks for
 	H.eq(B:GetAttribute("Carrying"), "")
 	assert(A:GetAttribute("Carrying") ~= "", "it did not change hands")
 	go(A, V3.new(0, 5, -900)) -- a teleport empties the hands
@@ -911,7 +912,7 @@ H.test("a chest opens with its prompt, throws its coins and sinks; a memory is t
 		if d:IsA("ProximityPrompt") and string.find(d.ObjectText, "Cofre") then prompt = d end
 	end
 	press(prompt)
-	H.eq(profileOf(A).stats.chests, before + 1)
+	assert(profileOf(A).stats.chests == before + 1, `not opened: {H.call(A, "OpenChest", id).err} {node:GetAttribute("Position")} {UI.isOpen()}`)
 	H.eq(RS.Secrets:FindFirstChild(id), nil)
 	assert(named("FlyItem") > 0, "no coins")
 	H.step(4, 1 / 30)

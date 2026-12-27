@@ -174,7 +174,9 @@ function actions.PickUp(player: Player, profile: Profile, id: string): (boolean,
 		lucky(player, profile, drop)
 	end
 	putIn(player, { species = drop.species, mutation = drop.mutation, level = drop.level, position = drop.position, temper = drop.temper })
-	QuestsService.bump(player, "picked", 1)
+	if not drop.spilled or profile.stats.picked == 0 then -- the very first one always counts: the tutorial waits for it
+		QuestsService.bump(player, "picked", 1)
+	end
 	for _, fn in CarryService.onPick do
 		task.spawn(fn, player, drop)
 	end

@@ -79,7 +79,7 @@ H.test("map props are covered by their mesh, and only their moving limbs move", 
 	end)
 	H.step(2, 1 / 30)
 	H.asClient(p, function() MeshProps.pass() MeshProps.move(0) end)
-	local model = assert(prop:FindFirstChild("Sculpted"), "no mesh")
+	local model = assert(H.env.workspace:FindFirstChild("Sculpted", true), "no mesh")
 	assert(not prop:FindFirstChild("Fallback"), "both are drawn")
 	local before = {}
 	for _, part in model:GetChildren() do before[part] = part.CFrame end
@@ -90,6 +90,50 @@ H.test("map props are covered by their mesh, and only their moving limbs move", 
 		assert((part.CFrame.Position - cf.Position).Magnitude < 3, "flew away")
 	end
 	assert(moved > 0 and still > 0, `{moved} moved, {still} still`)
+	-- the part that anchors it streams out while its containers stay, and later comes back
+	root.Parent = nil
+	H.asClient(p, function() MeshProps.pass() MeshProps.move(2) end)
+	H.eq(H.env.workspace:FindFirstChild("Sculpted", true), nil, "the mesh stays behind") H.eq(fallback.Parent, prop)
+	root.Parent = prop
+	prop.PrimaryPart = root
+	H.asClient(p, function() MeshProps.pass() end)
+	assert(H.env.workspace:FindFirstChild("Sculpted", true), "invisible after coming back") H.eq(fallback.Parent, nil)
+	-- the same when the whole prop goes and returns
+	prop.Parent = nil
+	H.asClient(p, function() MeshProps.pass() end)
+	prop.Parent = H.env.workspace
+	H.asClient(p, function() MeshProps.pass() end)
+	assert(H.env.workspace:FindFirstChild("Sculpted", true), "invisible after coming back whole")
+end)
+
+H.test("a sanctuary theme also paints the sculpted tree, and gives the colours back", function()
+	H.boot({ meshes = true })
+	local R, New = H.roblox, H.env.Instance.new
+	local p = H.addPlayer(1, "Ana")
+	local islands, island, prop, root, fallback = New("Folder"), New("Model"), New("Model"), New("Part"), New("Model")
+	islands.Name, root.Name, fallback.Name = "Islands", "Root", "Fallback"
+	root.CFrame = R.CFrame.new(20, 0, 0)
+	root.Parent, fallback.Parent, prop.PrimaryPart = prop, prop, root
+	prop:SetAttribute("Mesh", "WorldTree3")
+	prop:AddTag("MeshProp")
+	prop.Parent, island.Parent, islands.Parent = island, islands, H.env.workspace
+	local MeshProps
+	local function pass() H.asClient(p, function() MeshProps.pass() end) H.step(3, 1 / 30) end
+	H.asClient(p, function() MeshProps = H.require(H.game:GetService("ReplicatedStorage").ClientSource.Fx.MeshProps) end)
+	pass() pass()
+	local function colors()
+		local out = {}
+		for _, part in H.env.workspace.SculptedProps.Sculpted:GetChildren() do if part:GetAttribute("Role") then table.insert(out, part:GetAttribute("Role") .. part.Color:ToHex()) end end
+		table.sort(out)
+		return table.concat(out, " ")
+	end
+	local built = colors()
+	island:SetAttribute("Theme", "theme_sakura")
+	pass()
+	assert(colors() ~= built, "the theme painted nothing")
+	island:SetAttribute("Theme", "")
+	pass()
+	H.eq(colors(), built)
 end)
 
 H.test("without permission for meshes nothing breaks", function()
